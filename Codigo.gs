@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
+ * VERSÃO: v212 (29/11/2026) — atualização automática pelo GitHub (código + implantação das TVs) e aba "Fila MoviMenta" (toda proposta → Falta cadastrar).
+ * v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
  *
  * 0. Instalação: importa TUDO o que já existe no portal (todas as etapas, inclusive arquivados),
  *    sem enviar e-mail. Histórico grande é importado em etapas (limite de 6 min do Google).
@@ -240,6 +241,10 @@ function onOpen() {
     .addItem('Assistente de Vendas: configurar acesso', 'configurarAssistenteMenu')
     .addItem('Assistente de Vendas: preencher valores agora', 'valoresOrcamentoMenu')
     .addItem('Valor mínimo: preencher AGORA os cards sem valor (positivos primeiro)', 'valorMinimoAgora')
+    .addSeparator()
+    .addItem('📋 MoviMenta: atualizar a fila agora', 'movimentaFilaMenu')
+    .addItem('🔄 Atualização automática: configurar (token do GitHub)', 'autoAtualizarConfigMenu')
+    .addItem('🔄 Atualização automática: atualizar agora', 'autoAtualizarAgoraMenu')
     .addItem('Desligar automação', 'desinstalar')
     .addToUi();
 }
@@ -375,6 +380,7 @@ function rodar() {
   const props0 = PropertiesService.getScriptProperties();
   try {
     contaRegistrar_(props0);   // v162
+    try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }   // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
     if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
@@ -414,6 +420,7 @@ function rodar() {
     try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }   // v140
     try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }   // v140
     try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207
+    try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }   // v212
     try { wppProcessar_(props, t0); } catch (e) { Logger.log('WhatsApp (Evolution): ' + e); }
     try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }   // v201
     try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
@@ -593,6 +600,8 @@ function gravarStatus_() {
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
+    ['Fila MoviMenta (toda proposta → cadastro)', movimentaResumo_()],   // v212
+    ['Atualização automática (GitHub → Apps Script → TVs)', autoAtualizarResumo_()],   // v212
   ];
   st.getRange(1, 1, __L.length, 2).setNumberFormat('@').setValues(__L);   // v156: tamanho automático
 }
@@ -2568,6 +2577,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
         (faltam.length ? `<br><b>⚠️ Falta no ASI:</b> ${esc_(faltam.join('; '))} — assim que anexar, entra na pasta sozinho.` : '') }); nota = situ; }
       catch (err) { Logger.log('Nota da pasta ' + deal + ': ' + err); }
     }
+    try { movimentaDadosPF_(nu, { plano, valor: (c.currentBudget || {}).total, vidas: pes.filter(p => p.type !== 'R').length || pes.length, dados: ja[nDados] ? ja[nDados].getUrl() : '' }); } catch (e) { Logger.log('MoviMenta dados ' + nu + ': ' + e); }   // v212
     const linha = [nu, cli, pasta.getId(), st.nome, docs.filter(d => d.url && ja[d.arquivo]).length + ' de ' + docs.length, assin, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), deal, faltam.join('; '), nota, corr(nu)];
     try {   // aba visível de controle
       const ca = implCtrlAba_(), lc = ctrl[nu] ? ctrl[nu].linha : Math.max(ca.getLastRow() + 1, 2);
@@ -9158,3 +9168,179 @@ function instalarGatilhoRapido() {
   try { SpreadsheetApp.getUi().alert('Gatilho rapido do WhatsApp (1 min) instalado.'); } catch (e) {}
   return 'ok';
 }
+
+// ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
+// Pedido do Kalyl (29/11): o Claude Code altera o código no GitHub e a automação se atualiza sozinha, sem copiar e colar.
+// A cada 5 min confere o último commit do branch; se a versão (VERSAO_CODIGO) for MAIOR que a que está rodando:
+//   1) troca o Codigo.gs do projeto (Apps Script API), 2) cria uma versão nova, 3) atualiza TODAS as implantações de App da Web
+//   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
+// Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
+// Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
+const VERSAO_CODIGO = 212;
+CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
+function autoAtualizar_(props, forcar) {
+  const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
+  if (!forcar && Date.now() - Number(props.getProperty('ATUALIZA_TS' + sufConta_()) || 0) < A.intervaloMin * 60000 - 30000) return null;
+  if (!forcar && Date.now() < Number(props.getProperty('ATUALIZA_PAUSA' + sufConta_()) || 0)) return null;
+  props.setProperty('ATUALIZA_TS' + sufConta_(), String(Date.now()));
+  const branch = props.getProperty('ATUALIZA_BRANCH') || A.branch, quando = () => Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+  const falha = (msg, pausaMin) => { props.setProperty('ATUALIZA_ERRO', `${quando()}: ${msg}`); if (pausaMin) props.setProperty('ATUALIZA_PAUSA' + sufConta_(), String(Date.now() + pausaMin * 60000));
+    try { if (!silencio_()) enviar_(destinatarios_('EMAIL_ERRO'), '⚠️ Atualização automática da automação não foi aplicada', layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: 'Atualização não aplicada', subtitulo: 'A automação continua rodando na versão v' + VERSAO_CODIGO,
+      stats: [['v' + VERSAO_CODIGO, 'RODANDO']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">${esc_(msg)}</p>`, rodape: 'Aviso automático, no máximo 1 por dia.' })); } catch (e) {}
+    return { erro: msg }; };
+  const gh = (caminho, bruto) => ufFetch_('https://api.github.com/repos/' + A.repo + caminho, { muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + tok, Accept: bruto ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  const rc = gh('/commits/' + encodeURIComponent(branch));
+  if (rc.getResponseCode() !== 200) return falha(`GitHub respondeu ${rc.getResponseCode()} ao ler o branch "${branch}"` + (rc.getResponseCode() === 401 ? ' (token do GitHub inválido ou vencido: menu 🔄 Atualização automática: configurar)' : ''), 60);
+  const sha = String(JSON.parse(rc.getContentText()).sha || '');
+  if (!forcar && sha && sha === props.getProperty('ATUALIZA_SHA')) return { nada: true };
+  const rf = gh('/contents/' + encodeURIComponent(A.arquivo) + '?ref=' + sha, true);
+  if (rf.getResponseCode() !== 200) return falha(`GitHub respondeu ${rf.getResponseCode()} ao baixar ${A.arquivo}`, 60);
+  const src = rf.getContentText('UTF-8'), mv = src.match(/const VERSAO_CODIGO = (\d+);/), v = mv ? Number(mv[1]) : 0;
+  if (!(src.length > 500000 && /\nfunction rodar\(\) \{/.test(src) && /\nfunction doGet\(e\) \{/.test(src) && /\nconst CFG = \{/.test(src) && v)) { props.setProperty('ATUALIZA_SHA', sha); return falha('o arquivo do GitHub veio incompleto ou sem número de versão — ignorei (nada foi trocado)', 0); }
+  if (v <= VERSAO_CODIGO) { props.setProperty('ATUALIZA_SHA', sha); props.deleteProperty('ATUALIZA_ERRO'); return { mesma: true, v }; }
+  const sid = ScriptApp.getScriptId(), H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, api = 'https://script.googleapis.com/v1/projects/' + sid;
+  const chama = (metodo, caminho, corpo) => { const o = { method: metodo, muteHttpExceptions: true, headers: H }; if (corpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
+    const r = ufFetch_(api + caminho, o), c = r.getResponseCode(), t = r.getContentText(); let j = null; try { j = JSON.parse(t || '{}'); } catch (e) {}
+    if (c >= 300) { const m = String((j && j.error && j.error.message) || t).slice(0, 300);
+      throw new Error(/has not been used|is disabled|SERVICE_DISABLED|User has not enabled/i.test(m) ? 'a API do Apps Script está DESLIGADA nesta conta (' + contaAtual_() + '): ligue em script.google.com/home/usersettings'
+        : /insufficient|scope/i.test(m) ? 'faltam as permissões no appsscript.json (escopos script.projects e script.deployments) — veja o LEIA-ME' : `Apps Script API ${metodo.toUpperCase()} ${caminho} → ${c}: ${m}`); }
+    return j || {}; };
+  const novidade = ((src.match(/\* VERSÃO: (v\d+[^\n]*)/) || [])[1] || 'v' + v).trim();
+  try {
+    const cont = chama('get', '/content'), arqs = (cont.files || []).map(f => ({ name: f.name, type: f.type, source: f.source }));
+    const i = arqs.findIndex(f => f.type === 'SERVER_JS' && /\nfunction rodar\(\) \{/.test(f.source)); if (i < 0) throw new Error('não achei o arquivo do código no projeto');
+    arqs[i].source = src; chama('put', '/content', { files: arqs });
+    let vn = 0, impl = [];
+    try { vn = Number(chama('post', '/versions', { description: novidade.slice(0, 180) }).versionNumber || 0); } catch (e) { impl.push('versão não criada: ' + String(e.message || e).slice(0, 140)); }
+    if (vn) (chama('get', '/deployments').deployments || []).forEach(d => { const cfg = d.deploymentConfig || {};
+      if (!cfg.versionNumber || !(d.entryPoints || []).some(p => p.entryPointType === 'WEB_APP')) return;   // HEAD (teste) e o que não é App da Web ficam como estão
+      try { chama('put', '/deployments/' + d.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: novidade.slice(0, 180) } }); impl.push('implantação ' + String(d.deploymentId).slice(-6) + ' → versão ' + vn); }
+      catch (e) { impl.push('implantação ' + String(d.deploymentId).slice(-6) + ': ' + String(e.message || e).slice(0, 120)); } });
+    props.setProperty('ATUALIZA_SHA', sha); props.deleteProperty('ATUALIZA_ERRO'); props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
+    props.setProperty('ATUALIZA_RES', `${quando()}: v${VERSAO_CODIGO} → v${v} aplicada · ${impl.join(' · ') || 'sem implantação de App da Web'}`);
+    try { enviar_(destinatarios_('EMAIL_ERRO'), `✅ Automação atualizada sozinha para v${v}`, layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: `Atualizada para v${v}`, subtitulo: esc_(novidade),
+      stats: [['v' + VERSAO_CODIGO, 'ANTES'], ['v' + v, 'AGORA']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">O código novo já está no Apps Script${vn ? ' e as TVs / painéis já abrem na versão ' + vn : ''}. Você não precisa fazer nada.<br><br>${esc_(impl.join(' · '))}</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {}
+    return { aplicada: true, de: VERSAO_CODIGO, para: v, impl };
+  } catch (e) { return falha(String(e.message || e), /DESLIGADA|appsscript\.json/.test(String(e.message || e)) ? 360 : 30); }
+}
+function autoAtualizarResumo_() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('GITHUB_TOKEN')) return `rodando v${VERSAO_CODIGO} · DESLIGADA (falta o token do GitHub: menu 🔄 Atualização automática: configurar)`;
+  return `rodando v${VERSAO_CODIGO} · confere o GitHub a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min` + (p.getProperty('ATUALIZA_RES') ? ' · última: ' + p.getProperty('ATUALIZA_RES') : '') + (p.getProperty('ATUALIZA_ERRO') ? ' · ⚠️ ' + p.getProperty('ATUALIZA_ERRO') : '');
+}
+function autoAtualizarConfigMenu() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const r = ui.prompt('Atualização automática (GitHub)', 'Cole o TOKEN do GitHub (só leitura do repositório leads-hapvida).' + (props.getProperty('GITHUB_TOKEN') ? '\n(agora: ••• salvo — deixe em branco para manter)' : ''), ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const t = String(r.getResponseText() || '').trim(); if (t) props.setProperty('GITHUB_TOKEN', t);
+  props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
+  const x = autoAtualizar_(props, true);
+  ui.alert(!x ? 'Sem token salvo.' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ Atualizada agora: v${x.de} → v${x.para}.\n${x.impl.join('\n')}\n\nFeche e abra a planilha para ver o menu novo.` : `✅ Ligada. Você já está na versão mais nova (v${VERSAO_CODIGO}).\nDaqui pra frente ela se atualiza sozinha a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min, inclusive as TVs.`);
+}
+function autoAtualizarAgoraMenu() {
+  const props = PropertiesService.getScriptProperties(); props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
+  const x = autoAtualizar_(props, true), ui = SpreadsheetApp.getUi();
+  ui.alert(!x ? 'Atualização automática desligada: falta o token do GitHub (menu 🔄 Atualização automática: configurar).' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ v${x.de} → v${x.para} aplicada.\n${x.impl.join('\n')}` : `Já está na versão mais nova (v${VERSAO_CODIGO}).`);
+}
+
+// ===================== v212: FILA DO MOVIMENTA (toda proposta do sistema → "Falta cadastrar") =====================
+// Pedido do Kalyl (29/11): toda proposta que entra no sistema (PF do ASI com pasta no Drive + PME do Planium) já vai para a aba "Fila MoviMenta".
+// A situação de cada uma é calculada sozinha a partir do que a Hapvida diz e do que está no MoviMenta (coluna "Status no MoviMenta"):
+//   ⏳ Falta cadastrar · 🔁 Falta mover para Implantada · 🔁 Falta marcar Cancelada · 🙋 Precisa de humano (Validação SISWEB) · ✅ OK no MoviMenta · ⛔ NÃO cadastrar (outra promotoria).
+// Quando a API do MoviMenta chegar (chave em MOVIMENTA_API_KEY), movimentaEnviar_ cadastra/atualiza cada linha sozinha, sem duplicar (procura antes por
+// nº da proposta e CPF/CNPJ) e com o selo Projeto Hapvida. CPF/CNPJ NÃO ficam nesta aba: vêm da planilha "00 - Dados para cadastro" da pasta do Drive.
+const ABA_MM_FILA = 'Fila MoviMenta', ABA_MM_DADOS = '_movimenta_dados';
+const MM_COLS = ['Nº proposta', 'Tipo', 'Cliente', 'Equipe', 'Corretor no MoviMenta', 'Vendedor(a)', 'Situação na Hapvida', 'Lançar no MoviMenta como', 'Vigência / implantação',
+  'Plano', 'Valor mensal', 'Vidas', 'Pasta no Drive', 'SITUAÇÃO NA FILA', 'Status no MoviMenta (hoje)', 'Projeto Hapvida', 'Entrou na fila em', 'Atualizado em', 'Observação'];
+const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)', ok: '✅ OK no MoviMenta', mesmo: '✅ Mesmo cliente já no MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
+const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
+/** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
+function movimentaDadosPF_(nu, d) {
+  const a = abaOculta_(ABA_MM_DADOS, ['Nº proposta', 'Plano', 'Valor mensal', 'Vidas', 'Planilha "Dados para cadastro"', 'Atualizado em']), n = a.getLastRow();
+  const ids = n > 1 ? a.getRange(2, 1, n - 1, 1).getValues().map(x => String(x[0])) : [], k = ids.indexOf(String(nu)), lin = k >= 0 ? k + 2 : n + 1;
+  garantirLinhas_(a, lin); a.getRange(lin, 1, 1, 6).setValues([[String(nu), d.plano || '', Number(d.valor) || '', Number(d.vidas) || '', d.dados || '', new Date()]]);
+}
+function movimentaFila_(props, forcar) {
+  if (!forcar && Date.now() - Number(props.getProperty('MM_FILA_TS') || 0) < 30 * 60000) return null;
+  props.setProperty('MM_FILA_TS', String(Date.now()));
+  const ss = SpreadsheetApp.getActive(), ler = (nome, cols) => { const a = ss.getSheetByName(nome); return a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : []; };
+  const txt = x => String(x == null ? '' : x).trim(), dt = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy') : txt(x); };
+  const seed = {}; ler('Propostas MoviMenta', 17).forEach(r => { const nu = txt(r[3]); if (nu) seed[nu] = r; });
+  const atual = {}; ler(ABA_MM_FILA, MM_COLS.length).forEach(r => { const nu = txt(r[0]); if (nu) atual[nu] = r; });
+  const dPF = {}; ler(ABA_MM_DADOS, 6).forEach(r => { if (txt(r[0])) dPF[txt(r[0])] = r; });
+  const ctrl = {}; ler(ABA_IMPL_CTRL, IMPL_CTRL_CAB.length).forEach(r => { if (txt(r[1])) ctrl[txt(r[1])] = r; });
+  const orc = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) orc[txt(r[7])] = Number(r[6]) || 0; });
+  const dImpl = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4]; });
+  const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
+  const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
+  const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
+  const monta = o => {
+    const a = atual[o.nu], s = seed[o.nu];
+    let mm = a ? txt(a[14]) : (s ? txt(s[7]) : '');
+    if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
+    const alvo = o.alvo, sitMM = semAcento_(mm);
+    const sit = o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+      : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : MM_SIT.ok;
+    const plano = o.plano || (s ? txt(s[10]) : '') || (a ? txt(a[9]) : ''), valor = o.valor || (s ? s[11] : '') || (a ? a[10] : ''), vidas = o.vidas || (s ? s[12] : '') || (a ? a[11] : '');
+    linhas.push([o.nu, o.tipo, o.cli, o.equipe || '', MM_CORRETOR[o.equipe] || '', o.vend || (s ? txt(s[5]) : ''), o.sitHap, alvo, o.vig || (alvo === 'Implantada' ? '(data do dia)' : ''),
+      plano, valor, vidas, o.pasta || '', sit, mm, 'sim', a && a[16] ? a[16] : agora, agora, a ? txt(a[18]) : (s ? txt(s[15]) : '')]);
+  };
+  // PF — toda proposta do ASI com pasta de implantação no Drive
+  ler(ABA_IMPL, IMPL_CAB.length).forEach(r => {
+    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]), f = foto[card], d = dPF[nu] || [], st = txt(r[3]), stS = semAcento_(st);
+    const reg = txt(c[5]) || txt(c[4]), u = uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);
+    monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
+      sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : '',
+      plano: txt(d[1]), valor: Number(d[2]) || orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: Number(d[3]) || (card ? vid(card) : ''), pasta: txt(r[2]) ? 'https://drive.google.com/drive/folders/' + txt(r[2]) : '', outra: !!outra[nu] });
+  });
+  // PME — toda proposta enviada no portal de vendas do Planium
+  ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => {
+    const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), u = f ? unidadeDe_(String(f[4] || '')) : null;
+    monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
+      alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[9] ? dt(r[9]) : dt(r[8]),
+      plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
+  });
+  // propostas que estão no MoviMenta (cadastro de 28/11) mas o sistema não acompanha (ex.: sem pasta) continuam na fila como estão
+  const ja = {}; linhas.forEach(l => { ja[l[0]] = 1; });
+  Object.keys(atual).concat(Object.keys(seed)).forEach(nu => { if (ja[nu]) return; ja[nu] = 1; const a = atual[nu], s = seed[nu];
+    if (a) { linhas.push(a.slice(0, MM_COLS.length)); return; }
+    const mm = /^n[aã]o cadastrad/i.test(txt(s[7])) ? '' : txt(s[7]), sitS = semAcento_(txt(s[6])), alvo = /processad|autorizad|implantad/.test(sitS) ? 'Implantada' : 'Em Análise';
+    linhas.push([nu, txt(s[2]), txt(s[4]), '', '', txt(s[5]), txt(s[6]), alvo, '', txt(s[10]), s[11], s[12], '', !mm ? MM_SIT.falta : /sisweb/.test(semAcento_(mm)) ? MM_SIT.humano : alvo === 'Implantada' && !/implantad/.test(semAcento_(mm)) ? MM_SIT.mover : MM_SIT.ok,
+      mm, 'sim', agora, agora, txt(s[15]) || 'sem pasta no sistema — conferir à mão']); });
+  // mesmo cliente com mais de uma proposta (regra: 1 registro por cliente no MoviMenta)
+  const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[2]).replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k) (porCli[k] = porCli[k] || []).push(l); });
+  Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return; g.forEach(l => { const outras = g.filter(x => x !== l).map(x => x[0]).join(', ');
+    if (String(l[18]).indexOf('mesmo cliente') < 0) l[18] = [l[18], `mesmo cliente das propostas ${outras} — 1 registro só no MoviMenta`].filter(Boolean).join(' · ');
+    if (l[13] === MM_SIT.falta && g.some(x => x !== l && x[14])) l[13] = MM_SIT.mesmo; }); });
+  const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
+  linhas.sort((x, y) => ordem.indexOf(x[13]) - ordem.indexOf(y[13]) || String(y[0]).localeCompare(String(x[0]), 'pt', { numeric: true }));
+  let aba = ss.getSheetByName(ABA_MM_FILA);
+  if (!aba) { aba = ss.insertSheet(ABA_MM_FILA, ss.getSheets().length); aba.setFrozenRows(1); [95, 50, 260, 95, 220, 110, 150, 140, 120, 260, 95, 55, 220, 260, 160, 80, 120, 120, 320].forEach((w, i) => aba.setColumnWidth(i + 1, w)); }
+  if (aba.getMaxColumns() < MM_COLS.length) aba.insertColumnsAfter(aba.getMaxColumns(), MM_COLS.length - aba.getMaxColumns());
+  aba.getRange(1, 1, 1, MM_COLS.length).setValues([MM_COLS]).setFontWeight('bold').setBackground('#1E1A17').setFontColor('#FFFFFF').setWrap(true);
+  aba.getRange(1, 14).setBackground('#FF811B'); aba.getRange(1, 15).setBackground('#A84A0A').setNote('Status que a proposta tem HOJE no MoviMenta. Quando alguém mexer no MoviMenta à mão, atualize aqui (a situação da fila se recalcula sozinha). Quando a API chegar, a automação preenche sozinha.');
+  const n0 = aba.getLastRow(); if (n0 > 1) aba.getRange(2, 1, n0 - 1, MM_COLS.length).clearContent().setBackground(null);
+  if (linhas.length) {
+    garantirLinhas_(aba, linhas.length + 1);
+    aba.getRange(2, 1, linhas.length, 1).setNumberFormat('@'); aba.getRange(2, 11, linhas.length, 1).setNumberFormat('"R$" #,##0.00'); aba.getRange(2, 17, linhas.length, 2).setNumberFormat('dd/MM/yyyy HH:mm');
+    aba.getRange(2, 1, linhas.length, MM_COLS.length).setValues(linhas);
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.ok]: '#D9F2E3', [MM_SIT.mesmo]: '#D9F2E3', [MM_SIT.outra]: '#EEEEEE' };
+    aba.getRange(2, 14, linhas.length, 1).setBackgrounds(linhas.map(l => [cor[l[13]] || null])).setFontWeight('bold');
+    try { aba.getRange(2, 15, linhas.length, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
+  }
+  const cont = {}; linhas.forEach(l => { cont[l[13]] = (cont[l[13]] || 0) + 1; });
+  props.setProperty('MM_FILA_RES', `${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}: ${linhas.length} proposta(s) na fila · ` + ordem.filter(k => cont[k]).map(k => `${k} ${cont[k]}`).join(' · '));
+  try { movimentaEnviar_(props); } catch (e) { Logger.log('MoviMenta API: ' + e); }
+  return cont;
+}
+/** Cadastro automático no MoviMenta pela API — liga sozinho quando a chave (MOVIMENTA_API_KEY) e a integração estiverem prontas.
+ *  Para cada linha "⏳ Falta cadastrar" / "🔁 Falta mover…": procura por nº da proposta e CPF/CNPJ (não duplica), cria como Em Análise com
+ *  Projeto Hapvida + anexos da pasta, depois move para Implantada (com vigência). "🙋 Precisa de humano" e "⛔" nunca são tocadas. */
+function movimentaEnviar_(props) {
+  if (!props.getProperty('MOVIMENTA_API_KEY')) return null;
+  props.setProperty('MM_API_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: chave do MoviMenta salva — aguardando a documentação da API para ligar o cadastro automático`);
+  return null;
+}
+function movimentaResumo_() { const p = PropertiesService.getScriptProperties(); return (p.getProperty('MM_FILA_RES') || 'ainda não rodou') + ' · API: ' + (p.getProperty('MM_API_RES') || 'sem chave (aguardando a API do MoviMenta)'); }
+function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScriptProperties(), true); SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_MM_FILA + '" atualizada.\n\n' + Object.keys(r || {}).map(k => `${k}: ${r[k]}`).join('\n')); }

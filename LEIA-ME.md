@@ -5,6 +5,15 @@
 
 ---
 
+## ⚡ ATUALIZAÇÃO AUTOMÁTICA (desde v212, 29/11/2026)
+- O código vive no GitHub `josekalyl-netizen/leads-hapvida`, arquivo `Codigo.gs`, branch **`claude/relaxed-cori-57cnjz`** (configurável na propriedade `ATUALIZA_BRANCH`).
+- A automação confere o GitHub a cada 5 min (`autoAtualizar_`, 1ª coisa do `rodar()`): se `const VERSAO_CODIGO` for MAIOR que a que roda, troca o código, cria versão e atualiza todas as implantações de App da Web (TVs, gerencial, webhook WhatsApp). Manda e-mail ao Kalyl.
+- **Para publicar uma mudança:** edite, aumente `VERSAO_CODIGO` e a linha `* VERSÃO:` do topo, `node --check`, commit e push nesse branch. Nada de pedir para o Kalyl colar.
+- Requisitos (feitos 1x pelo Kalyl): `appsscript.json` com os escopos deste repositório, API do Apps Script ligada (script.google.com/home/usersettings) na conta automacao@, token do GitHub (só leitura) pelo menu 🔄.
+
+## 📋 FILA MOVIMENTA (desde v212)
+- Aba `Fila MoviMenta`: toda proposta PF (pasta em `_implantacao`) e PME (`_planium_propostas`) entra sozinha (a cada 30 min, `movimentaFila_`). Coluna 15 "Status no MoviMenta (hoje)" é a fonte (semeada de `Propostas MoviMenta`). `movimentaEnviar_` é onde entra a API do MoviMenta (falta a documentação).
+
 ## 0. RECADO DIRETO PARA VOCÊ, CLAUDE CODE (leia primeiro)
 
 1. **Tudo já está construído e funcionando.** Você NÃO precisa construir, refazer, reorganizar nem "melhorar" nada por conta própria. O sistema tem ~9 mil linhas e foi validado em produção ao longo de semanas.
