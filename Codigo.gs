@@ -1,6 +1,7 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
+ * VERSÃO: v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
  *
  * 0. Instalação: importa TUDO o que já existe no portal (todas as etapas, inclusive arquivados),
  *    sem enviar e-mail. Histórico grande é importado em etapas (limite de 6 min do Google).
@@ -2789,7 +2790,8 @@ function planiumSessao_(props, forcar) {
   if (!forcar && s0 && Date.now() - ts < 50 * 60000) return s0;
   const usuario = props.getProperty('PLANIUM_PROP_USUARIO') || props.getProperty('PLANIUM_USUARIO'), senha = props.getProperty('PLANIUM_PROP_SENHA') || props.getProperty('PLANIUM_SENHA');
   if (!usuario || !senha) throw new Error('Sem login do Planium.');
-  const { r, j } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=venda');   // v179 if (j.retcode !== 0) throw new Error('Login recusado pelo Planium: ' + (j.message || '').slice(0, 120));
+  const { r, j } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=venda');   // v179
+  if (j.retcode !== 0) throw new Error('Login recusado pelo Planium: ' + (j.message || '').slice(0, 120));   // v211: estava dentro do comentário
   const h = r.getAllHeaders(), k = Object.keys(h).find(x => x.toLowerCase() === 'planium-dnv-session'), sess = k && h[k];
   if (!sess) throw new Error('Planium não devolveu a sessão.');
   props.setProperties({ PLANIUM_PROP_SESSAO: sess, PLANIUM_PROP_SESSAO_TS: String(Date.now()) });
