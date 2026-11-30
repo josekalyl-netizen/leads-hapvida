@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
+ * VERSÃO: v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
+ * v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
  * v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
  * v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
  * v227 (30/11/2026) — MoviMenta: o teste do menu roda logo no início da rodada (não fica mais sem tempo).
@@ -9203,7 +9204,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 230;
+const VERSAO_CODIGO = 231;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9591,7 +9592,7 @@ function movimentaEnviar_(props, so) {
   for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
     const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));   // v228: aceita o link inteiro do painel ou só o ID
     if (!nu || (so && nu !== String(so))) continue;
-    if (!so && err[nu] && err[nu].dia === hoje) continue;   // erro: tenta de novo só amanhã
+    if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000)) continue;   // erro de dados: tenta de novo só amanhã; MoviMenta fora do ar (5xx): tenta na rodada seguinte (v231)
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
@@ -9619,7 +9620,9 @@ function movimentaEnviar_(props, so) {
       if (r.code === 200) { const s = pendente ? 'Pendência' : 'Em Análise'; st[nu] = s; delete err[nu]; ok = true; res.movidas++; anota(i, s, `movida para ${s} (acompanhando a Hapvida)`); res.msgs.push(`${nu}: ✅ ${s}`); }
     } else continue;
     if (r && r.code === 401) { props.setProperty('MM_API_RES', `${quando}: ❌ o MoviMenta recusou a chave (inválida, revogada ou expirada) — salve uma nova pelo menu 🔑`); props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); return { erro: 'chave recusada (401)', msgs: res.msgs }; }
-    if (r && !ok) { const m = r.code === 404 ? 'ID MoviMenta não encontrado — conferir o ID colado' : `erro ${r.code}: ${r.msg}`; res.erros++; err[nu] = { dia: hoje, msg: m }; anota(i, '', m); res.msgs.push(`${nu}: ❌ ${m}`); }
+    if (r && !ok) { const fora = r.code >= 500 || r.code === 429 || r.code === 0;   // v231: MoviMenta instável → não é culpa da proposta; tenta de novo em ~15 min e para esta rodada
+      const m = r.code === 404 ? 'ID MoviMenta não encontrado — conferir o ID colado' : fora ? `MoviMenta fora do ar (erro ${r.code}) — tenta de novo sozinho na próxima rodada` : `erro ${r.code}: ${r.msg}`;
+      res.erros++; err[nu] = { dia: hoje, msg: m, fora: fora ? 1 : 0, ts: Date.now() }; anota(i, '', m); res.msgs.push(`${nu}: ❌ ${m}`); if (fora && !so) break; }
   }
   props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err));
   const resumo = `${quando}: ${so ? 'TESTE · ' : ''}${res.criadas} cadastrada(s) · ${res.movidas} movida(s) · ${res.jaExistia} já existia(m) · ${res.faltaDados} sem dados suficientes · ${res.erros} erro(s)` + (props.getProperty('MOVIMENTA_AUTO') === 'sim' ? ' · automático LIGADO' : ' · automático desligado');
