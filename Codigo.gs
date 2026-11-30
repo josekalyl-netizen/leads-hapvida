@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
+ * VERSÃO: v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
+ * v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
  * v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
  * v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
  * v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
@@ -182,6 +183,7 @@ const COL_VENDEDORA = 25, COL_OBS = 26, COLS_DADOS = 24;
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('⚙️ Leads GNDI')
     .addItem('1. Configurar acesso ao Planium', 'configurarAcesso')
+    .addItem('🔑 MoviMenta: salvar a chave da API', 'movimentaChaveMenu')
     .addItem('2. Testar conexão', 'testarConexaoMenu')
     .addItem('3. Instalar automação', 'instalarMenu')
     .addItem('Ligar a automação nesta conta (troca de conta)', 'ativarNestaConta')
@@ -9187,7 +9189,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 219;
+const VERSAO_CODIGO = 220;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9474,6 +9476,17 @@ function movimentaEnviar_(props) {
   if (!props.getProperty('MOVIMENTA_API_KEY')) return null;
   props.setProperty('MM_API_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: chave do MoviMenta salva — aguardando a documentação da API para ligar o cadastro automático`);
   return null;
+}
+/** v220: salva a chave da API do MoviMenta em Propriedades do script (o editor só deixa editar até 50 propriedades). Nunca mostra nem registra a chave. */
+function movimentaChaveMenu() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), tem = !!props.getProperty('MOVIMENTA_API_KEY');
+  const r = ui.prompt('🔑 Chave da API do MoviMenta', (tem ? 'Já existe uma chave salva. Colar uma nova SUBSTITUI a atual.\n\n' : '') + 'Cole a chave da API do MoviMenta e clique em OK. Ela fica só nas Propriedades do script (não aparece na planilha nem nos registros).', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const k = String(r.getResponseText() || '').trim();
+  if (k.length < 20 || /\s/.test(k)) { ui.alert('⚠️ Isso não parece uma chave de API (curta demais ou com espaços). Nada foi salvo.'); return; }
+  props.setProperty('MOVIMENTA_API_KEY', k);
+  props.setProperty('MM_API_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: chave do MoviMenta salva — aguardando a documentação da API para ligar o cadastro automático`);
+  ui.alert('✅ Chave do MoviMenta salva (termina em …' + k.slice(-4) + ').\n\nO cadastro automático liga quando a integração com a API estiver pronta.');
 }
 function movimentaResumo_() { const p = PropertiesService.getScriptProperties(); return (p.getProperty('MM_FILA_RES') || 'ainda não rodou') + ' · API: ' + (p.getProperty('MM_API_RES') || 'sem chave (aguardando a API do MoviMenta)'); }
 function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScriptProperties(), true); SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_MM_FILA + '" atualizada.\n\n' + Object.keys(r || {}).map(k => `${k}: ${r[k]}`).join('\n')); }
