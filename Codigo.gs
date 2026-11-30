@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
+ * VERSÃO: v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
+ * v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
  * v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
  * v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
  * v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
@@ -9194,7 +9195,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 222;
+const VERSAO_CODIGO = 223;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9502,6 +9503,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
   const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? dig(P.cnpj) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
   const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email || !/@/.test(email)) falta.push('e-mail'); if (tel.length < 10) falta.push('telefone');
+  if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');   // v223: sem documento não cadastra
   if (!plano) falta.push('plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
   const pS = semAcento_(plano), comCop = /com copart/.test(pS) && !/sem copart/.test(pS);
@@ -9518,11 +9520,17 @@ function mmCorpo_(props, o, dadosPF, pme) {
   const vg = /data do dia/i.test(txt(o['Vigência / implantação'])) ? Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') : iso(o['Vigência / implantação']); if (vg) c.vigencia = vg;
   return { corpo: c };
 }
-/** Lê a planilha "00 - Dados para cadastro" de uma proposta PF (campo | valor; vale o 1º de cada campo = titular). */
-function mmDadosPF_(nu) {
-  const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_DADOS); if (!a || a.getLastRow() < 2) return {};
-  const lin = a.getRange(2, 1, a.getLastRow() - 1, 5).getValues().find(r => String(r[0]) === String(nu)); if (!lin || !lin[4]) return {};
-  const o = {}; try { SpreadsheetApp.openByUrl(String(lin[4])).getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
+/** Lê a planilha "00 - Dados para cadastro" de uma proposta PF (campo | valor; vale o 1º de cada campo = titular).
+ *  v223: procura direto na pasta da proposta no Drive (a aba _movimenta_dados pode não ter a linha). */
+function mmDadosPF_(nu, pastaUrl) {
+  let arq = null;
+  try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_DADOS);
+    const lin = a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, 5).getValues().find(r => String(r[0]) === String(nu)) : null;
+    if (lin && lin[4]) arq = SpreadsheetApp.openByUrl(String(lin[4])); } catch (e) { arq = null; }
+  if (!arq) { const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1];
+    if (id) try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); if (/^00 - Dados para cadastro/.test(f.getName()) && f.getMimeType() === MimeType.GOOGLE_SHEETS) { arq = SpreadsheetApp.openById(f.getId()); break; } } } catch (e) {} }
+  const o = {}; if (!arq) return o;
+  try { arq.getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
   return o;
 }
 function mmPME_() {
@@ -9551,7 +9559,7 @@ function movimentaEnviar_(props, so) {
     if (sit === MM_SIT.falta) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
-      const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu), pme && pme[nu]);
+      const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
       if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})`); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
       if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++; anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação mover depois, cole o ID da proposta na coluna "ID MoviMenta"'); res.msgs.push(`${nu}: ✅ cadastrada`); }
