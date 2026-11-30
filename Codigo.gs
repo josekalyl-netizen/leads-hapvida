@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
+ * VERSÃO: v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
+ * v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
  * v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
  * v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
  * v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
@@ -2699,7 +2700,7 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   Object.keys(pl).forEach(id => { const L = pl[id], v = TM.leadOrig[id] || L.vendedora; if (!V[v] || !(L.recebido instanceof Date) || L.__dup || outraTel[telChave_(L.tel || L.telFmt)]) return; const d = diaStr_(L.recebido); if (cicloImpl_(L.recebido).chave === cicloLeads) V[v].leadsC++; V[v].leadsT++;   // v136: leads do ciclo e do projeto todo
     if (mes) { if (d.slice(0, 7) === mes) V[v].mes++; return; }
     if (d === hoje) V[v].dia++; if (d >= semIni && d <= hoje) V[v].sem++; if (d >= mesIni && d <= hoje) V[v].mes++; });
-  const doMes = id => !mes || (chegada[id] && diaStr_(chegada[id]).slice(0, 7) === mes);
+  const doMes = id => !mes || (META_MES_FORCADO[id] ? META_MES_FORCADO[id] === mes : (chegada[id] && diaStr_(chegada[id]).slice(0, 7) === mes));   // v233: venda de outubro contada em novembro
   // cards agora (dona atual no PipeRun)
   const foto = lerFotoFunil_(), dono = {}, HSD = hapStatusPorDeal_(), CANC = cancelamentos_();   // v171
   // v187: igual ao Painel de Implantação — card em Em contrato/Standby que a HAPVIDA já implantou (ASI Processado/Autorizado ou Planium "Proposta Implantada") conta como IMPLANTADO, na data da Hapvida
@@ -3027,7 +3028,7 @@ function painelImplantacaoDados_() {
       const v = nomeV(f[4]); if (!v) return;
       const val = Number(f[5]) || 0, vi = vid(f[0]) || 0, soma = (k, gs) => { const o = (out[k] = out[k] || {}); const x = o[v] = o[v] || z(); gs.forEach(g => { x[g][0]++; x[g][1] += vi; x[g][2] += val; }); };
       const hapImpl = et !== 'Implantado' && ([8, 9].indexOf(HSD[id]) >= 0 || dPlan[id]);   // v171: já implantado na HAPVIDA (ASI Processado/Autorizado ou Planium) mesmo com o card ainda em Em contrato/Standby → conta como implantado
-      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date()); rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
+      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : (dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date())); rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
       else if (et === 'Standby') soma(atual.chave, [3]);
       else soma(atual.chave, [[3, 12].indexOf(HSD[id]) >= 0 ? 1 : 0, 2]);   // pendente agora → mês vigente (e entra na previsão)
     });
@@ -3039,7 +3040,7 @@ function painelImplantacaoDados_() {
         if (!/processad|autorizad/.test(semAcento_(String(r[3] || '')))) return;
         const v = nomeV(f[4]); if (!v) return; contou[id] = 1;
         const vi = vid(id) || 0, val = Number(f[5]) || 0, d = dHap[id] || (r[6] instanceof Date ? r[6] : r[6] ? new Date(String(r[6]).replace(' ', 'T') + ':00-03:00') : null) || new Date();
-        const c = cicloImplSep_(isNaN(d) ? new Date() : d); rot[c.chave] = c.rotulo;
+        const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : isNaN(d) ? new Date() : d); rot[c.chave] = c.rotulo;
         const o = (out[c.chave] = out[c.chave] || {}), x = o[v] = o[v] || z(); x[GI][0]++; x[GI][1] += vi; x[GI][2] += val;
         (painelImplantacaoDados_.__cardAtrasado = painelImplantacaoDados_.__cardAtrasado || []).push(`${String(r[1] || '').split(' ')[0]} (${v.split(' ')[0]}: card em ${f[3]})`);
       }); } catch (e) { Logger.log('Implantado pelo ASI: ' + e); }
@@ -9206,7 +9207,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 232;
+const VERSAO_CODIGO = 233;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9346,7 +9347,25 @@ const AJUSTE_CARDS_KALYL = [
   { card: '65583835', proposta: '1018893', cliente: 'JL Elétrica Ltda (PME)', impl: '10/11/2026', vidas: 4 },
   { card: '65907443', proposta: '1281202', cliente: 'Victor Souza Rossini (PME)', impl: '25/11/2026', vidas: 3 },
   { card: '65462001', proposta: '537763', cliente: 'Anderson Santos Lima (PME · Gileade)', vidas: 4, etapa: 'contrato' },   // em análise na Hapvida → fica/volta em EM CONTRATO
+  // v233 (Kalyl 30/11): proposta viva na Hapvida (aguardando pagamento / assinado / em análise) com o card fora de etapa de meta → EM CONTRATO, valor da proposta
+  { card: '65890264', proposta: '4823760', cliente: 'José Josival Lino Soares', etapa: 'contrato', valor: 273.48 },
+  { card: '65688169', proposta: '4811947', cliente: 'Beatriz Agustinho Ferreira Ribeiro', etapa: 'contrato', valor: 340.76 },
+  { card: '65307854', proposta: '1074571', cliente: 'Vitor da Fonseca Doria da Silva (PME)', etapa: 'contrato', valor: 131.20 },
+  { card: '65333518', proposta: '4790542 / 4803331', cliente: 'Pamela da Silva Santos', etapa: 'contrato', valor: 268.71 },
+  { card: '65794550', proposta: '4818696', cliente: 'Viviane Gomes de Souza', etapa: 'contrato', valor: 453.60 },
+  { card: '65172619', proposta: '4781246', cliente: 'Anderson Luiz da Silva', etapa: 'contrato', valor: 301.58 },
+  { card: '65272011', proposta: '4790462', cliente: 'Mariana Pontes Arão', etapa: 'contrato', valor: 171.09 },
+  { card: '65301781', proposta: '4791335', cliente: 'Katia Patricia Queiroz dos Santos', etapa: 'contrato', valor: 271.44 },
 ];
+// v233 (Kalyl 30/11: "as de outubro precisam contar na meta deles pois não pagamos essas vendas"): card → mês da meta em que conta
+// (vale para o Desempenho — Projeto Hapvida e para o Painel de Implantação; sai do mês original)
+const META_MES_FORCADO = {
+  '65165335': '2026-11', '65274261': '2026-11', '65278224': '2026-11',   // implantadas em outubro (Isabelly, Joselita, Andrielli/Tiago)
+  '65165660': '2026-11',                                                  // Kaellen — Em contrato, lead de outubro
+  '65307854': '2026-11', '65333518': '2026-11', '65172619': '2026-11', '65272011': '2026-11', '65301781': '2026-11',   // leads de outubro que voltam para Em contrato
+};
+// v233: propostas que ficam EM ANÁLISE no MoviMenta mesmo se a Hapvida cancelar (a automação não manda Cancelada)
+const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246': 1, '4790462': 1, '4791335': 1, '4823760': 1, '4811947': 1, '1074571': 1, '4781098': 1 };
 function ajusteCardsKalyl_(props) {
   if (!props.getProperty('PIPERUN_TOKEN')) return;
   let feito = {}; try { feito = JSON.parse(props.getProperty('AJUSTE_CARDS_FEITO') || '{}'); } catch (e) {}
@@ -9361,13 +9380,14 @@ function ajusteCardsKalyl_(props) {
       const alvo = a.etapa === 'contrato' ? /em contrato/ : /implantad/, dest = lista(d.pipeline_id).find(e => alvo.test(semAcento_(String(e.name || ''))));
       if (!dest) { r.msg = 'o funil do card não tem a etapa ' + (a.etapa === 'contrato' ? 'EM CONTRATO' : 'IMPLANTADO'); return; }
       const jaOk = Number(d.stage_id) === Number(dest.id) && situacaoDeal_(d) === 'Ganha';
+      if (a.valor && Math.abs(valorDeal_(d) - a.valor) >= 0.01) { pr_('put', '/deals/' + a.card, { value: a.valor }); try { marcarValorAuto_(a.card, a.valor, Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + '|kalyl'); } catch (e) {} }   // v233
       if (!jaOk) {
         if (situacaoDeal_(d) !== 'Aberta') pr_('put', '/deals/' + a.card, { status: 0 });          // reabre (estava perdido/ganho)
         if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + a.card, { stage_id: Number(dest.id) });
         pr_('put', '/deals/' + a.card, { status: modeloGanho_(props, lerFotoFunil_()) });
       }              // ganho, igual aos outros implantados
       const g = ler(a.card), et = (lista(g.pipeline_id).find(e => Number(e.id) === Number(g.stage_id)) || {}).name || '';
-      try { pr_('post', '/notes', { deal_id: Number(a.card), text: `✅ <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em análise na Hapvida'}</b> — ${esc_(a.cliente)} · proposta Planium ${a.proposta} · ${a.vidas} vida(s)${a.impl ? ' · implantada em ' + a.impl : ''}.<br>Card ajustado pela automação a pedido do Kalyl (30/11) para contar na meta.` }); } catch (e) {}
+      try { pr_('post', '/notes', { deal_id: Number(a.card), text: `✅ <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em andamento na Hapvida'}</b> — ${esc_(a.cliente)} · proposta ${a.proposta}${a.vidas ? ' · ' + a.vidas + ' vida(s)' : ''}${a.valor ? ' · ' + brl_(a.valor) + '/mês' : ''}${a.impl ? ' · implantada em ' + a.impl : ''}${META_MES_FORCADO[a.card] ? ' · conta na meta de novembro' : ''}.<br>Card ajustado pela automação a pedido do Kalyl (30/11) para contar na meta.` }); } catch (e) {}
       r.ok = alvo.test(semAcento_(et)) && situacaoDeal_(g) === 'Ganha';
       r.msg = `${et} · ${situacaoDeal_(g)}`;
     } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
@@ -9414,6 +9434,7 @@ function movimentaFila_(props, forcar) {
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
+    if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
     if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
