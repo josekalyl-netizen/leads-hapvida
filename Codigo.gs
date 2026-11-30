@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
+ * VERSÃO: v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
+ * v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
  * v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
  * v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
  * v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
@@ -9208,7 +9209,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 234;
+const VERSAO_CODIGO = 235;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9368,8 +9369,46 @@ const META_MES_FORCADO = {
 };
 // v233: propostas que ficam EM ANÁLISE no MoviMenta mesmo se a Hapvida cancelar (a automação não manda Cancelada)
 const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246': 1, '4790462': 1, '4791335': 1, '4823760': 1, '4811947': 1, '1074571': 1, '4781098': 1 };
+// v235 (Kalyl 30/11): venda sem card → a automação CRIA o card (dados do cliente lidos da aba MoviMenta na hora; nada pessoal fica no código)
+const CRIAR_CARDS_KALYL = [
+  { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia' },
+];
+function criarCardsKalyl_(props) {
+  let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
+  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok)); if (!falta.length) return;
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  const ss = SpreadsheetApp.getActive(), mm = {}; try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { mm[String(o['Nº proposta'] || '').trim()] = o; }); } catch (e) {}
+  falta.forEach(c => {
+    const r = feito[c.proposta] = feito[c.proposta] || { tent: 0 }; r.tent++; r.ts = Date.now();
+    if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
+    try {
+      const dono = mapaV[c.vend]; if (!dono || !dono.id) { r.msg = 'vendedora sem usuário no PipeRun'; return; }
+      const o = mm[c.proposta] || {}, nome = String(o['Cliente'] || 'Cliente').trim(), tel = String(o['Telefone'] || '').replace(/\D/g, ''), mail = String(o['E-mail'] || '').trim();
+      const fu = funilUnidade_(props, unidadeDe_(c.vend)), pipe = fu.pipeline || Number(props.getProperty('PIPERUN_PIPELINE'));
+      const dest = prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipe}`)).find(e => /implantad/.test(semAcento_(String(e.name || ''))));
+      if (!dest) { r.msg = 'funil sem etapa IMPLANTADO'; return; }
+      if (!r.card) {
+        const pc = { name: nome }; if (tel) pc.contactPhones = [tel]; if (/@/.test(mail)) pc.contactEmails = [mail];
+        const pessoa = prId_(pr_('post', '/persons', pc)); if (!pessoa) { r.msg = 'PipeRun não devolveu a pessoa'; return; }
+        const deal = { pipeline_id: pipe, stage_id: Number(dest.id), person_id: Number(pessoa), owner_id: Number(dono.id), value: c.valor,
+          title: `${CFG.PIPERUN_PROJETO} | ${nome} | ${tel ? formatarTelefone_(tel) : 'proposta ' + c.proposta}`, reference: 'kalyl-' + c.proposta };
+        r.card = String(prId_(pr_('post', '/deals', deal)) || ''); if (!r.card) { r.msg = 'PipeRun não criou o card'; return; }
+        try { pr_('post', '/notes', { deal_id: Number(r.card), text: `✅ <b>Venda implantada na Hapvida</b> — proposta ${c.proposta} · ${c.vidas} vida(s) · ${brl_(c.valor)}/mês · implantada em ${c.impl}${c.obs ? ' · ' + esc_(c.obs) : ''}.<br>Card criado pela automação a pedido do Kalyl (30/11).` }); } catch (e) {}
+      }
+      const g = pr_('get', '/deals/' + r.card), d = (g && g.data && (g.data.data || g.data)) || {};
+      if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + r.card, { stage_id: Number(dest.id) });
+      if (Math.abs(valorDeal_(d) - c.valor) >= 0.01) pr_('put', '/deals/' + r.card, { value: c.valor });
+      if (situacaoDeal_(d) !== 'Ganha') pr_('put', '/deals/' + r.card, { status: modeloGanho_(props, lerFotoFunil_()) });
+      const g2 = pr_('get', '/deals/' + r.card), d2 = (g2 && g2.data && (g2.data.data || g2.data)) || {};
+      r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
+      try { const a = ss.getSheetByName(ABA_IMPL); if (a && a.getLastRow() > 1) { const v = a.getRange(2, 1, a.getLastRow() - 1, 8).getValues(); const i = v.findIndex(x => String(x[0]) === c.proposta); if (i >= 0 && !String(v[i][7] || '')) a.getRange(i + 2, 8).setValue(r.card); } } catch (e) {}
+    } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
+  });
+  props.setProperty('CRIAR_CARDS_FEITO', JSON.stringify(feito));
+}
 function ajusteCardsKalyl_(props) {
   if (!props.getProperty('PIPERUN_TOKEN')) return;
+  try { criarCardsKalyl_(props); } catch (e) { Logger.log('Criar cards (Kalyl): ' + e); }   // v235
   let feito = {}; try { feito = JSON.parse(props.getProperty('AJUSTE_CARDS_FEITO') || '{}'); } catch (e) {}
   const falta = AJUSTE_CARDS_KALYL.filter(a => !feito[a.card] || feito[a.card].ok !== true); if (!falta.length) return;
   const etapas = {}, lista = p => { if (!etapas[p]) etapas[p] = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)); return etapas[p]; };
