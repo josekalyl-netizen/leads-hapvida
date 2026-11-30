@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
+ * VERSÃO: v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
+ * v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
  * v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
  * v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
  * v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
@@ -9186,7 +9187,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 218;
+const VERSAO_CODIGO = 219;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9481,9 +9482,12 @@ function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScr
 // Pedido do Kalyl (30/11, autorizado por ele): ABRIR a fila da Wanderleia, FECHAR a do Victor e dividir TODOS os cards parados em
 // Novo lead (de todas as equipes) igualmente entre quem está com a fila ABERTA. Roda uma vez (id abaixo); se não der tempo numa rodada,
 // continua na próxima, sempre recalculando com os números do PipeRun daquele momento. Só mexe em card ABERTO em Novo lead.
-const ORDEM_KALYL = { id: '2026-11-30-wand-victor-igual', abrir: ['Wanderleia Gugel Soares'], fechar: ['Victor Brito Marino'], igualarTodos: true };
+// v219 (30/11, pedido do Kalyl): FECHAR a fila da Gabrielly e dividir os Novo lead DELA entre quem está com a fila aberta (quem tem menos recebe primeiro).
+const ORDEM_KALYL = { id: '2026-11-30-gabrielly-fecha', abrir: [], fechar: ['Gabrielly de Jesus Santos'], igualarTodos: true, so: ['Gabrielly de Jesus Santos'],
+  titulo: '🔁 Novo lead da Gabrielly dividido entre a fila aberta (fila da Gabrielly fechada)' };
 function ordemKalyl_(props, t0) {
   const O = ORDEM_KALYL; if (!O || props.getProperty('ORDEM_FEITA') === O.id) return null;
+  if (props.getProperty('ORDEM_ID') !== O.id) { ['ORDEM_ACUM', 'ORDEM_TENT'].forEach(k => props.deleteProperty(k)); props.setProperty('ORDEM_ID', O.id); }   // v219: ordem nova começa do zero
   if (props.getProperty('ORDEM_FILA') !== O.id) {
     const a = O.abrir && O.abrir.length ? filaAbrirFechar_(O.abrir, true) : { feitos: [], ignorados: [] }, f = O.fechar && O.fechar.length ? filaAbrirFechar_(O.fechar, false) : { feitos: [], ignorados: [] };
     props.setProperty('ORDEM_FILA', O.id);
@@ -9491,7 +9495,7 @@ function ordemKalyl_(props, t0) {
   }
   if (!O.igualarTodos) { props.setProperty('ORDEM_FEITA', O.id); return null; }
   const tent = Number(props.getProperty('ORDEM_TENT') || 0) + 1; props.setProperty('ORDEM_TENT', String(tent));
-  const r = igualarNovoLeadTodos_(props, Math.max(40, 210 - (Date.now() - t0) / 1000));
+  const r = igualarNovoLeadTodos_(props, Math.max(40, 210 - (Date.now() - t0) / 1000), O.so);
   const txt = `${r.total} card(s) em Novo lead ÷ ${r.abertos.length} com a fila aberta = ${r.meta} cada · movidos agora: ${r.feitos}` + (r.pulados.length ? ` · pulados: ${r.pulados.length}` : '') + (r.fim ? ' · ✅ CONCLUÍDO' : ' · continua na próxima rodada');
   props.setProperty('ORDEM_RES', (props.getProperty('ORDEM_RES') || '').split(' || ')[0] + ' || ' + txt);
   const acum = (() => { try { return JSON.parse(props.getProperty('ORDEM_ACUM') || '{}'); } catch (e) { return {}; } })();
@@ -9501,7 +9505,7 @@ function ordemKalyl_(props, t0) {
   if (r.fim || tent >= 15) {
     props.setProperty('ORDEM_FEITA', O.id);
     try { const antes = acum.__antes || r.antes, lin = Object.keys(r.depois).map(v => `<tr><td style="padding:4px 10px;">${esc_(v)}</td><td style="padding:4px 10px;text-align:center;">${antes[v] || 0}</td><td style="padding:4px 10px;text-align:center;"><b>${r.depois[v]}</b></td></tr>`).join('');
-      enviar_(destinatarios_('EMAIL_ERRO'), '🔁 Novo lead dividido igualmente (Wanderleia aberta, Victor fechado)', layout_({ rotulo: 'W3G CONSULTORIA · FILA', titulo: 'Novo lead igualado', subtitulo: esc_(txt),
+      enviar_(destinatarios_('EMAIL_ERRO'), O.titulo || '🔁 Novo lead dividido igualmente', layout_({ rotulo: 'W3G CONSULTORIA · FILA', titulo: 'Novo lead igualado', subtitulo: esc_(txt),
         stats: [[String(r.total), 'EM NOVO LEAD'], [String(r.abertos.length), 'FILA ABERTA'], [String(r.meta), 'CADA']],
         corpo: `<p style="font-size:14px;color:#444;">${esc_((props.getProperty('ORDEM_RES') || '').split(' || ')[0])}</p><table style="font-size:13px;border-collapse:collapse;"><tr><th style="text-align:left;padding:4px 10px;">Vendedor(a)</th><th style="padding:4px 10px;">Antes</th><th style="padding:4px 10px;">Agora</th></tr>${lin}</table>`, rodape: 'Pedido do Kalyl · cada card movido ganhou uma nota "Redistribuído" no PipeRun.' })); } catch (e) {}
   }
@@ -9509,7 +9513,7 @@ function ordemKalyl_(props, t0) {
 }
 /** Todos os cards ABERTOS em Novo lead (todas as equipes) divididos igualmente entre quem está com a fila aberta. Fila fechada → fica com 0.
  *  Quem passa: os MAIS ANTIGOS de quem tem acima da meta. Quem recebe: quem está mais abaixo da meta. O card muda de funil se a equipe mudar. */
-function igualarNovoLeadTodos_(props, segMax) {
+function igualarNovoLeadTodos_(props, segMax, so) {   // v219: so = só passa os cards dessas pessoas (ex.: quem teve a fila fechada)
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const todos = CFG.FILA_ORDEM.filter(v => mapaV[v] && mapaV[v].id), abertos = filaAtiva_().grupo.filter(v => todos.indexOf(v) >= 0);
   if (!abertos.length) throw new Error('ninguém com a fila aberta');
@@ -9526,7 +9530,7 @@ function igualarNovoLeadTodos_(props, segMax) {
   const total = todos.reduce((t, v) => t + cards[v].length, 0), base = Math.floor(total / abertos.length); let sobra = total - base * abertos.length;
   const meta = {}; todos.forEach(v => { meta[v] = 0; });
   abertos.slice().sort((a, b) => cards[b].length - cards[a].length).forEach(v => { meta[v] = base + (sobra > 0 ? 1 : 0); if (sobra > 0) sobra--; });
-  const passar = []; todos.forEach(v => { cards[v].sort((a, b) => a.desde - b.desde); const n = cards[v].length - meta[v]; if (n > 0) cards[v].slice(0, n).forEach(c => passar.push(Object.assign({ de: v }, c))); });
+  const passar = []; todos.forEach(v => { cards[v].sort((a, b) => a.desde - b.desde); const n = cards[v].length - meta[v]; if (n > 0 && (!so || !so.length || so.indexOf(v) >= 0)) cards[v].slice(0, n).forEach(c => passar.push(Object.assign({ de: v }, c))); });
   passar.sort((a, b) => a.desde - b.desde);
   const falta = {}; abertos.forEach(v => { falta[v] = Math.max(0, meta[v] - cards[v].length); });
   const ss = SpreadsheetApp.getActive(), reg = ss.getSheetByName(CFG.ABA_REG), regs = reg ? lerRegistros_(reg) : [];
