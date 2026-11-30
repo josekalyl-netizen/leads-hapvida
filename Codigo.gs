@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
+ * VERSÃO: v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
+ * v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
  * v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
  * v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
  * v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
@@ -9196,7 +9197,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 224;
+const VERSAO_CODIGO = 225;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9537,20 +9538,22 @@ function mmDadosPF_(nu, pastaUrl) {
 }
 /** v224: sem a planilha de dados, lê o CPF do titular no PDF "00 - Ficha completa" da pasta (converte uma cópia temporária em texto e apaga a cópia na hora).
  *  O CPF nunca vai para log nem para a planilha. */
+var MM_DIAG = '';
 function mmCpfDaFicha_(pastaUrl) {
-  const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1]; if (!id) return '';
-  let pdf = null; try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); if (/^00 - Ficha completa/.test(f.getName())) { pdf = f; break; } } } catch (e) { return ''; }
-  if (!pdf) return '';
+  const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1]; if (!id) { MM_DIAG = 'sem link da pasta na linha'; return ''; }
+  let pdf = null, nomes = []; try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); nomes.push(f.getName().slice(0, 25)); if (/^00 - Ficha completa/.test(f.getName())) { pdf = f; break; } } } catch (e) { MM_DIAG = 'não abriu a pasta: ' + String(e.message || e).slice(0, 60); return ''; }
+  if (!pdf) { MM_DIAG = `ficha não achada na pasta (${nomes.length} arquivo(s): ${nomes.slice(0, 6).join(' | ')})`; return ''; }
   const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, api = 'https://www.googleapis.com/drive/v3/files/';
   let copia = '';
   try {
     const c = ufFetch_(api + pdf.getId() + '/copy?supportsAllDrives=true&fields=id', { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true,
       payload: JSON.stringify({ name: 'tmp-leitura-ficha', mimeType: 'application/vnd.google-apps.document' }) });
-    copia = (JSON.parse(c.getContentText() || '{}') || {}).id || ''; if (!copia) return '';
+    copia = (JSON.parse(c.getContentText() || '{}') || {}).id || ''; if (!copia) { MM_DIAG = `conversão do PDF recusada (HTTP ${c.getResponseCode()}: ${String(c.getContentText()).replace(/\s+/g, ' ').slice(0, 90)})`; return ''; }
     const t = ufFetch_(api + copia + '/export?mimeType=text%2Fplain', { headers: H, muteHttpExceptions: true }).getContentText('UTF-8');
     const k = t.search(/CPF/i), m = (k >= 0 ? t.slice(k) : t).match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
+    if (!m) MM_DIAG = `PDF lido (${t.length} letras), ${k >= 0 ? 'tem a palavra CPF' : 'SEM a palavra CPF'}, mas nenhum número no formato 000.000.000-00` + (/\d{11}/.test(t) ? ' (há números de 11 dígitos sem máscara)' : '');
     return m ? m[0].replace(/\D/g, '') : '';
-  } catch (e) { return ''; }
+  } catch (e) { MM_DIAG = 'erro ao ler o PDF: ' + String(e.message || e).slice(0, 80); return ''; }
   finally { if (copia) try { ufFetch_(api + copia + '?supportsAllDrives=true', { method: 'delete', headers: H, muteHttpExceptions: true }); } catch (e) {} }
 }
 function mmPME_() {
@@ -9580,7 +9583,7 @@ function movimentaEnviar_(props, so) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
-      if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})`); continue; }
+      if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
       if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++; anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação mover depois, cole o ID da proposta na coluna "ID MoviMenta"'); res.msgs.push(`${nu}: ✅ cadastrada`); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
