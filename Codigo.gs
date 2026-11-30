@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
+ * VERSÃO: v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
+ * v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
  * v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
  * v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
  * v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
@@ -9215,7 +9216,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 237;
+const VERSAO_CODIGO = 238;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9395,8 +9396,13 @@ function prUsuarioKalyl_(props) {
   props.setProperty('PIPERUN_USER_KALYL', String(u.id)); return Number(u.id);
 }
 /** v237: valor da PME lido do contrato (PDF do Planium no Drive) → guardado em PME_VALOR_<proposta>. */
-function valorGestor_(c) { return Number(c.valor) || Number(PropertiesService.getScriptProperties().getProperty('PME_VALOR_' + c.proposta) || 0) || 0; }
+function valorGestor_(c) { const v = Number(c.valor) || Number(PropertiesService.getScriptProperties().getProperty('PME_VALOR_' + c.proposta) || 0) || 0; return v >= 50 ? v : 0; }   // v238: < R$ 50 não é valor de plano
 function pmeValoresDoContrato_(props) {
+  // v238: a leitura automática pegou o valor errado (R$ 1,00 da US). Desfaz: apaga o valor ruim e zera o card; não lê mais sozinho.
+  CRIAR_CARDS_KALYL.filter(c => c.pme).forEach(c => { const k = 'PME_VALOR_' + c.proposta, v = Number(props.getProperty(k) || 0);
+    if (props.getProperty(k) && v < 50) { props.deleteProperty(k);
+      try { const f = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'), r = f[c.proposta]; if (r && r.card) { pr_('put', '/deals/' + r.card, { value: 0 }); r.valor = 0; props.setProperty('CRIAR_CARDS_FEITO', JSON.stringify(f)); } } catch (e) { Logger.log('PME valor (desfaz) ' + c.proposta + ': ' + e); } } });
+  return;
   const alvo = CRIAR_CARDS_KALYL.filter(c => c.pme && !c.valor && !props.getProperty('PME_VALOR_' + c.proposta) && Number(props.getProperty('PME_VALOR_TENT_' + c.proposta) || 0) < 3);
   if (!alvo.length) return;
   const ss = SpreadsheetApp.getActive(), a = ss.getSheetByName(ABA_PLANIUM_PROP); if (!a || a.getLastRow() < 2) return;
