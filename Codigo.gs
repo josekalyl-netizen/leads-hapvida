@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
+ * VERSÃO: v227 (30/11/2026) — MoviMenta: o teste do menu roda logo no início da rodada (não fica mais sem tempo).
+ * v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
  * v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
  * v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
  * v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
@@ -400,6 +401,7 @@ function rodar() {
     contaRegistrar_(props0);   // v162
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }   // v216: TVs — só a conta que criou o link consegue atualizar
+    try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
     if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
@@ -9330,10 +9332,14 @@ function movimentaLerPorCab_(aba) {
   const cab = v[h].map(c => String(c).trim());
   return v.slice(h + 1).map(r => { const o = {}; cab.forEach((c, i) => { if (c) o[c] = r[i]; }); return o; });
 }
+function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
+  const teste = props.getProperty('MM_TESTE');
+  if (!teste) return;
+  props.deleteProperty('MM_TESTE'); let x = null; try { x = movimentaEnviar_(props, teste); } catch (e) { x = { msgs: ['erro: ' + String(e.message || e).slice(0, 120)] }; }
+  props.setProperty('MM_TESTE_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')} · ` + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'a proposta não está como "Falta cadastrar"'));
+}
 function movimentaFila_(props, forcar) {
-  const teste = props.getProperty('MM_TESTE');   // v226: teste pedido pelo menu roda aqui, na conta da automação (que tem acesso ao Drive)
-  if (teste) { props.deleteProperty('MM_TESTE'); let x = null; try { x = movimentaEnviar_(props, teste); } catch (e) { x = { msgs: ['erro: ' + String(e.message || e).slice(0, 120)] }; }
-    props.setProperty('MM_TESTE_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')} · ` + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'a proposta não está como "Falta cadastrar"')); }
+  movimentaTeste_(props);
   if (!forcar && Date.now() - Number(props.getProperty('MM_FILA_TS') || 0) < 15 * 60000) return null;
   props.setProperty('MM_FILA_TS', String(Date.now()));
   const ss = SpreadsheetApp.getActive(), ler = (nome, cols) => { const a = ss.getSheetByName(nome); return a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : []; };
