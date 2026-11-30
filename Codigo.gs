@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
+ * VERSÃO: v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
+ * v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
  * v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
  * v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
  * v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
@@ -392,6 +393,7 @@ function rodar() {
     if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }   // v164
+    try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }   // v218
     try { if (Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }   // v207
     // v184: leitura dos perdidos e mudança de etapa em fatias curtas (40s cada) para a rodada não estourar os 6 min
     try { if (props0.getProperty('FUNIL_ULTIMA_FOTO')) perdidosMotivos_(props0, t0, 40); } catch (e) { Logger.log('Motivo dos perdidos: ' + e); }   // v181
@@ -607,7 +609,8 @@ function gravarStatus_() {
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
-    ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],   // v212/v213
+    ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],
+    ['Ordem do Kalyl (fila + Novo lead igual)', props.getProperty('ORDEM_RES') || '—'],   // v218   // v212/v213
     ['Atualização automática (GitHub → Apps Script → TVs)', autoAtualizarResumo_()],   // v212
   ];
   st.getRange(1, 1, __L.length, 2).setNumberFormat('@').setValues(__L);   // v156: tamanho automático
@@ -9183,7 +9186,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 217;
+const VERSAO_CODIGO = 218;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9473,3 +9476,84 @@ function movimentaEnviar_(props) {
 }
 function movimentaResumo_() { const p = PropertiesService.getScriptProperties(); return (p.getProperty('MM_FILA_RES') || 'ainda não rodou') + ' · API: ' + (p.getProperty('MM_API_RES') || 'sem chave (aguardando a API do MoviMenta)'); }
 function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScriptProperties(), true); SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_MM_FILA + '" atualizada.\n\n' + Object.keys(r || {}).map(k => `${k}: ${r[k]}`).join('\n')); }
+
+// ===================== v218: ORDEM DO KALYL (30/11) — fila + Novo lead igual para todos =====================
+// Pedido do Kalyl (30/11, autorizado por ele): ABRIR a fila da Wanderleia, FECHAR a do Victor e dividir TODOS os cards parados em
+// Novo lead (de todas as equipes) igualmente entre quem está com a fila ABERTA. Roda uma vez (id abaixo); se não der tempo numa rodada,
+// continua na próxima, sempre recalculando com os números do PipeRun daquele momento. Só mexe em card ABERTO em Novo lead.
+const ORDEM_KALYL = { id: '2026-11-30-wand-victor-igual', abrir: ['Wanderleia Gugel Soares'], fechar: ['Victor Brito Marino'], igualarTodos: true };
+function ordemKalyl_(props, t0) {
+  const O = ORDEM_KALYL; if (!O || props.getProperty('ORDEM_FEITA') === O.id) return null;
+  if (props.getProperty('ORDEM_FILA') !== O.id) {
+    const a = O.abrir && O.abrir.length ? filaAbrirFechar_(O.abrir, true) : { feitos: [], ignorados: [] }, f = O.fechar && O.fechar.length ? filaAbrirFechar_(O.fechar, false) : { feitos: [], ignorados: [] };
+    props.setProperty('ORDEM_FILA', O.id);
+    props.setProperty('ORDEM_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: fila aberta: ${a.feitos.concat(a.ignorados).join(', ') || '—'} · fila fechada: ${f.feitos.concat(f.ignorados).join(', ') || '—'}`);
+  }
+  if (!O.igualarTodos) { props.setProperty('ORDEM_FEITA', O.id); return null; }
+  const tent = Number(props.getProperty('ORDEM_TENT') || 0) + 1; props.setProperty('ORDEM_TENT', String(tent));
+  const r = igualarNovoLeadTodos_(props, Math.max(40, 210 - (Date.now() - t0) / 1000));
+  const txt = `${r.total} card(s) em Novo lead ÷ ${r.abertos.length} com a fila aberta = ${r.meta} cada · movidos agora: ${r.feitos}` + (r.pulados.length ? ` · pulados: ${r.pulados.length}` : '') + (r.fim ? ' · ✅ CONCLUÍDO' : ' · continua na próxima rodada');
+  props.setProperty('ORDEM_RES', (props.getProperty('ORDEM_RES') || '').split(' || ')[0] + ' || ' + txt);
+  const acum = (() => { try { return JSON.parse(props.getProperty('ORDEM_ACUM') || '{}'); } catch (e) { return {}; } })();
+  Object.keys(r.para).forEach(v => { acum[v] = (acum[v] || 0) + r.para[v]; }); props.setProperty('ORDEM_ACUM', JSON.stringify(acum));
+  if (!acum.__antes) { acum.__antes = r.antes; props.setProperty('ORDEM_ACUM', JSON.stringify(acum)); }
+  props.setProperty('REDISTRIBUICAO_ULTIMA', JSON.stringify({ ts: Date.now(), de: 'igualados', total: Object.keys(acum).filter(k => k !== '__antes').reduce((t, k) => t + acum[k], 0), por: Object.fromEntries(Object.keys(acum).filter(k => k !== '__antes').map(k => [k, acum[k]])) }));
+  if (r.fim || tent >= 15) {
+    props.setProperty('ORDEM_FEITA', O.id);
+    try { const antes = acum.__antes || r.antes, lin = Object.keys(r.depois).map(v => `<tr><td style="padding:4px 10px;">${esc_(v)}</td><td style="padding:4px 10px;text-align:center;">${antes[v] || 0}</td><td style="padding:4px 10px;text-align:center;"><b>${r.depois[v]}</b></td></tr>`).join('');
+      enviar_(destinatarios_('EMAIL_ERRO'), '🔁 Novo lead dividido igualmente (Wanderleia aberta, Victor fechado)', layout_({ rotulo: 'W3G CONSULTORIA · FILA', titulo: 'Novo lead igualado', subtitulo: esc_(txt),
+        stats: [[String(r.total), 'EM NOVO LEAD'], [String(r.abertos.length), 'FILA ABERTA'], [String(r.meta), 'CADA']],
+        corpo: `<p style="font-size:14px;color:#444;">${esc_((props.getProperty('ORDEM_RES') || '').split(' || ')[0])}</p><table style="font-size:13px;border-collapse:collapse;"><tr><th style="text-align:left;padding:4px 10px;">Vendedor(a)</th><th style="padding:4px 10px;">Antes</th><th style="padding:4px 10px;">Agora</th></tr>${lin}</table>`, rodape: 'Pedido do Kalyl · cada card movido ganhou uma nota "Redistribuído" no PipeRun.' })); } catch (e) {}
+  }
+  return r;
+}
+/** Todos os cards ABERTOS em Novo lead (todas as equipes) divididos igualmente entre quem está com a fila aberta. Fila fechada → fica com 0.
+ *  Quem passa: os MAIS ANTIGOS de quem tem acima da meta. Quem recebe: quem está mais abaixo da meta. O card muda de funil se a equipe mudar. */
+function igualarNovoLeadTodos_(props, segMax) {
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  const todos = CFG.FILA_ORDEM.filter(v => mapaV[v] && mapaV[v].id), abertos = filaAtiva_().grupo.filter(v => todos.indexOf(v) >= 0);
+  if (!abertos.length) throw new Error('ninguém com a fila aberta');
+  const etapasNL = [Number(props.getProperty('PIPERUN_STAGE') || 0)];
+  (CFG.UNIDADES || []).forEach(u => { const k = chaveFunil_(u); if (k) { const st = Number(props.getProperty('PIPERUN_STAGE_' + k) || 0); if (st) etapasNL.push(st); } });
+  const sts = etapasNL.filter((x, i, l) => x && l.indexOf(x) === i), cards = {}, visto = {};
+  todos.forEach(v => { cards[v] = []; const id = String(mapaV[v].id);
+    sts.forEach(st => { for (let pg = 1; pg <= 5; pg++) {
+      const lst = prLista_(pr_('get', `/deals?show=200&page=${pg}&status=0&owner_id=${id}&stage_id=${st}`));
+      lst.forEach(d => { if (String(d.owner_id) === id && Number(d.stage_id) === st && Number(d.status || 0) === 0 && !visto[d.id]) { visto[d.id] = 1;
+        cards[v].push({ id: String(d.id), desde: new Date(String(d.created_at || '').replace(' ', 'T') + '-03:00').getTime() || 0 }); } });
+      if (lst.length < 200) break; } }); });
+  const antes = {}; todos.forEach(v => { antes[v] = cards[v].length; });
+  const total = todos.reduce((t, v) => t + cards[v].length, 0), base = Math.floor(total / abertos.length); let sobra = total - base * abertos.length;
+  const meta = {}; todos.forEach(v => { meta[v] = 0; });
+  abertos.slice().sort((a, b) => cards[b].length - cards[a].length).forEach(v => { meta[v] = base + (sobra > 0 ? 1 : 0); if (sobra > 0) sobra--; });
+  const passar = []; todos.forEach(v => { cards[v].sort((a, b) => a.desde - b.desde); const n = cards[v].length - meta[v]; if (n > 0) cards[v].slice(0, n).forEach(c => passar.push(Object.assign({ de: v }, c))); });
+  passar.sort((a, b) => a.desde - b.desde);
+  const falta = {}; abertos.forEach(v => { falta[v] = Math.max(0, meta[v] - cards[v].length); });
+  const ss = SpreadsheetApp.getActive(), reg = ss.getSheetByName(CFG.ABA_REG), regs = reg ? lerRegistros_(reg) : [];
+  const linhaDeal = {}; regs.forEach((r, i) => { if (r[7]) linhaDeal[String(r[7])] = { i, id: String(r[0]) }; });
+  const ondeId = {}; abasMes_().forEach(aba => { const m = mapaColunas_(aba), n = aba.getLastRow(); if (n < 2 || !m['ID'] || !m['Vendedora']) return;
+    aba.getRange(2, m['ID'], n - 1, 1).getValues().forEach((x, k) => { if (x[0] !== '' && !ondeId[String(x[0])]) ondeId[String(x[0])] = { aba, linha: k + 2, col: m['Vendedora'] }; }); });
+  const ets = {}, etapas = p => ets[p] = ets[p] || prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`));
+  const t0 = Date.now(), para = {}, pulados = []; let feitos = 0, faltou = 0, cheio = false;
+  for (const c of passar) {
+    const v = abertos.filter(x => falta[x] > 0).sort((x, y) => falta[y] - falta[x] || abertos.indexOf(x) - abertos.indexOf(y))[0]; if (!v) { cheio = true; break; }
+    if (Date.now() - t0 > segMax * 1000) { faltou++; continue; }
+    try {
+      const j = pr_('get', '/deals/' + c.id), d = (j && j.data && (j.data.data || j.data)) || {};
+      const etAgora = (etapas(d.pipeline_id).find(e => Number(e.id) === Number(d.stage_id)) || {}).name;
+      if (!d.id || Number(d.status || 0) !== 0 || !ehNovoLead_(etAgora) || String(d.owner_id) !== String(mapaV[c.de].id)) { pulados.push(c.id + ' (o card já andou)'); continue; }
+      const fuV = funilUnidade_(props, unidadeDe_(v)), corpo = { owner_id: Number(mapaV[v].id) };
+      if (fuV.pipeline && String(fuV.pipeline) !== String(d.pipeline_id)) { corpo.pipeline_id = Number(fuV.pipeline); corpo.stage_id = Number(fuV.stage); }
+      pr_('put', '/deals/' + c.id, corpo);
+      if (corpo.pipeline_id) { if (fuV.proprio) marcarDealExtra_(props, c.id, fuV.pipeline); else { const m = dealsExtra_(props); delete m[c.id]; salvarDealsExtra_(props, m); } }
+      const lr = linhaDeal[c.id]; if (lr) { reg.getRange(lr.i + 2, 9).setValue(v); const pl = ondeId[lr.id]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v); }
+      falta[v]--; para[v] = (para[v] || 0) + 1; feitos++;
+      try { pr_('post', '/notes', { deal_id: Number(c.id), text: `🔁 <b>Redistribuído</b> de ${esc_(primeiroNome_(c.de))} para ${esc_(primeiroNome_(v))} (Novo lead dividido igualmente entre a fila aberta — pedido do Kalyl).` }); } catch (e) {}
+    } catch (e) { pulados.push(c.id + ' (erro: ' + String(e.message || e).slice(0, 60) + ')'); if (/429/.test(String(e))) { faltou++; break; } }
+  }
+  const depois = {}; todos.forEach(v => { depois[v] = cards[v].length - passar.filter(c => c.de === v).length + (para[v] || 0); });
+  // pulados ("o card já andou") não contam como pendência: na próxima rodada a conta é refeita com os números novos
+  const fim = faltou === 0 && (cheio || passar.length === feitos + pulados.length) && pulados.every(p => /já andou/.test(p));
+  Object.keys(depois).forEach(v => { if (!depois[v] && !antes[v] && abertos.indexOf(v) < 0) delete depois[v]; });
+  return { total, abertos, meta: base + (total % abertos.length ? ' a ' + (base + 1) : ''), antes, depois, para, feitos, pulados, fim };
+}
