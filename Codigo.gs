@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
+ * VERSÃO: v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
+ * v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
  * v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
  * v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
  * v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
@@ -9207,7 +9208,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 233;
+const VERSAO_CODIGO = 234;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9363,6 +9364,7 @@ const META_MES_FORCADO = {
   '65165335': '2026-11', '65274261': '2026-11', '65278224': '2026-11',   // implantadas em outubro (Isabelly, Joselita, Andrielli/Tiago)
   '65165660': '2026-11',                                                  // Kaellen — Em contrato, lead de outubro
   '65307854': '2026-11', '65333518': '2026-11', '65172619': '2026-11', '65272011': '2026-11', '65301781': '2026-11',   // leads de outubro que voltam para Em contrato
+  '65176293': '2026-11', '65211809': '2026-11', '65328724': '2026-11', '65332343': '2026-11', '65390068': '2026-11', '65639715': '2026-11',   // v234: Em contrato com lead de outubro (Jairo, Rafael, Julia, Maria, Daniele, Marcela)
 };
 // v233: propostas que ficam EM ANÁLISE no MoviMenta mesmo se a Hapvida cancelar (a automação não manda Cancelada)
 const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246': 1, '4790462': 1, '4791335': 1, '4823760': 1, '4811947': 1, '1074571': 1, '4781098': 1 };
