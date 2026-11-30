@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
+ * VERSÃO: v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
+ * v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
  * v212 (29/11/2026) — atualização automática pelo GitHub (código + implantação das TVs) e aba "Fila MoviMenta" (toda proposta → Falta cadastrar).
  * v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
  *
@@ -9177,7 +9178,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 213;
+const VERSAO_CODIGO = 214;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9292,6 +9293,7 @@ function movimentaFila_(props, forcar) {
     const p = pend[nu] = pend[nu] || { faltaDados: '', feitoDados: false, quem: '', mm: '', cli: '' }, sec = txt(o['Seção']), feito = o['Feito?'] === true || /^(true|sim|✔)$/i.test(txt(o['Feito?']));
     if (/sisweb/i.test(txt(o['Situação hoje']))) p.mm = 'Validação SISWEB'; else if (/status correto|em an[aá]lise|implantad/i.test(txt(o['Situação hoje'])) && !p.mm) p.mm = /implantad/i.test(txt(o['Situação hoje'])) ? 'Implantada' : 'Em Análise';
     if (!p.cli) p.cli = txt(o['Cliente']).replace(/\s*\(PME\)\s*$/i, '');
+    if (!feito && txt(o['O que precisa ser feito'])) p.det = (p.det ? p.det + ' | ' : '') + txt(o['O que precisa ser feito']);   // v214: detalhe escrito em 28/11
     if (/dados faltando/i.test(sec)) { p.faltaDados = '⚠ Faltam: telefone, porte, tipo de empresa e acomodação (ler o contrato na pasta do Drive)'; p.feitoDados = feito; }
     if (txt(o['Quem faz'])) p.quem = txt(o['Quem faz']);
   }); });
@@ -9341,7 +9343,9 @@ function movimentaFila_(props, forcar) {
     put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
     put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); put('E-mail', txt(a['E-mail'] || s['E-mail'])); put('Telefone', txt(a['Telefone'] || s['Telefone']));
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
-    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); put('Observação', txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '');
+    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '';
+    if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');   // v214
+    put('Observação', obs);
     linhas.push(l);
   };
   // PF — toda proposta do ASI com pasta de implantação no Drive
