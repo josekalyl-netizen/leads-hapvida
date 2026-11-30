@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
+ * VERSÃO: v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
+ * v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
  * v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
  * v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
  * v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
@@ -2926,7 +2927,7 @@ function planiumPastas_(props, brutos) {
   const pdfOk = asiJson_(props.getProperty('PLANIUM_PDF_OK') || '{}') || {}, pdfRes = { conferidos: 0, quebrados: 0, baixados: 0 };   // v209
   rows.forEach((r, i) => {
     const id = String(r[0] || ''); if (!id) return;
-    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', uni = vend ? unidadeDe_(vend) : null;
+    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', cg = CRIAR_CARDS_KALYL.find(c => c.gestor && c.proposta === String(r[1] || '')), uni = cg ? (CFG.UNIDADES || []).find(u => u.nome === cg.unidade) : vend ? unidadeDe_(vend) : null;   // v236: venda do gestor → pasta da equipe
     const registro = uni ? (uni.registro || uni.nome) : 'Unidade não identificada', pre = planiumPrefixo_(r[7]);
     const dImpl = r[9] instanceof Date ? Utilities.formatDate(r[9], CFG.TZ, 'dd/MM/yyyy') : String(r[9] || '');
     const bru = (brutos || {})[id], campos = bru ? planiumCampos_(bru) : null;
@@ -7242,6 +7243,7 @@ function tvDados_(u, P) {
 function tvFormato_(u, P, FORA) {
   const D = tvDados_(u, P), T = D.T, FP = FORA || foraPorVendedor_();
   const foraT = D.vend.reduce((s, v) => { const f = FP[v.full] || {}; s.valor += f.valor || 0; s.qtd += f.qtd || 0; return s; }, { valor: 0, qtd: 0 });
+  try { const g = gestorForaPorUnidade_()[u ? u.nome : '']; if (g) { foraT.valor += g.valor; foraT.qtd += g.qtd; } } catch (e) {}   // v236: vendas do gestor no total da equipe
   const rotulo = { 'Negociação com estudo': 'Negociação c/ estudo', 'Aguardando documentação': 'Aguardando doc.' };
   return {
     equipe: u ? u.nome : 'Equipe', agora: null, atualizado: Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm'),
@@ -8139,7 +8141,9 @@ function painelNaoHapvida_() {
     ['Não entra no desempenho do Projeto Hapvida (mas soma na meta total da TV). Conta os cards ATIVA da fila de retrabalho e QUALQUER outro card do PipeRun que não veio do projeto Hapvida (Em contrato, Implantado ou ganho), independente de origem ou de quem criou. O mês fecha junto com o do projeto.'], [''], cab];
   const todos = [];
   (CFG.UNIDADES || []).forEach(u => { const vs = (CFG[u.chave] || []).filter(v => V[v]); if (!vs.length) return;
-    out.push([`EQUIPE ${String(u.nome).toUpperCase()}`]); vs.forEach(v => { out.push(linha(v, V[v])); todos.push(V[v]); }); out.push(linha(`TOTAL ${u.nome}`, soma(vs.map(v => V[v])))); out.push(['']); });
+    out.push([`EQUIPE ${String(u.nome).toUpperCase()}`]); const xs = vs.map(v => V[v]); vs.forEach(v => { out.push(linha(v, V[v])); todos.push(V[v]); });
+    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { const x = novo(); x.man = [g.qtd, g.valor]; out.push(linha('Kalyl Soares (gestor) — PME sem vendedora', x)); xs.push(x); todos.push(x); } } catch (e) {}   // v236
+    out.push(linha(`TOTAL ${u.nome}`, soma(xs))); out.push(['']); });
   out.push(linha('TOTAL GERAL', soma(todos)));
   const larg = cab.length, dados = out.map(r => r.concat(Array(larg - r.length).fill('')).slice(0, larg));
   a.clearContents ? a.clearContents() : a.clear();
@@ -8176,6 +8180,7 @@ function tvGerFormato_(P, FP) {
     const fora = { qtd: 0, valor: 0, rec: 0, aberto: 0, man: 0 };
     D.vend.forEach(v => { const f = FP[v.full] || {}; fora.man += f.manQ || 0; fora.qtd += f.qtd || 0; fora.valor += f.valor || 0; fora.rec += f.rec || 0; fora.aberto += f.aberto || 0;
       vendedores.push({ nome: v.nome.length > 14 ? v.nome.split(' ')[0] : v.nome, equipe: u.nome, hap: Math.round(v.fat[1] * 100) / 100, proj: Math.round((v.fat[1] + v.prev[1] + v.sb[1]) * 100) / 100, fora: Math.round((f.valor || 0) * 100) / 100, meta: v.meta || 0 }); });
+    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { fora.qtd += g.qtd; fora.man += g.qtd; fora.valor += g.valor; } } catch (e) {}   // v236
     fora.valor = Math.round(fora.valor * 100) / 100;
     equipes.push({ nome: u.nome, hap, fora });
     ['qtd', 'valor', 'vidas', 'meta', 'leads', 'leadsT', 'convT', 'proj', 'vidImp', 'vidImpT'].forEach(x => { G.hap[x] += hap[x]; }); ['qtd', 'valor', 'rec', 'aberto', 'man'].forEach(x => { G.fora[x] += fora[x]; });
@@ -9209,7 +9214,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 235;
+const VERSAO_CODIGO = 236;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9358,6 +9363,11 @@ const AJUSTE_CARDS_KALYL = [
   { card: '65172619', proposta: '4781246', cliente: 'Anderson Luiz da Silva', etapa: 'contrato', valor: 301.58 },
   { card: '65272011', proposta: '4790462', cliente: 'Mariana Pontes Arão', etapa: 'contrato', valor: 171.09 },
   { card: '65301781', proposta: '4791335', cliente: 'Katia Patricia Queiroz dos Santos', etapa: 'contrato', valor: 271.44 },
+  // v236 (Kalyl 30/11)
+  { card: '66046274', proposta: '4832927', cliente: 'Marcelo Wesley da Silva Lira', impl: 'Hapvida (Processado)', vidas: 1, valor: 385.30 },
+  { card: '65552736', proposta: '4811744', cliente: 'Breno Brisola', impl: 'Hapvida', valor: 356.48 },
+  { card: '65691862', proposta: '4813524', cliente: 'Talita Jeronima Silva Santos Jangrossi', impl: 'Hapvida', valor: 261.45 },
+  { card: '65671785', proposta: '4811865', cliente: 'Andreina Lohana Rubens da Costa', impl: 'Hapvida', valor: 454.31 },
 ];
 // v233 (Kalyl 30/11: "as de outubro precisam contar na meta deles pois não pagamos essas vendas"): card → mês da meta em que conta
 // (vale para o Desempenho — Projeto Hapvida e para o Painel de Implantação; sai do mês original)
@@ -9372,7 +9382,26 @@ const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246':
 // v235 (Kalyl 30/11): venda sem card → a automação CRIA o card (dados do cliente lidos da aba MoviMenta na hora; nada pessoal fica no código)
 const CRIAR_CARDS_KALYL = [
   { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia' },
+  // v236 (Kalyl 30/11): PME implantadas sem card → usuário Kalyl Soares, no guarda-chuva da equipe (conta no total da equipe, não de uma vendedora)
+  { proposta: '888832', gestor: true, unidade: 'Consolação', valor: 0, vidas: 2, impl: '12/11/2026', pme: true },
+  { proposta: '1163857', gestor: true, unidade: 'Consolação', valor: 0, vidas: 5, impl: '19/11/2026', pme: true },
+  { proposta: '1295334', gestor: true, unidade: 'Mogi', valor: 0, vidas: 3, impl: '26/11/2026', pme: true },
 ];
+/** v236: id do usuário Kalyl Soares no PipeRun (procura pelo nome; guarda em PIPERUN_USER_KALYL). */
+function prUsuarioKalyl_(props) {
+  const ja = props.getProperty('PIPERUN_USER_KALYL'); if (ja) return Number(ja);
+  const us = prLista_(pr_('get', '/users?show=200')), u = us.find(x => /kalyl/.test(semAcento_(String(x.name || '')))); if (!u) return 0;
+  props.setProperty('PIPERUN_USER_KALYL', String(u.id)); return Number(u.id);
+}
+/** v236: vendas do gestor (Kalyl) que contam no total da equipe no ciclo atual: { 'Consolação': { qtd, valor, vidas } }. */
+function gestorForaPorUnidade_() {
+  const out = {}; let feito = {}; try { feito = JSON.parse(PropertiesService.getScriptProperties().getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) { return out; }
+  const ciclo = cicloImpl_(new Date()).chave;
+  CRIAR_CARDS_KALYL.filter(c => c.gestor).forEach(c => { const r = feito[c.proposta]; if (!r || !r.card) return;
+    const d = retrabData_(c.impl); if (!d || cicloImpl_(d).chave !== ciclo) return;
+    const x = out[c.unidade] = out[c.unidade] || { qtd: 0, valor: 0, vidas: 0 }; x.qtd++; x.valor += Number(c.valor) || 0; x.vidas += c.vidas || 0; });
+  return out;
+}
 function criarCardsKalyl_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
   const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok)); if (!falta.length) return;
@@ -9382,26 +9411,27 @@ function criarCardsKalyl_(props) {
     const r = feito[c.proposta] = feito[c.proposta] || { tent: 0 }; r.tent++; r.ts = Date.now();
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
-      const dono = mapaV[c.vend]; if (!dono || !dono.id) { r.msg = 'vendedora sem usuário no PipeRun'; return; }
-      const o = mm[c.proposta] || {}, nome = String(o['Cliente'] || 'Cliente').trim(), tel = String(o['Telefone'] || '').replace(/\D/g, ''), mail = String(o['E-mail'] || '').trim();
-      const fu = funilUnidade_(props, unidadeDe_(c.vend)), pipe = fu.pipeline || Number(props.getProperty('PIPERUN_PIPELINE'));
+      const dono = c.gestor ? { id: prUsuarioKalyl_(props) } : mapaV[c.vend]; if (!dono || !dono.id) { r.msg = (c.gestor ? 'não achei o usuário Kalyl' : 'vendedora') + ' no PipeRun'; return; }
+      const o = mm[c.proposta] || {}, nome = String(o['Cliente'] || 'Cliente').trim().replace(/^\d{8}\s+/, '').replace(/\s+\d{11,14}$/, '').replace(/\s*\(PME\)\s*$/i, '') || 'Cliente',   // v236: sem CPF/CNPJ no nome
+        tel = String(o['Telefone'] || '').replace(/\D/g, ''), mail = String(o['E-mail'] || '').trim();
+      const uni = c.gestor ? (CFG.UNIDADES || []).find(u => u.nome === c.unidade) : unidadeDe_(c.vend), fu = funilUnidade_(props, uni), pipe = fu.pipeline || Number(props.getProperty('PIPERUN_PIPELINE'));
       const dest = prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipe}`)).find(e => /implantad/.test(semAcento_(String(e.name || ''))));
       if (!dest) { r.msg = 'funil sem etapa IMPLANTADO'; return; }
       if (!r.card) {
         const pc = { name: nome }; if (tel) pc.contactPhones = [tel]; if (/@/.test(mail)) pc.contactEmails = [mail];
         const pessoa = prId_(pr_('post', '/persons', pc)); if (!pessoa) { r.msg = 'PipeRun não devolveu a pessoa'; return; }
-        const deal = { pipeline_id: pipe, stage_id: Number(dest.id), person_id: Number(pessoa), owner_id: Number(dono.id), value: c.valor,
-          title: `${CFG.PIPERUN_PROJETO} | ${nome} | ${tel ? formatarTelefone_(tel) : 'proposta ' + c.proposta}`, reference: 'kalyl-' + c.proposta };
+        const deal = { pipeline_id: pipe, stage_id: Number(dest.id), person_id: Number(pessoa), owner_id: Number(dono.id), value: c.valor || 0,
+          title: `${CFG.PIPERUN_PROJETO}${c.pme ? ' PJ' : ''} | ${nome.replace(/^\d{8}\s+/, '').replace(/\s+\d{11,14}$/, '')} | ${tel ? formatarTelefone_(tel) : 'proposta ' + c.proposta}`, reference: 'kalyl-' + c.proposta };
         r.card = String(prId_(pr_('post', '/deals', deal)) || ''); if (!r.card) { r.msg = 'PipeRun não criou o card'; return; }
-        try { pr_('post', '/notes', { deal_id: Number(r.card), text: `✅ <b>Venda implantada na Hapvida</b> — proposta ${c.proposta} · ${c.vidas} vida(s) · ${brl_(c.valor)}/mês · implantada em ${c.impl}${c.obs ? ' · ' + esc_(c.obs) : ''}.<br>Card criado pela automação a pedido do Kalyl (30/11).` }); } catch (e) {}
+        try { pr_('post', '/notes', { deal_id: Number(r.card), text: `✅ <b>Venda implantada na Hapvida</b> — proposta ${c.proposta}${c.pme ? ' (PME, Planium)' : ''} · ${c.vidas} vida(s)${c.valor ? ' · ' + brl_(c.valor) + '/mês' : ''} · implantada em ${c.impl}${c.obs ? ' · ' + esc_(c.obs) : ''}${c.gestor ? ' · conta no total da equipe ' + esc_(c.unidade) : ''}.<br>Card criado pela automação a pedido do Kalyl (30/11).` }); } catch (e) {}
       }
       const g = pr_('get', '/deals/' + r.card), d = (g && g.data && (g.data.data || g.data)) || {};
       if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + r.card, { stage_id: Number(dest.id) });
-      if (Math.abs(valorDeal_(d) - c.valor) >= 0.01) pr_('put', '/deals/' + r.card, { value: c.valor });
+      if (c.valor && Math.abs(valorDeal_(d) - c.valor) >= 0.01) pr_('put', '/deals/' + r.card, { value: c.valor });
       if (situacaoDeal_(d) !== 'Ganha') pr_('put', '/deals/' + r.card, { status: modeloGanho_(props, lerFotoFunil_()) });
       const g2 = pr_('get', '/deals/' + r.card), d2 = (g2 && g2.data && (g2.data.data || g2.data)) || {};
       r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
-      try { const a = ss.getSheetByName(ABA_IMPL); if (a && a.getLastRow() > 1) { const v = a.getRange(2, 1, a.getLastRow() - 1, 8).getValues(); const i = v.findIndex(x => String(x[0]) === c.proposta); if (i >= 0 && !String(v[i][7] || '')) a.getRange(i + 2, 8).setValue(r.card); } } catch (e) {}
+      try { const a = ss.getSheetByName(c.pme ? ABA_PLANIUM_PROP : ABA_IMPL); if (a && a.getLastRow() > 1) { const v = a.getRange(2, 1, a.getLastRow() - 1, 12).getValues(); const i = v.findIndex(x => String(c.pme ? x[1] : x[0]) === c.proposta); const col = c.pme ? 12 : 8; if (i >= 0 && !String(v[i][col - 1] || '')) a.getRange(i + 2, col).setValue(r.card); } } catch (e) {}
     } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
   });
   props.setProperty('CRIAR_CARDS_FEITO', JSON.stringify(feito));
@@ -9532,8 +9562,8 @@ function movimentaFila_(props, forcar) {
   });
   // PME — toda proposta enviada no portal de vendas do Planium
   ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => {
-    const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), u = f ? unidadeDe_(String(f[4] || '')) : null;
-    monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
+    const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), cg = CRIAR_CARDS_KALYL.find(c => c.gestor && c.proposta === nu), u = cg ? (CFG.UNIDADES || []).find(x => x.nome === cg.unidade) : f ? unidadeDe_(String(f[4] || '')) : null;
+    monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: cg && card ? 'Kalyl (gestor)' : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
       alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[9] ? dt(r[9]) : dt(r[8]),
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
