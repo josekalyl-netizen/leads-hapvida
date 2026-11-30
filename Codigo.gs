@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
+ * VERSÃO: v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
+ * v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
  * v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
  * v227 (30/11/2026) — MoviMenta: o teste do menu roda logo no início da rodada (não fica mais sem tempo).
  * v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
@@ -9202,7 +9203,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 229;
+const VERSAO_CODIGO = 230;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9481,7 +9482,7 @@ function movimentaFila_(props, forcar) {
     col('Nº proposta').setNumberFormat('@'); col('Telefone').setNumberFormat('@'); col('Valor mensal').setNumberFormat('"R$" #,##0.00'); col('Entrou em').setNumberFormat('dd/MM/yyyy HH:mm'); col('Data da proposta').setNumberFormat('dd/MM/yyyy'); col('Atualizado em').setNumberFormat('dd/MM/yyyy HH:mm');
     aba.getRange(3, 1, L, N).setValues(linhas).setVerticalAlignment('middle');
     col('Feito? (✔)').insertCheckboxes();
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#E8F6EE', [MM_SIT.mesmo]: '#E8F6EE', [MM_SIT.outra]: '#F1F1F1' };
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
