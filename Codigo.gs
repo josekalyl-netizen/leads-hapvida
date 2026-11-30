@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
+ * VERSÃO: v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
+ * v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
  * v227 (30/11/2026) — MoviMenta: o teste do menu roda logo no início da rodada (não fica mais sem tempo).
  * v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
  * v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
@@ -9201,7 +9202,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 228;
+const VERSAO_CODIGO = 229;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9496,7 +9497,7 @@ function movimentaFila_(props, forcar) {
 // Regras do Kalyl: cria como EM_ANALISE + projetoHapvida; NUNCA Aguardando Pagamento; Validação SISWEB é de humano; CPF/CNPJ vêm da planilha
 // "00 - Dados para cadastro" (PF) ou do Planium (PME) e NUNCA vão para log/aba. Com o "ID MoviMenta" colado na linha, move para IMPLANTADA / CANCELADA.
 // Só envia sozinho depois que o Kalyl LIGAR pelo menu (MOVIMENTA_AUTO = sim); antes disso, só o teste de 1 proposta pelo menu.
-const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, operadoraPadrao: 'HAPVIDA', idAdm: '3472ebe3-ff23-4c39-b64f-0a4d12bfaeb1',   // v222: idAdm = Kezia (administrativo)
+const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, sisweb: false, operadoraPadrao: 'HAPVIDA', idAdm: '3472ebe3-ff23-4c39-b64f-0a4d12bfaeb1',   // v222: idAdm = Kezia (administrativo)
   corretor: { 'Mogi': 'e1269723-e2e7-48d1-b4d3-580e58c6676d', 'Consolação': '56e93a51-337d-4181-953d-8d6422f4af8f', 'Gileade': 'd1fa8e62-77be-4acc-a3d1-f79ccd4d022e' } };
 function mmApi_(props, metodo, caminho, corpo) {
   const k = props.getProperty('MOVIMENTA_API_KEY'); if (!k) throw new Error('sem chave');
@@ -9603,6 +9604,11 @@ function movimentaEnviar_(props, so) {
       feitos++; const novo = sit === MM_SIT.mover ? 'IMPLANTADA' : 'CANCELADA';
       r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), novo === 'CANCELADA' ? { novoStatus: novo, observacao: 'Cancelada/recusada na Hapvida (automação W3G)' } : { novoStatus: novo });
       if (r.code === 200) { const s = novo === 'IMPLANTADA' ? 'Implantada' : 'Cancelada'; st[nu] = s; delete err[nu]; ok = true; res.movidas++; anota(i, s, `movida para ${s}`); res.msgs.push(`${nu}: ✅ ${s}`); }
+    } else if (sit === MM_SIT.humano && (so || MM_API.sisweb)) {
+      // v229: tirar de Validação SISWEB pela API → EM ANÁLISE (se a Hapvida já implantou, a rodada seguinte move para IMPLANTADA)
+      if (!id) { if (so) res.msgs.push(`${nu}: falta o link da proposta na coluna "ID MoviMenta" (copie do painel e cole lá)`); continue; }
+      feitos++; r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), { novoStatus: 'EM_ANALISE' });
+      if (r.code === 200) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.movidas++; anota(i, 'Em Análise', 'tirada de Validação SISWEB → Em Análise'); res.msgs.push(`${nu}: ✅ saiu da Validação SISWEB → Em Análise`); }
     } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
         && !/implantad|cancel|sisweb/.test(stMM) && !/implantad|processad|cancel|recusad/.test(sitH)
         && (/pend/.test(sitH) ? !/pendencia/.test(stMM) : /pendencia/.test(stMM))) {
@@ -9631,8 +9637,10 @@ function movimentaConfigMenu() {
 function movimentaTesteMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
   if (!props.getProperty('MOVIMENTA_API_KEY') || !(props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm)) { ui.alert('Falta a chave ou o idAdm do MoviMenta (menus 🔑).'); return; }
-  const pend = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)).filter(o => String(o['SITUAÇÃO']) === MM_SIT.falta && !String(o['Status no MoviMenta (hoje)'] || '').trim()).map(o => String(o['Nº proposta']));
-  const r = ui.prompt('🧪 MoviMenta — cadastrar 1 proposta de TESTE', `Propostas "Falta cadastrar": ${pend.join(', ') || '(nenhuma)'}\n\nDigite o Nº da proposta para cadastrar AGORA no MoviMenta (Em Análise + Projeto Hapvida):`, ui.ButtonSet.OK_CANCEL);
+  const lin = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA));
+  const pend = lin.filter(o => String(o['SITUAÇÃO']) === MM_SIT.falta && !String(o['Status no MoviMenta (hoje)'] || '').trim()).map(o => String(o['Nº proposta']));
+  const sis = lin.filter(o => String(o['SITUAÇÃO']) === MM_SIT.humano).map(o => String(o['Nº proposta']) + (String(o['ID MoviMenta'] || '').trim() ? ' (link ok)' : ''));
+  const r = ui.prompt('🧪 MoviMenta — testar 1 proposta', `Falta cadastrar (cadastra em Em Análise + Projeto Hapvida): ${pend.join(', ') || '(nenhuma)'}\n\nValidação SISWEB (tira de SISWEB → Em Análise; precisa do link na coluna "ID MoviMenta"): ${sis.join(', ') || '(nenhuma)'}\n\nDigite o Nº da proposta:`, ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || !r.getResponseText().trim()) return;
   props.setProperty('MM_TESTE', r.getResponseText().trim()); props.deleteProperty('MM_TESTE_RES');
   ui.alert('🧪 Teste agendado para ' + r.getResponseText().trim() + '.\n\nEle roda na próxima rodada da automação (até ~5 min), pela conta da automação, que tem acesso às pastas do Drive.\n\nO resultado aparece na aba _status, linha "Aba MoviMenta", e na coluna Observação da proposta.');
