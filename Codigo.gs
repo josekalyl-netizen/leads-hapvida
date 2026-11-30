@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
+ * VERSÃO: v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
+ * v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
  * v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
  * v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
  * v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
@@ -9195,7 +9196,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 223;
+const VERSAO_CODIGO = 224;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9529,9 +9530,28 @@ function mmDadosPF_(nu, pastaUrl) {
     if (lin && lin[4]) arq = SpreadsheetApp.openByUrl(String(lin[4])); } catch (e) { arq = null; }
   if (!arq) { const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1];
     if (id) try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); if (/^00 - Dados para cadastro/.test(f.getName()) && f.getMimeType() === MimeType.GOOGLE_SHEETS) { arq = SpreadsheetApp.openById(f.getId()); break; } } } catch (e) {} }
-  const o = {}; if (!arq) return o;
+  const o = {};
+  if (!arq) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; return o; }
   try { arq.getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
   return o;
+}
+/** v224: sem a planilha de dados, lê o CPF do titular no PDF "00 - Ficha completa" da pasta (converte uma cópia temporária em texto e apaga a cópia na hora).
+ *  O CPF nunca vai para log nem para a planilha. */
+function mmCpfDaFicha_(pastaUrl) {
+  const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1]; if (!id) return '';
+  let pdf = null; try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); if (/^00 - Ficha completa/.test(f.getName())) { pdf = f; break; } } } catch (e) { return ''; }
+  if (!pdf) return '';
+  const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, api = 'https://www.googleapis.com/drive/v3/files/';
+  let copia = '';
+  try {
+    const c = ufFetch_(api + pdf.getId() + '/copy?supportsAllDrives=true&fields=id', { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true,
+      payload: JSON.stringify({ name: 'tmp-leitura-ficha', mimeType: 'application/vnd.google-apps.document' }) });
+    copia = (JSON.parse(c.getContentText() || '{}') || {}).id || ''; if (!copia) return '';
+    const t = ufFetch_(api + copia + '/export?mimeType=text%2Fplain', { headers: H, muteHttpExceptions: true }).getContentText('UTF-8');
+    const k = t.search(/CPF/i), m = (k >= 0 ? t.slice(k) : t).match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
+    return m ? m[0].replace(/\D/g, '') : '';
+  } catch (e) { return ''; }
+  finally { if (copia) try { ufFetch_(api + copia + '?supportsAllDrives=true', { method: 'delete', headers: H, muteHttpExceptions: true }); } catch (e) {} }
 }
 function mmPME_() {
   const a = SpreadsheetApp.getActive().getSheetByName(ABA_PLANIUM_PROP), m = {}; if (!a || a.getLastRow() < 2) return m;
