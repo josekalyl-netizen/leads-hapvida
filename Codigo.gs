@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
+ * VERSÃO: v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
+ * v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
  * v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
  * v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
  * v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
@@ -184,6 +185,9 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('⚙️ Leads GNDI')
     .addItem('1. Configurar acesso ao Planium', 'configurarAcesso')
     .addItem('🔑 MoviMenta: salvar a chave da API', 'movimentaChaveMenu')
+    .addItem('🔑 MoviMenta: configurar a API (idAdm e operadora)', 'movimentaConfigMenu')
+    .addItem('🧪 MoviMenta: cadastrar 1 proposta de TESTE pela API', 'movimentaTesteMenu')
+    .addItem('▶ MoviMenta: LIGAR / desligar o cadastro automático pela API', 'movimentaAutoMenu')
     .addItem('2. Testar conexão', 'testarConexaoMenu')
     .addItem('3. Instalar automação', 'instalarMenu')
     .addItem('Ligar a automação nesta conta (troca de conta)', 'ativarNestaConta')
@@ -9189,7 +9193,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 220;
+const VERSAO_CODIGO = 221;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9301,9 +9305,9 @@ function autoAtualizarAgoraMenu() {
 const ABA_MM_FILA = 'MoviMenta', ABA_MM_FILA_ANTIGA = 'Fila MoviMenta', ABA_MM_PROP = 'Propostas MoviMenta', ABA_MM_PEND = 'Pendências MoviMenta', ABA_MM_DADOS = '_movimenta_dados';
 const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito? (✔)', 'Nº proposta', 'Data da proposta', 'Tipo', 'Cliente', 'Equipe', 'Vendedor(a)', 'Situação na Hapvida',
   'Status no MoviMenta (hoje)', 'Lançar como', 'Projeto Hapvida', 'Vigência / implantação', 'Plano', 'Valor mensal', 'Vidas', 'Cadastro completo?', 'Anexos no MoviMenta',
-  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação'];   // v215: + #, Quando, Data da proposta, Projeto Hapvida
+  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação', 'ID MoviMenta'];   // v221: + ID MoviMenta (fim da URL da proposta no painel)   // v215: + #, Quando, Data da proposta, Projeto Hapvida
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
-const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320];
+const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Mesmo cliente já no MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
@@ -9349,12 +9353,14 @@ function movimentaFila_(props, forcar) {
   const dImpl = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4]; });
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
+  let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
     if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
+    if (!mm && MM_API_ST[o.nu]) mm = MM_API_ST[o.nu];   // v221: cadastrada pela API
     let cad = txt(a['Cadastro completo?'] != null ? a['Cadastro completo?'] : s['CADASTRO (100%?)']) || (p.faltaDados && !p.feitoDados ? p.faltaDados : '');
     const feito = a['Feito? (✔)'] === true;
     let sit0 = txt(a['SITUAÇÃO']);
@@ -9394,7 +9400,7 @@ function movimentaFila_(props, forcar) {
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
     put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '';
     if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');   // v214
-    put('Observação', obs);
+    put('Observação', obs); put('ID MoviMenta', txt(a['ID MoviMenta']));
     linhas.push(l);
   };
   // PF — toda proposta do ASI com pasta de implantação no Drive
@@ -9469,13 +9475,123 @@ function movimentaFila_(props, forcar) {
   try { movimentaEnviar_(props); } catch (e) { Logger.log('MoviMenta API: ' + e); }
   return cont;
 }
-/** Cadastro automático no MoviMenta pela API — liga sozinho quando a chave (MOVIMENTA_API_KEY) e a integração estiverem prontas.
- *  Para cada linha "⏳ Falta cadastrar" / "🔁 Falta mover…": procura por nº da proposta e CPF/CNPJ (não duplica), cria como Em Análise com
- *  Projeto Hapvida + anexos da pasta, depois move para Implantada (com vigência). "🙋 Precisa de humano" e "⛔" nunca são tocadas. */
-function movimentaEnviar_(props) {
+// ===================== v221: MOVIMENTA PELA API (chave X-Api-Key, base https://api.movimentahub.com.br) =====================
+// O que a API deixa (documentação do MovimentaHub, 30/11): POST /proposta (cria; responde 200 SEM corpo e SEM id), PATCH /proposta/status/{id} (troca status).
+// Não deixa: buscar/listar (nenhum GET aceita a chave), anexar documentos, editar dados. Nº de proposta repetido volta 400 → é a trava contra duplicar.
+// Regras do Kalyl: cria como EM_ANALISE + projetoHapvida; NUNCA Aguardando Pagamento; Validação SISWEB é de humano; CPF/CNPJ vêm da planilha
+// "00 - Dados para cadastro" (PF) ou do Planium (PME) e NUNCA vão para log/aba. Com o "ID MoviMenta" colado na linha, move para IMPLANTADA / CANCELADA.
+// Só envia sozinho depois que o Kalyl LIGAR pelo menu (MOVIMENTA_AUTO = sim); antes disso, só o teste de 1 proposta pelo menu.
+const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, operadoraPadrao: 'HAPVIDA',
+  corretor: { 'Mogi': 'e1269723-e2e7-48d1-b4d3-580e58c6676d', 'Consolação': '56e93a51-337d-4181-953d-8d6422f4af8f', 'Gileade': 'd1fa8e62-77be-4acc-a3d1-f79ccd4d022e' } };
+function mmApi_(props, metodo, caminho, corpo) {
+  const k = props.getProperty('MOVIMENTA_API_KEY'); if (!k) throw new Error('sem chave');
+  const r = ufFetch_(MM_API.base + caminho, { method: metodo, muteHttpExceptions: true, contentType: 'application/json', payload: JSON.stringify(corpo), headers: { 'X-Api-Key': k } });
+  let msg = ''; try { const j = JSON.parse(r.getContentText() || '{}'); msg = String(j.error || j.message || ''); } catch (e) { msg = String(r.getContentText() || '').slice(0, 120); }
+  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160) };   // nunca registra documento
+}
+function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
+/** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
+function mmCorpo_(props, o, dadosPF, pme) {
+  const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
+  const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
+  const D = dadosPF || {}, P = pme || {};
+  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = txt(o['Plano']) || txt(D['Plano contratado']);
+  const email = txt(o['E-mail']) || txt(D['E-mail']) || txt(P.email), tel = dig(o['Telefone']) || dig(D['Telefone']) || dig(P.tel);
+  const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
+  const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
+  const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? dig(P.cnpj) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
+  const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email || !/@/.test(email)) falta.push('e-mail'); if (tel.length < 10) falta.push('telefone');
+  if (!plano) falta.push('plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
+  if (falta.length) return { falta: falta.join(', ') };
+  const pS = semAcento_(plano), comCop = /com copart/.test(pS) && !/sem copart/.test(pS);
+  const c = { idAdm: props.getProperty('MOVIMENTA_ID_ADM'), idCorretor: corretor, tipoDocumentoSolicitado: tipo === 'PME' ? 'CNPJ' : 'CPF', nomeCliente: nome, email, telefone: tel,
+    operadora: props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao, plano, modalidadeProposta: 'SAUDE', valor: Math.round(valor * 100) / 100, iof: 0, qtdBeneficiarios: vidas,
+    coparticipacao: comCop, emitidoPeloCorretor: true, statusProposta: 'EM_ANALISE', numeroProposta: nu, projetoHapvida: true,
+    porteProposta: tipo === 'PME' ? 'PME' : vidas > 1 ? 'FAMILIAR' : 'INDIVIDUAL',
+    observacao: `Cadastrada pela automação W3G (Projeto Hapvida) · situação na Hapvida: ${txt(o['Situação na Hapvida']) || '—'} · vendedor(a): ${txt(o['Vendedor(a)']) || '—'}` };
+  if (comCop) c.porcentagemCoparticipacao = 'TRINTA_TOTAL';
+  if (/enfermaria/.test(pS)) c.acomodacao = 'ENFERMARIA'; else if (/apart|apto/.test(pS)) c.acomodacao = 'APARTAMENTO';
+  if (tipo === 'PME') c.tipoEmpresa = 'MATRIZ';
+  if (doc.length === 11 || doc.length === 14) c.numeroDocumento = doc;
+  const da = iso(o['Data da proposta']); if (da) c.dataAssinatura = da;
+  const vg = /data do dia/i.test(txt(o['Vigência / implantação'])) ? Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') : iso(o['Vigência / implantação']); if (vg) c.vigencia = vg;
+  return { corpo: c };
+}
+/** Lê a planilha "00 - Dados para cadastro" de uma proposta PF (campo | valor; vale o 1º de cada campo = titular). */
+function mmDadosPF_(nu) {
+  const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_DADOS); if (!a || a.getLastRow() < 2) return {};
+  const lin = a.getRange(2, 1, a.getLastRow() - 1, 5).getValues().find(r => String(r[0]) === String(nu)); if (!lin || !lin[4]) return {};
+  const o = {}; try { SpreadsheetApp.openByUrl(String(lin[4])).getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
+  return o;
+}
+function mmPME_() {
+  const a = SpreadsheetApp.getActive().getSheetByName(ABA_PLANIUM_PROP), m = {}; if (!a || a.getLastRow() < 2) return m;
+  const fotoTel = {}; lerFotoFunil_().forEach(f => { const t = String(f[1] || '').match(/\(?\d{2}\)?\s*9?\d{4}-?\d{4}/); if (t) fotoTel[String(f[0])] = t[0]; });
+  a.getRange(2, 1, a.getLastRow() - 1, 12).getValues().forEach(r => { const nu = String(r[1] || r[0]).trim(), card = String(r[11] || r[10]).trim(); if (nu) m[nu] = { cnpj: r[4], email: r[5], vidas: r[6], tel: fotoTel[card] || '' }; });
+  return m;
+}
+/** Envia para o MoviMenta. so = Nº de proposta (teste) ou null (rodada automática). Devolve um resumo. */
+function movimentaEnviar_(props, so) {
   if (!props.getProperty('MOVIMENTA_API_KEY')) return null;
-  props.setProperty('MM_API_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: chave do MoviMenta salva — aguardando a documentação da API para ligar o cadastro automático`);
-  return null;
+  const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+  if (!props.getProperty('MOVIMENTA_ID_ADM')) { props.setProperty('MM_API_RES', `${quando}: chave salva · falta o idAdm (menu 🔑 MoviMenta: configurar a API)`); return null; }
+  if (!so && props.getProperty('MOVIMENTA_AUTO') !== 'sim') { props.setProperty('MM_API_RES', `${quando}: pronto, mas DESLIGADO — faça o teste de 1 proposta e ligue pelo menu ▶ MoviMenta`); return null; }
+  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA), linhas = movimentaLerPorCab_(aba); if (!linhas.length) return null;
+  const st = mmJson_(props, 'MM_API_ST'), err = mmJson_(props, 'MM_API_ERR'), hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), txt = x => String(x == null ? '' : x).trim();
+  let pme = null; const res = { criadas: 0, movidas: 0, jaExistia: 0, faltaDados: 0, erros: 0, msgs: [] };
+  const anota = (i, status, obs) => { const l = i + 3; if (status) aba.getRange(l, MM_C['Status no MoviMenta (hoje)'] + 1).setValue(status);
+    if (obs) { const c = aba.getRange(l, MM_C['Observação'] + 1), v = String(c.getValue() || '').replace(/\s*·?\s*API MoviMenta [^·]*/g, ''); c.setValue([v, `API MoviMenta ${quando}: ${obs}`].filter(Boolean).join(' · ')); } };
+  let feitos = 0;
+  for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
+    const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = txt(o['ID MoviMenta']).replace(/^.*\/propostas\//, '').replace(/[^\w-].*$/, '');
+    if (!nu || (so && nu !== String(so))) continue;
+    if (!so && err[nu] && err[nu].dia === hoje) continue;   // erro: tenta de novo só amanhã
+    let r = null, ok = false;
+    if (sit === MM_SIT.falta) {
+      if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
+      if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
+      const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu), pme && pme[nu]);
+      if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})`); continue; }
+      feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
+      if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++; anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação mover depois, cole o ID da proposta na coluna "ID MoviMenta"'); res.msgs.push(`${nu}: ✅ cadastrada`); }
+      else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
+    } else if (id && (sit === MM_SIT.mover || sit === MM_SIT.cancelar)) {
+      feitos++; const novo = sit === MM_SIT.mover ? 'IMPLANTADA' : 'CANCELADA';
+      r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), novo === 'CANCELADA' ? { novoStatus: novo, observacao: 'Cancelada/recusada na Hapvida (automação W3G)' } : { novoStatus: novo });
+      if (r.code === 200) { const s = novo === 'IMPLANTADA' ? 'Implantada' : 'Cancelada'; st[nu] = s; delete err[nu]; ok = true; res.movidas++; anota(i, s, `movida para ${s}`); res.msgs.push(`${nu}: ✅ ${s}`); }
+    } else continue;
+    if (r && r.code === 401) { props.setProperty('MM_API_RES', `${quando}: ❌ o MoviMenta recusou a chave (inválida, revogada ou expirada) — salve uma nova pelo menu 🔑`); props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); return { erro: 'chave recusada (401)', msgs: res.msgs }; }
+    if (r && !ok) { const m = r.code === 404 ? 'ID MoviMenta não encontrado — conferir o ID colado' : `erro ${r.code}: ${r.msg}`; res.erros++; err[nu] = { dia: hoje, msg: m }; anota(i, '', m); res.msgs.push(`${nu}: ❌ ${m}`); }
+  }
+  props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err));
+  const resumo = `${quando}: ${so ? 'TESTE · ' : ''}${res.criadas} cadastrada(s) · ${res.movidas} movida(s) · ${res.jaExistia} já existia(m) · ${res.faltaDados} sem dados suficientes · ${res.erros} erro(s)` + (props.getProperty('MOVIMENTA_AUTO') === 'sim' ? ' · automático LIGADO' : ' · automático desligado');
+  props.setProperty('MM_API_RES', resumo);
+  return Object.assign(res, { resumo });
+}
+function movimentaConfigMenu() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const a = ui.prompt('🔑 MoviMenta — idAdm', `idAdm atual: ${props.getProperty('MOVIMENTA_ID_ADM') || '(vazio)'}\n\nCole o idAdm (código do administrativo, pedido ao MoviMenta). Deixe em branco para manter.`, ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const id = a.getResponseText().trim(); if (id) { if (!/^[0-9a-f-]{36}$/i.test(id)) { ui.alert('⚠️ O idAdm tem o formato 8-4-4-4-12 (ex.: 3fa85f64-5717-4562-b3fc-2c963f66afa6). Nada foi salvo.'); return; } props.setProperty('MOVIMENTA_ID_ADM', id); }
+  const b = ui.prompt('🔑 MoviMenta — operadora', `Operadora atual: ${props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao}\n\nDigite como está na lista da API: HAPVIDA, HAPVIDA_NOTRE_DAME ou GNDI. Em branco mantém.`, ui.ButtonSet.OK_CANCEL);
+  if (b.getSelectedButton() === ui.Button.OK && b.getResponseText().trim()) { const op = b.getResponseText().trim().toUpperCase().replace(/\s+/g, '_'); if (['HAPVIDA', 'HAPVIDA_NOTRE_DAME', 'GNDI', 'NOTRE_DAME', 'HAPVIDA_ARACAJU'].indexOf(op) < 0) { ui.alert('⚠️ Operadora não reconhecida. Use HAPVIDA, HAPVIDA_NOTRE_DAME ou GNDI.'); return; } props.setProperty('MOVIMENTA_OPERADORA', op); }
+  ui.alert(`✅ Configuração do MoviMenta salva.\n\nidAdm: ${props.getProperty('MOVIMENTA_ID_ADM') ? 'ok' : 'FALTA'}\nOperadora: ${props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao}\nCorretores: Mogi, Consolação e Gileade já configurados.\n\nPróximo passo: menu 🧪 cadastrar 1 proposta de TESTE.`);
+}
+function movimentaTesteMenu() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('MOVIMENTA_API_KEY') || !props.getProperty('MOVIMENTA_ID_ADM')) { ui.alert('Falta a chave ou o idAdm do MoviMenta (menus 🔑).'); return; }
+  const pend = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)).filter(o => String(o['SITUAÇÃO']) === MM_SIT.falta && !String(o['Status no MoviMenta (hoje)'] || '').trim()).map(o => String(o['Nº proposta']));
+  const r = ui.prompt('🧪 MoviMenta — cadastrar 1 proposta de TESTE', `Propostas "Falta cadastrar": ${pend.join(', ') || '(nenhuma)'}\n\nDigite o Nº da proposta para cadastrar AGORA no MoviMenta (Em Análise + Projeto Hapvida):`, ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK || !r.getResponseText().trim()) return;
+  const x = movimentaEnviar_(props, r.getResponseText().trim());
+  ui.alert(!x ? 'Nada foi enviado.' : x.erro ? '❌ ' + x.erro : (x.msgs.join('\n') || 'Essa proposta não está como "Falta cadastrar" (ou já foi cadastrada).') + '\n\nConfira no painel do MoviMenta. Se estiver certa, ligue o automático pelo menu ▶ MoviMenta.');
+}
+function movimentaAutoMenu() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), lig = props.getProperty('MOVIMENTA_AUTO') === 'sim';
+  const b = ui.alert('MoviMenta — cadastro automático', lig ? 'Está LIGADO. Deseja DESLIGAR?' : 'Está DESLIGADO. Deseja LIGAR?\n\nA cada 15 min: cadastra as propostas "Falta cadastrar" (Em Análise + Projeto Hapvida) e move para Implantada/Cancelada as que tiverem o ID MoviMenta colado. Nunca usa Aguardando Pagamento nem mexe em Validação SISWEB.', ui.ButtonSet.YES_NO);
+  if (b !== ui.Button.YES) return;
+  if (lig) props.deleteProperty('MOVIMENTA_AUTO'); else props.setProperty('MOVIMENTA_AUTO', 'sim');
+  ui.alert(lig ? '⏹ Cadastro automático DESLIGADO.' : '▶ Cadastro automático LIGADO.');
 }
 /** v220: salva a chave da API do MoviMenta em Propriedades do script (o editor só deixa editar até 50 propriedades). Nunca mostra nem registra a chave. */
 function movimentaChaveMenu() {
