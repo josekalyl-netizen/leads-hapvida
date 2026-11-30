@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
+ * VERSÃO: v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
+ * v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
  * v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
  * v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
  * v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
@@ -9193,7 +9194,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 221;
+const VERSAO_CODIGO = 222;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9481,7 +9482,7 @@ function movimentaFila_(props, forcar) {
 // Regras do Kalyl: cria como EM_ANALISE + projetoHapvida; NUNCA Aguardando Pagamento; Validação SISWEB é de humano; CPF/CNPJ vêm da planilha
 // "00 - Dados para cadastro" (PF) ou do Planium (PME) e NUNCA vão para log/aba. Com o "ID MoviMenta" colado na linha, move para IMPLANTADA / CANCELADA.
 // Só envia sozinho depois que o Kalyl LIGAR pelo menu (MOVIMENTA_AUTO = sim); antes disso, só o teste de 1 proposta pelo menu.
-const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, operadoraPadrao: 'HAPVIDA',
+const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, operadoraPadrao: 'HAPVIDA', idAdm: '3472ebe3-ff23-4c39-b64f-0a4d12bfaeb1',   // v222: idAdm = Kezia (administrativo)
   corretor: { 'Mogi': 'e1269723-e2e7-48d1-b4d3-580e58c6676d', 'Consolação': '56e93a51-337d-4181-953d-8d6422f4af8f', 'Gileade': 'd1fa8e62-77be-4acc-a3d1-f79ccd4d022e' } };
 function mmApi_(props, metodo, caminho, corpo) {
   const k = props.getProperty('MOVIMENTA_API_KEY'); if (!k) throw new Error('sem chave');
@@ -9504,7 +9505,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
   if (!plano) falta.push('plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
   const pS = semAcento_(plano), comCop = /com copart/.test(pS) && !/sem copart/.test(pS);
-  const c = { idAdm: props.getProperty('MOVIMENTA_ID_ADM'), idCorretor: corretor, tipoDocumentoSolicitado: tipo === 'PME' ? 'CNPJ' : 'CPF', nomeCliente: nome, email, telefone: tel,
+  const c = { idAdm: (props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm), idCorretor: corretor, tipoDocumentoSolicitado: tipo === 'PME' ? 'CNPJ' : 'CPF', nomeCliente: nome, email, telefone: tel,
     operadora: props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao, plano, modalidadeProposta: 'SAUDE', valor: Math.round(valor * 100) / 100, iof: 0, qtdBeneficiarios: vidas,
     coparticipacao: comCop, emitidoPeloCorretor: true, statusProposta: 'EM_ANALISE', numeroProposta: nu, projetoHapvida: true,
     porteProposta: tipo === 'PME' ? 'PME' : vidas > 1 ? 'FAMILIAR' : 'INDIVIDUAL',
@@ -9534,7 +9535,7 @@ function mmPME_() {
 function movimentaEnviar_(props, so) {
   if (!props.getProperty('MOVIMENTA_API_KEY')) return null;
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
-  if (!props.getProperty('MOVIMENTA_ID_ADM')) { props.setProperty('MM_API_RES', `${quando}: chave salva · falta o idAdm (menu 🔑 MoviMenta: configurar a API)`); return null; }
+  if (!(props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm)) { props.setProperty('MM_API_RES', `${quando}: chave salva · falta o idAdm (menu 🔑 MoviMenta: configurar a API)`); return null; }
   if (!so && props.getProperty('MOVIMENTA_AUTO') !== 'sim') { props.setProperty('MM_API_RES', `${quando}: pronto, mas DESLIGADO — faça o teste de 1 proposta e ligue pelo menu ▶ MoviMenta`); return null; }
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA), linhas = movimentaLerPorCab_(aba); if (!linhas.length) return null;
   const st = mmJson_(props, 'MM_API_ST'), err = mmJson_(props, 'MM_API_ERR'), hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), txt = x => String(x == null ? '' : x).trim();
@@ -9570,16 +9571,16 @@ function movimentaEnviar_(props, so) {
 }
 function movimentaConfigMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
-  const a = ui.prompt('🔑 MoviMenta — idAdm', `idAdm atual: ${props.getProperty('MOVIMENTA_ID_ADM') || '(vazio)'}\n\nCole o idAdm (código do administrativo, pedido ao MoviMenta). Deixe em branco para manter.`, ui.ButtonSet.OK_CANCEL);
+  const a = ui.prompt('🔑 MoviMenta — idAdm', `idAdm atual: ${(props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm) || '(vazio)'}\n\nCole o idAdm (código do administrativo, pedido ao MoviMenta). Deixe em branco para manter.`, ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() !== ui.Button.OK) return;
   const id = a.getResponseText().trim(); if (id) { if (!/^[0-9a-f-]{36}$/i.test(id)) { ui.alert('⚠️ O idAdm tem o formato 8-4-4-4-12 (ex.: 3fa85f64-5717-4562-b3fc-2c963f66afa6). Nada foi salvo.'); return; } props.setProperty('MOVIMENTA_ID_ADM', id); }
   const b = ui.prompt('🔑 MoviMenta — operadora', `Operadora atual: ${props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao}\n\nDigite como está na lista da API: HAPVIDA, HAPVIDA_NOTRE_DAME ou GNDI. Em branco mantém.`, ui.ButtonSet.OK_CANCEL);
   if (b.getSelectedButton() === ui.Button.OK && b.getResponseText().trim()) { const op = b.getResponseText().trim().toUpperCase().replace(/\s+/g, '_'); if (['HAPVIDA', 'HAPVIDA_NOTRE_DAME', 'GNDI', 'NOTRE_DAME', 'HAPVIDA_ARACAJU'].indexOf(op) < 0) { ui.alert('⚠️ Operadora não reconhecida. Use HAPVIDA, HAPVIDA_NOTRE_DAME ou GNDI.'); return; } props.setProperty('MOVIMENTA_OPERADORA', op); }
-  ui.alert(`✅ Configuração do MoviMenta salva.\n\nidAdm: ${props.getProperty('MOVIMENTA_ID_ADM') ? 'ok' : 'FALTA'}\nOperadora: ${props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao}\nCorretores: Mogi, Consolação e Gileade já configurados.\n\nPróximo passo: menu 🧪 cadastrar 1 proposta de TESTE.`);
+  ui.alert(`✅ Configuração do MoviMenta salva.\n\nidAdm: ${(props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm) ? 'ok' : 'FALTA'}\nOperadora: ${props.getProperty('MOVIMENTA_OPERADORA') || MM_API.operadoraPadrao}\nCorretores: Mogi, Consolação e Gileade já configurados.\n\nPróximo passo: menu 🧪 cadastrar 1 proposta de TESTE.`);
 }
 function movimentaTesteMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('MOVIMENTA_API_KEY') || !props.getProperty('MOVIMENTA_ID_ADM')) { ui.alert('Falta a chave ou o idAdm do MoviMenta (menus 🔑).'); return; }
+  if (!props.getProperty('MOVIMENTA_API_KEY') || !(props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm)) { ui.alert('Falta a chave ou o idAdm do MoviMenta (menus 🔑).'); return; }
   const pend = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)).filter(o => String(o['SITUAÇÃO']) === MM_SIT.falta && !String(o['Status no MoviMenta (hoje)'] || '').trim()).map(o => String(o['Nº proposta']));
   const r = ui.prompt('🧪 MoviMenta — cadastrar 1 proposta de TESTE', `Propostas "Falta cadastrar": ${pend.join(', ') || '(nenhuma)'}\n\nDigite o Nº da proposta para cadastrar AGORA no MoviMenta (Em Análise + Projeto Hapvida):`, ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || !r.getResponseText().trim()) return;
