@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
+ * VERSÃO: v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
+ * v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
  * v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
  * v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
  * v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
@@ -405,7 +406,8 @@ function rodar() {
     contaRegistrar_(props0);   // v162
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }   // v216: TVs — só a conta que criou o link consegue atualizar
-    try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
+    try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
+    try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
     if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
@@ -9204,7 +9206,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 231;
+const VERSAO_CODIGO = 232;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9335,6 +9337,43 @@ function movimentaLerPorCab_(aba) {
   const h = v.findIndex(r => r.some(c => /^n[ºo°]\s*proposta/i.test(String(c).trim()))); if (h < 0) return [];
   const cab = v[h].map(c => String(c).trim());
   return v.slice(h + 1).map(r => { const o = {}; cab.forEach((c, i) => { if (c) o[c] = r[i]; }); return o; });
+}
+// ===================== v232: AJUSTE DE CARDS AUTORIZADO PELO KALYL (30/11) =====================
+// PME implantada na Hapvida que estava sem card: o Kalyl indicou o card certo. A proposta é ligada ao card (aba _planium_propostas,
+// coluna "Card — corrigir aqui") e o card vai para IMPLANTADO como GANHO, para contar na meta da vendedora dona do card.
+// Roda 1x por card (fica anotado em AJUSTE_CARDS_FEITO). O valor do card NÃO é mudado aqui (fica o que está no card).
+const AJUSTE_CARDS_KALYL = [
+  { card: '65583835', proposta: '1018893', cliente: 'JL Elétrica Ltda (PME)', impl: '10/11/2026', vidas: 4 },
+  { card: '65907443', proposta: '1281202', cliente: 'Victor Souza Rossini (PME)', impl: '25/11/2026', vidas: 3 },
+  { card: '65462001', proposta: '537763', cliente: 'Anderson Santos Lima (PME · Gileade)', vidas: 4, etapa: 'contrato' },   // em análise na Hapvida → fica/volta em EM CONTRATO
+];
+function ajusteCardsKalyl_(props) {
+  if (!props.getProperty('PIPERUN_TOKEN')) return;
+  let feito = {}; try { feito = JSON.parse(props.getProperty('AJUSTE_CARDS_FEITO') || '{}'); } catch (e) {}
+  const falta = AJUSTE_CARDS_KALYL.filter(a => !feito[a.card] || feito[a.card].ok !== true); if (!falta.length) return;
+  const etapas = {}, lista = p => { if (!etapas[p]) etapas[p] = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)); return etapas[p]; };
+  const ler = id => { const j = pr_('get', '/deals/' + id); return (j && j.data && (j.data.data || j.data)) || {}; };
+  falta.forEach(a => {
+    const r = feito[a.card] = feito[a.card] || { tent: 0 }; r.tent++; r.ts = Date.now();
+    if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
+    try {
+      const d = ler(a.card); if (!d.id) { r.msg = 'não achei o card'; return; }
+      const alvo = a.etapa === 'contrato' ? /em contrato/ : /implantad/, dest = lista(d.pipeline_id).find(e => alvo.test(semAcento_(String(e.name || ''))));
+      if (!dest) { r.msg = 'o funil do card não tem a etapa ' + (a.etapa === 'contrato' ? 'EM CONTRATO' : 'IMPLANTADO'); return; }
+      const jaOk = Number(d.stage_id) === Number(dest.id) && situacaoDeal_(d) === 'Ganha';
+      if (!jaOk) {
+        if (situacaoDeal_(d) !== 'Aberta') pr_('put', '/deals/' + a.card, { status: 0 });          // reabre (estava perdido/ganho)
+        if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + a.card, { stage_id: Number(dest.id) });
+        pr_('put', '/deals/' + a.card, { status: modeloGanho_(props, lerFotoFunil_()) });
+      }              // ganho, igual aos outros implantados
+      const g = ler(a.card), et = (lista(g.pipeline_id).find(e => Number(e.id) === Number(g.stage_id)) || {}).name || '';
+      try { pr_('post', '/notes', { deal_id: Number(a.card), text: `✅ <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em análise na Hapvida'}</b> — ${esc_(a.cliente)} · proposta Planium ${a.proposta} · ${a.vidas} vida(s)${a.impl ? ' · implantada em ' + a.impl : ''}.<br>Card ajustado pela automação a pedido do Kalyl (30/11) para contar na meta.` }); } catch (e) {}
+      r.ok = alvo.test(semAcento_(et)) && situacaoDeal_(g) === 'Ganha';
+      r.msg = `${et} · ${situacaoDeal_(g)}`;
+    } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
+  });
+  props.setProperty('AJUSTE_CARDS_FEITO', JSON.stringify(feito));
+  try { painelImplantacao_(); } catch (e) {}
 }
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
   const teste = props.getProperty('MM_TESTE');
