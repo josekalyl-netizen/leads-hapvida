@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
+ * VERSÃO: v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
+ * v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
  * v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
  * v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
  * v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
@@ -9216,7 +9217,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 238;
+const VERSAO_CODIGO = 239;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9385,9 +9386,9 @@ const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246':
 const CRIAR_CARDS_KALYL = [
   { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia' },
   // v236 (Kalyl 30/11): PME implantadas sem card → usuário Kalyl Soares, no guarda-chuva da equipe (conta no total da equipe, não de uma vendedora)
-  { proposta: '888832', gestor: true, unidade: 'Consolação', valor: 0, vidas: 2, impl: '12/11/2026', pme: true },
-  { proposta: '1163857', gestor: true, unidade: 'Consolação', valor: 0, vidas: 5, impl: '19/11/2026', pme: true },
-  { proposta: '1295334', gestor: true, unidade: 'Mogi', valor: 0, vidas: 3, impl: '26/11/2026', pme: true },
+  { proposta: '888832', gestor: true, unidade: 'Consolação', valor: 394.43, vidas: 2, impl: '12/11/2026', pme: true },
+  { proposta: '1163857', gestor: true, unidade: 'Consolação', valor: 880.26, vidas: 5, impl: '19/11/2026', pme: true },
+  { proposta: '1295334', gestor: true, unidade: 'Mogi', valor: 437.65, vidas: 3, impl: '26/11/2026', pme: true },
 ];
 /** v236: id do usuário Kalyl Soares no PipeRun (procura pelo nome; guarda em PIPERUN_USER_KALYL). */
 function prUsuarioKalyl_(props) {
@@ -9455,6 +9456,7 @@ function criarCardsKalyl_(props) {
   falta.forEach(c0 => {
     const c = Object.assign({}, c0, { valor: valorGestor_(c0) });   // v237: PME → valor lido do contrato
     const r = feito[c.proposta] = feito[c.proposta] || { tent: 0 }; r.tent++; r.ts = Date.now();
+    if (r.card && r.ok) r.tent = Math.min(r.tent, 1);   // v239: card já criado — só atualizar o valor
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
       const dono = c.gestor ? { id: prUsuarioKalyl_(props) } : mapaV[c.vend]; if (!dono || !dono.id) { r.msg = (c.gestor ? 'não achei o usuário Kalyl' : 'vendedora') + ' no PipeRun'; return; }
