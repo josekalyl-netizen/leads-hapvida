@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
+ * VERSÃO: v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
+ * v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
  * v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
  * v212 (29/11/2026) — atualização automática pelo GitHub (código + implantação das TVs) e aba "Fila MoviMenta" (toda proposta → Falta cadastrar).
  * v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
@@ -9178,7 +9179,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 214;
+const VERSAO_CODIGO = 215;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9254,11 +9255,11 @@ function autoAtualizarAgoraMenu() {
 // nº da proposta e CPF/CNPJ) e com o selo Projeto Hapvida. CPF/CNPJ NÃO ficam nesta aba: vêm da planilha "00 - Dados para cadastro" da pasta do Drive.
 // v213: as 3 abas (Fila / Propostas / Pendências MoviMenta) viraram UMA só: "MoviMenta". As duas antigas ficam ocultas (não apagadas), só como histórico.
 const ABA_MM_FILA = 'MoviMenta', ABA_MM_FILA_ANTIGA = 'Fila MoviMenta', ABA_MM_PROP = 'Propostas MoviMenta', ABA_MM_PEND = 'Pendências MoviMenta', ABA_MM_DADOS = '_movimenta_dados';
-const MM_COLS = ['SITUAÇÃO', 'O que fazer', 'Quem faz', 'Feito? (✔)', 'Nº proposta', 'Tipo', 'Cliente', 'Equipe', 'Vendedor(a)', 'Situação na Hapvida',
-  'Status no MoviMenta (hoje)', 'Lançar como', 'Vigência / implantação', 'Plano', 'Valor mensal', 'Vidas', 'Cadastro completo?', 'Anexos no MoviMenta',
-  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação'];
+const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito? (✔)', 'Nº proposta', 'Data da proposta', 'Tipo', 'Cliente', 'Equipe', 'Vendedor(a)', 'Situação na Hapvida',
+  'Status no MoviMenta (hoje)', 'Lançar como', 'Projeto Hapvida', 'Vigência / implantação', 'Plano', 'Valor mensal', 'Vidas', 'Cadastro completo?', 'Anexos no MoviMenta',
+  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação'];   // v215: + #, Quando, Data da proposta, Projeto Hapvida
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
-const MM_LARG = [230, 380, 150, 70, 95, 50, 260, 95, 110, 150, 150, 110, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320];
+const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Mesmo cliente já no MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
@@ -9290,16 +9291,17 @@ function movimentaFila_(props, forcar) {
   const seed = {}; movimentaLerPorCab_(ss.getSheetByName(ABA_MM_PROP)).forEach(o => { nuDe(o).split(/\s*\+\s*/).filter(Boolean).forEach(nu => { seed[nu] = o; }); });
   // 3) "Pendências MoviMenta" (o que fazer, quem faz, feito?) — uma proposta pode ter "4799471+4823542"
   const pend = {}; movimentaLerPorCab_(ss.getSheetByName(ABA_MM_PEND)).forEach(o => { nuDe(o).split(/\s*\+\s*/).filter(Boolean).forEach(nu => {
-    const p = pend[nu] = pend[nu] || { faltaDados: '', feitoDados: false, quem: '', mm: '', cli: '' }, sec = txt(o['Seção']), feito = o['Feito?'] === true || /^(true|sim|✔)$/i.test(txt(o['Feito?']));
+    const p = pend[nu] = pend[nu] || { faltaDados: '', feitoDados: false, quem: '', mm: '', cli: '', quando: '' }, sec = txt(o['Seção']), feito = o['Feito?'] === true || /^(true|sim|✔)$/i.test(txt(o['Feito?']));
     if (/sisweb/i.test(txt(o['Situação hoje']))) p.mm = 'Validação SISWEB'; else if (/status correto|em an[aá]lise|implantad/i.test(txt(o['Situação hoje'])) && !p.mm) p.mm = /implantad/i.test(txt(o['Situação hoje'])) ? 'Implantada' : 'Em Análise';
     if (!p.cli) p.cli = txt(o['Cliente']).replace(/\s*\(PME\)\s*$/i, '');
     if (!feito && txt(o['O que precisa ser feito'])) p.det = (p.det ? p.det + ' | ' : '') + txt(o['O que precisa ser feito']);   // v214: detalhe escrito em 28/11
     if (/dados faltando/i.test(sec)) { p.faltaDados = '⚠ Faltam: telefone, porte, tipo de empresa e acomodação (ler o contrato na pasta do Drive)'; p.feitoDados = feito; }
     if (txt(o['Quem faz'])) p.quem = txt(o['Quem faz']);
+    if (!feito && txt(o['Quando'])) p.quando = txt(o['Quando']);
   }); });
   const dPF = {}; ler(ABA_MM_DADOS, 6).forEach(r => { if (txt(r[0])) dPF[txt(r[0])] = r; });
   const ctrl = {}; ler(ABA_IMPL_CTRL, IMPL_CTRL_CAB.length).forEach(r => { if (txt(r[1])) ctrl[txt(r[1])] = r; });
-  const orc = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) orc[txt(r[7])] = Number(r[6]) || 0; });
+  const orc = {}, orcData = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) { orc[txt(r[7])] = Number(r[6]) || 0; const d = retrabData_(r[1]); if (d && (!orcData[txt(r[7])] || d < orcData[txt(r[7])])) orcData[txt(r[7])] = d; } });
   const dImpl = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4]; });
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
@@ -9335,9 +9337,12 @@ function movimentaFila_(props, forcar) {
     }[sit] || '—';
     const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
+    const acao = [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
+    const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
+    const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
-    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Feito? (✔)', false); put('Nº proposta', o.nu); put('Tipo', o.tipo || txt(s['Tipo']));
+    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', false); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
@@ -9377,38 +9382,41 @@ function movimentaFila_(props, forcar) {
     if (String(l[iObs]).indexOf('mesmo cliente') < 0) l[iObs] = [l[iObs], `mesmo cliente das propostas ${outras} — 1 registro só no MoviMenta`].filter(Boolean).join(' · ');
     if (l[iS] === MM_SIT.falta && g.some(x => x !== l && x[iMM])) { l[iS] = MM_SIT.mesmo; l[iF] = '— (o cliente já está no MoviMenta por outra proposta)'; l[iQ] = ''; } }); });
   const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
-  linhas.sort((x, y) => ordem.indexOf(x[iS]) - ordem.indexOf(y[iS]) || String(y[iN]).localeCompare(String(x[iN]), 'pt', { numeric: true }));
+  // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
+  const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
+  linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
+  linhas.forEach((l, i) => { l[MM_C['#']] = i + 1; });
   const cont = {}; linhas.forEach(l => { cont[l[iS]] = (cont[l[iS]] || 0) + 1; });
   // ---- escreve a aba: linha 1 = resumo, linha 2 = cabeçalho, dados da linha 3 em diante ----
   if (!aba) aba = ss.insertSheet(ABA_MM_FILA, ss.getSheets().length);
   const N = MM_COLS.length;
   if (aba.getMaxColumns() < N) aba.insertColumnsAfter(aba.getMaxColumns(), N - aba.getMaxColumns());
-  if (props.getProperty('MM_LAYOUT') !== '213') {   // 1ª vez no layout novo: limpa tudo, larguras, congela e oculta as 2 abas antigas (não apaga)
+  if (props.getProperty('MM_LAYOUT') !== '215') {   // 1ª vez no layout novo: limpa tudo, larguras, congela e oculta as 2 abas antigas (não apaga)
     aba.clear(); aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
-    MM_LARG.forEach((w, i) => aba.setColumnWidth(i + 1, w)); aba.setFrozenRows(2); aba.setFrozenColumns(1); aba.setRowHeight(1, 42);
+    MM_LARG.forEach((w, i) => aba.setColumnWidth(i + 1, w)); aba.setFrozenRows(2); aba.setFrozenColumns(2); aba.setRowHeight(1, 42);
     [ABA_MM_PROP, ABA_MM_PEND].forEach(nm => { const x = ss.getSheetByName(nm); if (x && !x.isSheetHidden()) x.hideSheet(); });
     try { ss.setActiveSheet(aba); ss.moveActiveSheet(4); } catch (e) {}
-    props.setProperty('MM_LAYOUT', '213');
+    props.setProperty('MM_LAYOUT', '215');
   }
   const resumo = `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
-    `   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — a linha se atualiza sozinha em até 15 min.`;
+    `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — a linha se atualiza sozinha em até 15 min.`;
   aba.getRange(1, 1, 1, N).breakApart(); aba.getRange(1, 1, 1, N).clearContent();
   aba.getRange(1, 1).setValue(resumo).setFontWeight('bold').setFontSize(11).setWrap(false);
   aba.getRange(1, 1, 1, N).setBackground('#FFF3E8').setVerticalAlignment('middle');
   aba.getRange(2, 1, 1, N).setValues([MM_COLS]).setFontWeight('bold').setBackground('#1E1A17').setFontColor('#FFFFFF').setWrap(true).setVerticalAlignment('middle');
-  aba.getRange(2, 1, 1, 4).setBackground('#FF811B');
+  aba.getRange(2, 1, 1, MM_C['Feito? (✔)'] + 1).setBackground('#FF811B');
   aba.getRange(2, iMM + 1).setBackground('#A84A0A').setNote('Status que a proposta tem HOJE no MoviMenta. Se alguém mexer no MoviMenta à mão, pode atualizar aqui ou só marcar "Feito? (✔)". Quando a API chegar, a automação preenche sozinha.');
   aba.getRange(2, MM_C['Feito? (✔)'] + 1).setNote('Marque quando terminar o que está em "O que fazer". Em até 15 min a automação anota o novo status, recalcula a SITUAÇÃO e desmarca a caixa.');
   const n0 = aba.getLastRow(); if (n0 > 2) { const r0 = aba.getRange(3, 1, n0 - 2, N); r0.clearContent().setBackground(null).setFontWeight(null); r0.clearDataValidations(); }
   if (linhas.length) {
     garantirLinhas_(aba, linhas.length + 2);
     const L = linhas.length, col = c => aba.getRange(3, MM_C[c] + 1, L, 1);
-    col('Nº proposta').setNumberFormat('@'); col('Telefone').setNumberFormat('@'); col('Valor mensal').setNumberFormat('"R$" #,##0.00'); col('Entrou em').setNumberFormat('dd/MM/yyyy HH:mm'); col('Atualizado em').setNumberFormat('dd/MM/yyyy HH:mm');
+    col('Nº proposta').setNumberFormat('@'); col('Telefone').setNumberFormat('@'); col('Valor mensal').setNumberFormat('"R$" #,##0.00'); col('Entrou em').setNumberFormat('dd/MM/yyyy HH:mm'); col('Data da proposta').setNumberFormat('dd/MM/yyyy'); col('Atualizado em').setNumberFormat('dd/MM/yyyy HH:mm');
     aba.getRange(3, 1, L, N).setValues(linhas).setVerticalAlignment('middle');
     col('Feito? (✔)').insertCheckboxes();
     const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#E8F6EE', [MM_SIT.mesmo]: '#E8F6EE', [MM_SIT.outra]: '#F1F1F1' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
-    aba.getRange(3, 1, L, 3).setFontWeight('bold'); col('O que fazer').setWrap(true);
+    aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
     try { const fl = aba.getFilter(); if (fl) fl.remove(); aba.getRange(2, 1, L + 1, N).createFilter(); } catch (e) {}
   }

@@ -14,6 +14,7 @@
 ## 📋 FILA MOVIMENTA (desde v212)
 - Aba `Fila MoviMenta`: toda proposta PF (pasta em `_implantacao`) e PME (`_planium_propostas`) entra sozinha (a cada 30 min, `movimentaFila_`). Coluna 15 "Status no MoviMenta (hoje)" é a fonte (semeada de `Propostas MoviMenta`). `movimentaEnviar_` é onde entra a API do MoviMenta (falta a documentação).
 - **v213:** `Fila MoviMenta`, `Propostas MoviMenta` e `Pendências MoviMenta` viraram UMA aba visível **`MoviMenta`** (linha 1 = resumo, linha 2 = cabeçalho). Colunas-chave: SITUAÇÃO · O que fazer · Quem faz · **Feito? (✔)** (marcou → a automação anota o novo status/cadastro e desmarca, em até 15 min) · Status no MoviMenta (hoje) · Cadastro completo?. As 2 abas antigas ficam **ocultas** (não apagadas) e ainda são lidas como histórico. A aba antiga `Fila MoviMenta` foi renomeada para `MoviMenta`.
+- **v214/v215:** a aba `MoviMenta` também traz o texto detalhado das Pendências de 28/11 (na Observação), **Data da proposta** (Propostas → `_orc_hist` "Criado em" → Entrou em), **Quando**, **Projeto Hapvida** e a coluna **#**. Ordem = FILA: primeiro tudo que tem tarefa, da proposta **mais antiga para a mais recente**; depois as resolvidas, também por data.
 
 ## 0. RECADO DIRETO PARA VOCÊ, CLAUDE CODE (leia primeiro)
 
