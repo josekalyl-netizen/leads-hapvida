@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
+ * VERSÃO: v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
+ * v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
  * v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
  * v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
  * v212 (29/11/2026) — atualização automática pelo GitHub (código + implantação das TVs) e aba "Fila MoviMenta" (toda proposta → Falta cadastrar).
@@ -383,7 +384,9 @@ function rodar() {
   const props0 = PropertiesService.getScriptProperties();
   try {
     contaRegistrar_(props0);   // v162
-    try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }   // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
+    try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
+    try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }   // v216: TVs — só a conta que criou o link consegue atualizar
+    // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
     if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
@@ -9179,7 +9182,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 215;
+const VERSAO_CODIGO = 216;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9206,7 +9209,9 @@ function autoAtualizar_(props, forcar) {
   const chama = (metodo, caminho, corpo) => { const o = { method: metodo, muteHttpExceptions: true, headers: H }; if (corpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
     const r = ufFetch_(api + caminho, o), c = r.getResponseCode(), t = r.getContentText(); let j = null; try { j = JSON.parse(t || '{}'); } catch (e) {}
     if (c >= 300) { const m = String((j && j.error && j.error.message) || t).slice(0, 300);
-      throw new Error(/has not been used|is disabled|SERVICE_DISABLED|User has not enabled/i.test(m) ? 'a API do Apps Script está DESLIGADA nesta conta (' + contaAtual_() + '): ligue em script.google.com/home/usersettings'
+      throw new Error(/User has not enabled/i.test(m) ? 'a API do Apps Script está DESLIGADA nesta conta (' + contaAtual_() + '): ligue em script.google.com/home/usersettings'
+        : /has not been used|is disabled|SERVICE_DISABLED/i.test(m) ? 'a "Apps Script API" está desligada no projeto do Google Cloud ligado ao Apps Script (console.cloud.google.com/apis/library/script.googleapis.com)'
+        : /only users who created/i.test(m) ? 'só a conta que criou essa implantação pode atualizá-la — a automação tenta de novo quando for a vez dela'
         : /insufficient|scope/i.test(m) ? 'faltam as permissões no appsscript.json (escopos script.projects e script.deployments) — veja o LEIA-ME' : `Apps Script API ${metodo.toUpperCase()} ${caminho} → ${c}: ${m}`); }
     return j || {}; };
   const novidade = ((src.match(/\* VERSÃO: (v\d+[^\n]*)/) || [])[1] || 'v' + v).trim();
@@ -9215,7 +9220,7 @@ function autoAtualizar_(props, forcar) {
     const i = arqs.findIndex(f => f.type === 'SERVER_JS' && /\nfunction rodar\(\) \{/.test(f.source)); if (i < 0) throw new Error('não achei o arquivo do código no projeto');
     arqs[i].source = src; chama('put', '/content', { files: arqs });
     let vn = 0, impl = [];
-    try { vn = Number(chama('post', '/versions', { description: novidade.slice(0, 180) }).versionNumber || 0); } catch (e) { impl.push('versão não criada: ' + String(e.message || e).slice(0, 140)); }
+    try { vn = Number(chama('post', '/versions', { description: novidade.slice(0, 180) }).versionNumber || 0); if (vn) props.setProperty('ATUALIZA_VN', String(vn)); } catch (e) { impl.push('versão não criada: ' + String(e.message || e).slice(0, 140)); }
     if (vn) (chama('get', '/deployments').deployments || []).forEach(d => { const cfg = d.deploymentConfig || {};
       if (!cfg.versionNumber || !(d.entryPoints || []).some(p => p.entryPointType === 'WEB_APP')) return;   // HEAD (teste) e o que não é App da Web ficam como estão
       try { chama('put', '/deployments/' + d.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: novidade.slice(0, 180) } }); impl.push('implantação ' + String(d.deploymentId).slice(-6) + ' → versão ' + vn); }
@@ -9230,7 +9235,38 @@ function autoAtualizar_(props, forcar) {
 function autoAtualizarResumo_() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('GITHUB_TOKEN')) return `rodando v${VERSAO_CODIGO} · DESLIGADA (falta o token do GitHub: menu 🔄 Atualização automática: configurar)`;
-  return `rodando v${VERSAO_CODIGO} · confere o GitHub a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min` + (p.getProperty('ATUALIZA_RES') ? ' · última: ' + p.getProperty('ATUALIZA_RES') : '') + (p.getProperty('ATUALIZA_ERRO') ? ' · ⚠️ ' + p.getProperty('ATUALIZA_ERRO') : '');
+  return `rodando v${VERSAO_CODIGO} · confere o GitHub a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min` + (p.getProperty('ATUALIZA_RES') ? ' · última: ' + p.getProperty('ATUALIZA_RES') : '') + (p.getProperty('ATUALIZA_ERRO') ? ' · ⚠️ ' + p.getProperty('ATUALIZA_ERRO') : '')
+    + (p.getProperty('IMPLANTA_RES') ? ' · TVs: ' + p.getProperty('IMPLANTA_RES') : '');
+}
+/** v216: deixa as implantações de App da Web (TVs, painel, link do WhatsApp) na versão mais nova. O Google só deixa a CONTA QUE CRIOU a implantação
+ *  atualizá-la; por isso cada conta do revezamento tenta (a cada 5 min) e as que não são donas só anotam e seguem. */
+function autoImplantar_(props, forcar) {
+  if (!props.getProperty('GITHUB_TOKEN')) return null;
+  const suf = sufConta_(), quando = () => Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+  if (!forcar && Date.now() - Number(props.getProperty('IMPLANTA_TS' + suf) || 0) < 5 * 60000 - 30000) return null;
+  if (!forcar && Date.now() < Number(props.getProperty('IMPLANTA_PAUSA' + suf) || 0)) return null;
+  props.setProperty('IMPLANTA_TS' + suf, String(Date.now()));
+  const sid = ScriptApp.getScriptId(), H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, api = 'https://script.googleapis.com/v1/projects/' + sid;
+  const chama = (metodo, caminho, corpo) => { const o = { method: metodo, muteHttpExceptions: true, headers: H }; if (corpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
+    const r = ufFetch_(api + caminho, o); let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {} return { c: r.getResponseCode(), j, m: String((j.error && j.error.message) || '').slice(0, 200) }; };
+  let vn = Number(props.getProperty('ATUALIZA_VN') || 0);
+  if (!vn || forcar) {   // descobre a versão mais nova (só quando não sabe — economiza chamadas)
+    let tok = '', n = 0; do { const r = chama('get', '/versions?pageSize=50' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); if (r.c >= 300) { props.setProperty('IMPLANTA_PAUSA' + suf, String(Date.now() + 60 * 60000)); props.setProperty('IMPLANTA_RES', `${quando()}: não consegui ler as versões (${r.c}) com ${contaAtual_()}`); return null; }
+      (r.j.versions || []).forEach(v => { vn = Math.max(vn, Number(v.versionNumber) || 0); }); tok = r.j.nextPageToken || ''; } while (tok && ++n < 20);
+    if (vn) props.setProperty('ATUALIZA_VN', String(vn));
+  }
+  if (!vn) return null;
+  const d = chama('get', '/deployments'); if (d.c >= 300) { props.setProperty('IMPLANTA_PAUSA' + suf, String(Date.now() + 60 * 60000)); return null; }
+  const web = (d.j.deployments || []).filter(x => (x.deploymentConfig || {}).versionNumber && (x.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
+  const velhas = web.filter(x => Number(x.deploymentConfig.versionNumber) < vn); if (!velhas.length) { if (props.getProperty('IMPLANTA_PEND')) { props.deleteProperty('IMPLANTA_PEND'); } props.setProperty('IMPLANTA_RES', `${quando()}: ${web.length} link(s) na versão ${vn} ✅`); return { ok: web.length }; }
+  const feitas = [], donas = [];
+  velhas.forEach(x => { const r = chama('put', '/deployments/' + x.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: 'v' + VERSAO_CODIGO + ' (automático)' } });
+    if (r.c < 300) feitas.push(String(x.deploymentId).slice(-6)); else donas.push(String(x.deploymentId).slice(-6) + (/only users who created/i.test(r.m) ? '' : ' (' + r.c + ': ' + r.m.slice(0, 80) + ')')); });
+  if (feitas.length) { props.setProperty('IMPLANTA_RES', `${quando()}: ${feitas.length} link(s) → versão ${vn} por ${contaAtual_()}` + (donas.length ? ` · ${donas.length} esperando a conta que criou` : ''));
+    try { enviar_(destinatarios_('EMAIL_ERRO'), `📺 TVs atualizadas para a v${VERSAO_CODIGO}`, layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: `TVs na v${VERSAO_CODIGO}`, subtitulo: 'As TVs, o painel e os links já abrem na versão mais nova.',
+      stats: [['v' + VERSAO_CODIGO, 'TVs'], [String(feitas.length), 'LINKS']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">Atualizado pela conta ${esc_(contaAtual_())}. Você não precisa fazer nada.</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {} }
+  else props.setProperty('IMPLANTA_RES', `${quando()}: ${donas.length} link(s) na versão antiga — só a conta que criou o link pode atualizar; ${contaAtual_()} não é ela (as outras contas tentam na vez delas)`);
+  return { feitas, donas };
 }
 function autoAtualizarConfigMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
@@ -9244,7 +9280,8 @@ function autoAtualizarConfigMenu() {
 function autoAtualizarAgoraMenu() {
   const props = PropertiesService.getScriptProperties(); props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
   const x = autoAtualizar_(props, true), ui = SpreadsheetApp.getUi();
-  ui.alert(!x ? 'Atualização automática desligada: falta o token do GitHub (menu 🔄 Atualização automática: configurar).' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ v${x.de} → v${x.para} aplicada.\n${x.impl.join('\n')}` : `Já está na versão mais nova (v${VERSAO_CODIGO}).`);
+  let tv = ''; if (x && !x.erro && !x.aplicada) { try { const t = autoImplantar_(props, true); tv = !t ? '' : t.ok != null ? `\n📺 TVs: ${t.ok} link(s) já na versão mais nova ✅` : t.feitas && t.feitas.length ? `\n📺 TVs: ${t.feitas.length} link(s) atualizado(s) agora ✅` : `\n📺 TVs: esta conta (${contaAtual_()}) não é a que criou o link das TVs — abra a planilha com a conta que criou e clique aqui de novo.`; } catch (e) { tv = '\n📺 TVs: ' + e; } }
+  ui.alert(!x ? 'Atualização automática desligada: falta o token do GitHub (menu 🔄 Atualização automática: configurar).' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ v${x.de} → v${x.para} aplicada.\n${x.impl.join('\n')}` : `Código já está na versão mais nova (v${VERSAO_CODIGO}).` + tv);
 }
 
 // ===================== v212: FILA DO MOVIMENTA (toda proposta do sistema → "Falta cadastrar") =====================
