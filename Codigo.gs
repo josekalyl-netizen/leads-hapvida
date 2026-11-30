@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
+ * VERSÃO: v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
+ * v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
  * v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
  * v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
  * v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
@@ -9214,7 +9215,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 236;
+const VERSAO_CODIGO = 237;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9393,21 +9394,60 @@ function prUsuarioKalyl_(props) {
   const us = prLista_(pr_('get', '/users?show=200')), u = us.find(x => /kalyl/.test(semAcento_(String(x.name || '')))); if (!u) return 0;
   props.setProperty('PIPERUN_USER_KALYL', String(u.id)); return Number(u.id);
 }
+/** v237: valor da PME lido do contrato (PDF do Planium no Drive) → guardado em PME_VALOR_<proposta>. */
+function valorGestor_(c) { return Number(c.valor) || Number(PropertiesService.getScriptProperties().getProperty('PME_VALOR_' + c.proposta) || 0) || 0; }
+function pmeValoresDoContrato_(props) {
+  const alvo = CRIAR_CARDS_KALYL.filter(c => c.pme && !c.valor && !props.getProperty('PME_VALOR_' + c.proposta) && Number(props.getProperty('PME_VALOR_TENT_' + c.proposta) || 0) < 3);
+  if (!alvo.length) return;
+  const ss = SpreadsheetApp.getActive(), a = ss.getSheetByName(ABA_PLANIUM_PROP); if (!a || a.getLastRow() < 2) return;
+  const rows = a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues(), tok = ScriptApp.getOAuthToken(), H = { Authorization: 'Bearer ' + tok };
+  const aba = abaOculta_('_pme_valores', ['Proposta', 'Linha do contrato (com R$)', 'Valor escolhido', 'Lido em']);
+  const mascara = t => String(t).replace(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/g, '***').replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, '***').replace(/\b\d{11,14}\b/g, '***');
+  const num = t => Number(String(t).replace(/\./g, '').replace(',', '.')) || 0;
+  alvo.forEach(c => {
+    props.setProperty('PME_VALOR_TENT_' + c.proposta, String(Number(props.getProperty('PME_VALOR_TENT_' + c.proposta) || 0) + 1));
+    let tmp = '';
+    try {
+      const r = rows.find(x => String(x[1]) === c.proposta); if (!r || !r[13]) return;
+      const pasta = DriveApp.getFolderById(String(r[13]).replace(/.*folders\//, '').replace(/[?#].*$/, ''));
+      const it = pasta.getFilesByName('01 - Contrato (proposta) Planium.pdf'); if (!it.hasNext()) return;
+      const pdf = it.next();
+      const cp = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v2/files/${pdf.getId()}/copy?convert=true&ocr=true&ocrLanguage=pt`, { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true, payload: JSON.stringify({ title: 'tmp-valor-' + c.proposta }) });
+      const j = JSON.parse(cp.getContentText() || '{}'); tmp = j.id || ''; if (!tmp) { Logger.log('PME valor ' + c.proposta + ': conversão recusada ' + cp.getResponseCode()); return; }
+      const txt = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${tmp}/export?mimeType=text%2Fplain`, { headers: H, muteHttpExceptions: true }).getContentText();
+      const pags = txt.split('\f'), pag2 = pags.length > 1 ? pags[1] : txt;
+      const linhas = txt.split(/\r?\n/).map(l => l.trim()).filter(l => /R\$\s*[\d.]+,\d{2}/.test(l));
+      const chave = l => /(valor|total|mensal|mensalidade|pre[cç]o)/i.test(l);
+      const cands = pag2.split(/\r?\n/).map(l => l.trim()).filter(l => /R\$\s*[\d.]+,\d{2}/.test(l));
+      const tot = cands.find(l => /total/i.test(l)) || cands.find(chave) || linhas.find(l => /valor\s+total|total\s+(mensal|geral)/i.test(l)) || '';
+      const vals = (tot.match(/R\$\s*([\d.]+,\d{2})/g) || []).map(x => num(x.replace(/R\$\s*/, '')));
+      const v = vals.length ? Math.max.apply(null, vals) : 0;
+      const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+      const out = linhas.slice(0, 30).map(l => [c.proposta, mascara(l).slice(0, 300), l === tot ? v : '', quando]);
+      if (!out.length) out.push([c.proposta, '(nenhuma linha com R$ no contrato)', '', quando]);
+      garantirLinhas_(aba, aba.getLastRow() + out.length); aba.getRange(aba.getLastRow() + 1, 1, out.length, 4).setValues(out);
+      if (v > 0) props.setProperty('PME_VALOR_' + c.proposta, String(v));
+    } catch (e) { Logger.log('PME valor ' + c.proposta + ': ' + e); }
+    finally { if (tmp) try { DriveApp.getFileById(tmp).setTrashed(true); } catch (e) {} }
+  });
+}
 /** v236: vendas do gestor (Kalyl) que contam no total da equipe no ciclo atual: { 'Consolação': { qtd, valor, vidas } }. */
 function gestorForaPorUnidade_() {
   const out = {}; let feito = {}; try { feito = JSON.parse(PropertiesService.getScriptProperties().getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) { return out; }
   const ciclo = cicloImpl_(new Date()).chave;
   CRIAR_CARDS_KALYL.filter(c => c.gestor).forEach(c => { const r = feito[c.proposta]; if (!r || !r.card) return;
     const d = retrabData_(c.impl); if (!d || cicloImpl_(d).chave !== ciclo) return;
-    const x = out[c.unidade] = out[c.unidade] || { qtd: 0, valor: 0, vidas: 0 }; x.qtd++; x.valor += Number(c.valor) || 0; x.vidas += c.vidas || 0; });
+    const x = out[c.unidade] = out[c.unidade] || { qtd: 0, valor: 0, vidas: 0 }; x.qtd++; x.valor += valorGestor_(c); x.vidas += c.vidas || 0; });
   return out;
 }
 function criarCardsKalyl_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
-  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok)); if (!falta.length) return;
+  try { pmeValoresDoContrato_(props); } catch (e) { Logger.log('PME valores: ' + e); }   // v237
+  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), mm = {}; try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { mm[String(o['Nº proposta'] || '').trim()] = o; }); } catch (e) {}
-  falta.forEach(c => {
+  falta.forEach(c0 => {
+    const c = Object.assign({}, c0, { valor: valorGestor_(c0) });   // v237: PME → valor lido do contrato
     const r = feito[c.proposta] = feito[c.proposta] || { tent: 0 }; r.tent++; r.ts = Date.now();
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
@@ -9430,7 +9470,7 @@ function criarCardsKalyl_(props) {
       if (c.valor && Math.abs(valorDeal_(d) - c.valor) >= 0.01) pr_('put', '/deals/' + r.card, { value: c.valor });
       if (situacaoDeal_(d) !== 'Ganha') pr_('put', '/deals/' + r.card, { status: modeloGanho_(props, lerFotoFunil_()) });
       const g2 = pr_('get', '/deals/' + r.card), d2 = (g2 && g2.data && (g2.data.data || g2.data)) || {};
-      r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
+      r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.valor = c.valor || 0; r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
       try { const a = ss.getSheetByName(c.pme ? ABA_PLANIUM_PROP : ABA_IMPL); if (a && a.getLastRow() > 1) { const v = a.getRange(2, 1, a.getLastRow() - 1, 12).getValues(); const i = v.findIndex(x => String(c.pme ? x[1] : x[0]) === c.proposta); const col = c.pme ? 12 : 8; if (i >= 0 && !String(v[i][col - 1] || '')) a.getRange(i + 2, col).setValue(r.card); } } catch (e) {}
     } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
   });
