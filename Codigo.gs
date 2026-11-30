@@ -9534,6 +9534,7 @@ function mmDadosPF_(nu, pastaUrl) {
   const o = {};
   if (!arq) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; return o; }
   try { arq.getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
+  if (!o['CPF']) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; else MM_DIAG = 'planilha de dados sem CPF · ficha: ' + MM_DIAG; }
   return o;
 }
 /** v224: sem a planilha de dados, lê o CPF do titular no PDF "00 - Ficha completa" da pasta (converte uma cópia temporária em texto e apaga a cópia na hora).
