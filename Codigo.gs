@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
+ * VERSÃO: v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
+ * v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
  * v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
  * v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
  * v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
@@ -9182,7 +9183,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 216;
+const VERSAO_CODIGO = 217;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9418,6 +9419,7 @@ function movimentaFila_(props, forcar) {
   Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return; g.forEach(l => { const outras = g.filter(x => x !== l).map(x => x[iN]).join(', ');
     if (String(l[iObs]).indexOf('mesmo cliente') < 0) l[iObs] = [l[iObs], `mesmo cliente das propostas ${outras} — 1 registro só no MoviMenta`].filter(Boolean).join(' · ');
     if (l[iS] === MM_SIT.falta && g.some(x => x !== l && x[iMM])) { l[iS] = MM_SIT.mesmo; l[iF] = '— (o cliente já está no MoviMenta por outra proposta)'; l[iQ] = ''; } }); });
+  for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
   const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
   // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
   const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
