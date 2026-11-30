@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
+ * VERSÃO: v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
+ * v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
  * v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
  * v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
  * v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
@@ -9197,7 +9198,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 225;
+const VERSAO_CODIGO = 226;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9330,6 +9331,9 @@ function movimentaLerPorCab_(aba) {
   return v.slice(h + 1).map(r => { const o = {}; cab.forEach((c, i) => { if (c) o[c] = r[i]; }); return o; });
 }
 function movimentaFila_(props, forcar) {
+  const teste = props.getProperty('MM_TESTE');   // v226: teste pedido pelo menu roda aqui, na conta da automação (que tem acesso ao Drive)
+  if (teste) { props.deleteProperty('MM_TESTE'); let x = null; try { x = movimentaEnviar_(props, teste); } catch (e) { x = { msgs: ['erro: ' + String(e.message || e).slice(0, 120)] }; }
+    props.setProperty('MM_TESTE_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')} · ` + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'a proposta não está como "Falta cadastrar"')); }
   if (!forcar && Date.now() - Number(props.getProperty('MM_FILA_TS') || 0) < 15 * 60000) return null;
   props.setProperty('MM_FILA_TS', String(Date.now()));
   const ss = SpreadsheetApp.getActive(), ler = (nome, cols) => { const a = ss.getSheetByName(nome); return a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : []; };
@@ -9616,8 +9620,8 @@ function movimentaTesteMenu() {
   const pend = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)).filter(o => String(o['SITUAÇÃO']) === MM_SIT.falta && !String(o['Status no MoviMenta (hoje)'] || '').trim()).map(o => String(o['Nº proposta']));
   const r = ui.prompt('🧪 MoviMenta — cadastrar 1 proposta de TESTE', `Propostas "Falta cadastrar": ${pend.join(', ') || '(nenhuma)'}\n\nDigite o Nº da proposta para cadastrar AGORA no MoviMenta (Em Análise + Projeto Hapvida):`, ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || !r.getResponseText().trim()) return;
-  const x = movimentaEnviar_(props, r.getResponseText().trim());
-  ui.alert(!x ? 'Nada foi enviado.' : x.erro ? '❌ ' + x.erro : (x.msgs.join('\n') || 'Essa proposta não está como "Falta cadastrar" (ou já foi cadastrada).') + '\n\nConfira no painel do MoviMenta. Se estiver certa, ligue o automático pelo menu ▶ MoviMenta.');
+  props.setProperty('MM_TESTE', r.getResponseText().trim()); props.deleteProperty('MM_TESTE_RES');
+  ui.alert('🧪 Teste agendado para ' + r.getResponseText().trim() + '.\n\nEle roda na próxima rodada da automação (até ~5 min), pela conta da automação, que tem acesso às pastas do Drive.\n\nO resultado aparece na aba _status, linha "Aba MoviMenta", e na coluna Observação da proposta.');
 }
 function movimentaAutoMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), lig = props.getProperty('MOVIMENTA_AUTO') === 'sim';
@@ -9637,7 +9641,7 @@ function movimentaChaveMenu() {
   props.setProperty('MM_API_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: chave do MoviMenta salva — aguardando a documentação da API para ligar o cadastro automático`);
   ui.alert('✅ Chave do MoviMenta salva (termina em …' + k.slice(-4) + ').\n\nO cadastro automático liga quando a integração com a API estiver pronta.');
 }
-function movimentaResumo_() { const p = PropertiesService.getScriptProperties(); return (p.getProperty('MM_FILA_RES') || 'ainda não rodou') + ' · API: ' + (p.getProperty('MM_API_RES') || 'sem chave (aguardando a API do MoviMenta)'); }
+function movimentaResumo_() { const p = PropertiesService.getScriptProperties(); return (p.getProperty('MM_FILA_RES') || 'ainda não rodou') + ' · API: ' + (p.getProperty('MM_API_RES') || 'sem chave (aguardando a API do MoviMenta)') + (p.getProperty('MM_TESTE') ? ' · 🧪 teste ' + p.getProperty('MM_TESTE') + ' na fila' : '') + (p.getProperty('MM_TESTE_RES') ? ' · 🧪 último teste: ' + p.getProperty('MM_TESTE_RES') : ''); }
 function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScriptProperties(), true); SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_MM_FILA + '" atualizada.\n\n' + Object.keys(r || {}).map(k => `${k}: ${r[k]}`).join('\n')); }
 
 // ===================== v218: ORDEM DO KALYL (30/11) — fila + Novo lead igual para todos =====================
