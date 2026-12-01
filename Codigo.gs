@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
+ * VERSÃO: v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
+ * v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
  * v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
  * v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
  * v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
@@ -2930,7 +2931,7 @@ function planiumPastas_(props, brutos) {
   const pdfOk = asiJson_(props.getProperty('PLANIUM_PDF_OK') || '{}') || {}, pdfRes = { conferidos: 0, quebrados: 0, baixados: 0 };   // v209
   rows.forEach((r, i) => {
     const id = String(r[0] || ''); if (!id) return;
-    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', cg = CRIAR_CARDS_KALYL.find(c => c.gestor && c.proposta === String(r[1] || '')), uni = cg ? (CFG.UNIDADES || []).find(u => u.nome === cg.unidade) : vend ? unidadeDe_(vend) : null;   // v236: venda do gestor → pasta da equipe
+    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', cg = CRIAR_CARDS_KALYL.find(c => c.proposta === String(r[1] || '')), uni = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(u => u.nome === cg.unidade) : unidadeDe_(cg.vend)) : vend ? unidadeDe_(vend) : null;   // v236: venda do gestor → pasta da equipe
     const registro = uni ? (uni.registro || uni.nome) : 'Unidade não identificada', pre = planiumPrefixo_(r[7]);
     const dImpl = r[9] instanceof Date ? Utilities.formatDate(r[9], CFG.TZ, 'dd/MM/yyyy') : String(r[9] || '');
     const bru = (brutos || {})[id], campos = bru ? planiumCampos_(bru) : null;
@@ -9217,7 +9218,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 239;
+const VERSAO_CODIGO = 240;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9386,9 +9387,10 @@ const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246':
 const CRIAR_CARDS_KALYL = [
   { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia' },
   // v236 (Kalyl 30/11): PME implantadas sem card → usuário Kalyl Soares, no guarda-chuva da equipe (conta no total da equipe, não de uma vendedora)
-  { proposta: '888832', gestor: true, unidade: 'Consolação', valor: 394.43, vidas: 2, impl: '12/11/2026', pme: true },
-  { proposta: '1163857', gestor: true, unidade: 'Consolação', valor: 880.26, vidas: 5, impl: '19/11/2026', pme: true },
-  { proposta: '1295334', gestor: true, unidade: 'Mogi', valor: 437.65, vidas: 3, impl: '26/11/2026', pme: true },
+  // v240 (01/12): as vendedoras confirmaram as donas → saem do Kalyl
+  { proposta: '888832', vend: 'Wanderleia Gugel Soares', valor: 394.43, vidas: 2, impl: '12/11/2026', pme: true },
+  { proposta: '1163857', vend: 'Karoline Souza da Silva', valor: 880.26, vidas: 5, impl: '19/11/2026', pme: true },
+  { proposta: '1295334', vend: 'Karoline Souza da Silva', valor: 437.65, vidas: 3, impl: '26/11/2026', pme: true },
 ];
 /** v236: id do usuário Kalyl Soares no PipeRun (procura pelo nome; guarda em PIPERUN_USER_KALYL). */
 function prUsuarioKalyl_(props) {
@@ -9450,7 +9452,7 @@ function gestorForaPorUnidade_() {
 function criarCardsKalyl_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
   try { pmeValoresDoContrato_(props); } catch (e) { Logger.log('PME valores: ' + e); }   // v237
-  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
+  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (feito[c.proposta].dono || (c.gestor ? 'kalyl' : c.vend)) === (c.gestor ? 'kalyl' : c.vend) && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), mm = {}; try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { mm[String(o['Nº proposta'] || '').trim()] = o; }); } catch (e) {}
   falta.forEach(c0 => {
@@ -9473,12 +9475,17 @@ function criarCardsKalyl_(props) {
         r.card = String(prId_(pr_('post', '/deals', deal)) || ''); if (!r.card) { r.msg = 'PipeRun não criou o card'; return; }
         try { pr_('post', '/notes', { deal_id: Number(r.card), text: `✅ <b>Venda implantada na Hapvida</b> — proposta ${c.proposta}${c.pme ? ' (PME, Planium)' : ''} · ${c.vidas} vida(s)${c.valor ? ' · ' + brl_(c.valor) + '/mês' : ''} · implantada em ${c.impl}${c.obs ? ' · ' + esc_(c.obs) : ''}${c.gestor ? ' · conta no total da equipe ' + esc_(c.unidade) : ''}.<br>Card criado pela automação a pedido do Kalyl (30/11).` }); } catch (e) {}
       }
-      const g = pr_('get', '/deals/' + r.card), d = (g && g.data && (g.data.data || g.data)) || {};
+      let g = pr_('get', '/deals/' + r.card), d = (g && g.data && (g.data.data || g.data)) || {};
+      if (Number(d.owner_id) !== Number(dono.id) || Number(d.pipeline_id) !== Number(pipe)) {   // v240: troca a dona (e o funil da equipe dela)
+        pr_('put', '/deals/' + r.card, { owner_id: Number(dono.id), pipeline_id: Number(pipe), stage_id: Number(dest.id) });
+        try { pr_('post', '/notes', { deal_id: Number(r.card), text: `👤 Venda da <b>${esc_(c.vend || 'Kalyl')}</b> (confirmado pela vendedora, autorizado pelo Kalyl em 01/12) — card movido para o funil da equipe dela.` }); } catch (e) {}
+        g = pr_('get', '/deals/' + r.card); d = (g && g.data && (g.data.data || g.data)) || {};
+      }
       if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + r.card, { stage_id: Number(dest.id) });
       if (c.valor && Math.abs(valorDeal_(d) - c.valor) >= 0.01) pr_('put', '/deals/' + r.card, { value: c.valor });
       if (situacaoDeal_(d) !== 'Ganha') pr_('put', '/deals/' + r.card, { status: modeloGanho_(props, lerFotoFunil_()) });
       const g2 = pr_('get', '/deals/' + r.card), d2 = (g2 && g2.data && (g2.data.data || g2.data)) || {};
-      r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.valor = c.valor || 0; r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
+      r.ok = situacaoDeal_(d2) === 'Ganha' && Number(d2.stage_id) === Number(dest.id); r.valor = c.valor || 0; r.dono = c.gestor ? 'kalyl' : c.vend; r.msg = (r.ok ? 'card ' : 'card criado, conferir: ') + r.card;
       try { const a = ss.getSheetByName(c.pme ? ABA_PLANIUM_PROP : ABA_IMPL); if (a && a.getLastRow() > 1) { const v = a.getRange(2, 1, a.getLastRow() - 1, 12).getValues(); const i = v.findIndex(x => String(c.pme ? x[1] : x[0]) === c.proposta); const col = c.pme ? 12 : 8; if (i >= 0 && !String(v[i][col - 1] || '')) a.getRange(i + 2, col).setValue(r.card); } } catch (e) {}
     } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
   });
@@ -9603,15 +9610,15 @@ function movimentaFila_(props, forcar) {
   // PF — toda proposta do ASI com pasta de implantação no Drive
   ler(ABA_IMPL, IMPL_CAB.length).forEach(r => {
     const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]), f = foto[card], d = dPF[nu] || [], st = txt(r[3]), stS = semAcento_(st);
-    const reg = txt(c[5]) || txt(c[4]), u = uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);
-    monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
+    const cgP = CRIAR_CARDS_KALYL.find(x => x.proposta === nu && x.vend), reg = txt(c[5]) || txt(c[4]), u = (cgP ? unidadeDe_(cgP.vend) : null) || uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);   // v240
+    monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: cgP && card ? primeiroNome_(cgP.vend) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
       sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : '',
       plano: txt(d[1]), valor: Number(d[2]) || orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: Number(d[3]) || (card ? vid(card) : ''), pasta: txt(r[2]) ? 'https://drive.google.com/drive/folders/' + txt(r[2]) : '', outra: !!outra[nu] });
   });
   // PME — toda proposta enviada no portal de vendas do Planium
   ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => {
-    const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), cg = CRIAR_CARDS_KALYL.find(c => c.gestor && c.proposta === nu), u = cg ? (CFG.UNIDADES || []).find(x => x.nome === cg.unidade) : f ? unidadeDe_(String(f[4] || '')) : null;
-    monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: cg && card ? 'Kalyl (gestor)' : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
+    const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), cg = CRIAR_CARDS_KALYL.find(c => c.proposta === nu), u = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(x => x.nome === cg.unidade) : unidadeDe_(cg.vend)) : f ? unidadeDe_(String(f[4] || '')) : null;
+    monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: cg && card ? (cg.gestor ? 'Kalyl (gestor)' : primeiroNome_(cg.vend)) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
       alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[9] ? dt(r[9]) : dt(r[8]),
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
