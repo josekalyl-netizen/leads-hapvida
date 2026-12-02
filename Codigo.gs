@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
+ * VERSÃO: v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
+ * v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
  * v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
  * v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
  * v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
@@ -9250,7 +9251,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 245;
+const VERSAO_CODIGO = 246;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9875,13 +9876,13 @@ function movimentaEnviar_(props, so) {
   for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
     const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));   // v228: aceita o link inteiro do painel ou só o ID
     if (!nu || (so && nu !== String(so))) continue;
-    if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000)) continue;   // erro de dados: tenta de novo só amanhã; MoviMenta fora do ar (5xx): tenta na rodada seguinte (v231)
+    if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000) && !(/^faltam dados/.test(err[nu].msg || '') && Date.now() - (err[nu].ts || 0) > 30 * 60000)) continue;   // v246: faltavam dados → tenta de novo em 30 min (o dado pode ter chegado no mesmo dia)   // erro de dados: tenta de novo só amanhã; MoviMenta fora do ar (5xx): tenta na rodada seguinte (v231)
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
-      if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
+      if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta, ts: Date.now() }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
       if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++; anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação acompanhar o status, cole o link da proposta (do painel) na coluna "ID MoviMenta"'); res.msgs.push(`${nu}: ✅ cadastrada`); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
