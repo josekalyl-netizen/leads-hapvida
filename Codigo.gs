@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
+ * VERSÃO: v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
+ * v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
  * v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
  * v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
  * v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
@@ -479,7 +480,7 @@ function rodar() {
     catch (e) { props.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
     try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }   // v111: conta de reforço (pessoal) usa o resto da rodada inteira na fila atrasada
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
     catch (e) { props.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
     try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
@@ -2528,7 +2529,8 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  const fila = nus.filter(nu => { const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
+  const fila = nus.sort((x, y) => (IMPL_URGENTE.indexOf(y) >= 0) - (IMPL_URGENTE.indexOf(x) >= 0)).filter(nu => {   // v243: urgentes primeiro
+    if (IMPL_URGENTE.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
     if ((e.r[10] || '|') !== corr(nu)) return true;   // correção feita na aba de controle
     return e.r[8] && Date.now() - new Date(e.r[6]).getTime() > 2 * 3600000; }).slice(0, C.porRodada);
   if (!fila.length) return 0;
@@ -2663,13 +2665,35 @@ function implSemear_(props) {
   props.setProperty('IMPL_ITENS', JSON.stringify(m)); props.setProperty('IMPL_SEMEADO_V1', '1');
 }
 /** Pastas de implantação a partir da fila da jornada (a cada 30 min). */
+// v243 (Kalyl 02/12): propostas que precisam subir JÁ para o Drive e o MoviMenta (o financeiro vai cadastrar)
+const IMPL_URGENTE = ['4838057', '4836446'];
+/** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
+function implUrgentePendente_() {
+  if (Date.now() > new Date('2026-12-04T00:00:00-03:00').getTime()) return false;   // só até 03/12 (não fica forçando para sempre)
+  try {
+    const a = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL), tem = {};
+    if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, IMPL_CAB.length).getValues().forEach(r => { tem[String(r[0])] = r; });
+    const ctrl = implCtrlLer_();
+    return IMPL_URGENTE.some(nu => { const r = tem[nu]; if (!r || !r[2]) return true; const c = ctrl[nu]; return !!(c && c.card && String(r[7]) !== c.card); });
+  } catch (e) { return false; }
+}
 function implantacoesDaJornada_(props) {
   implSemear_(props);
   let m = {}; try { m = JSON.parse(props.getProperty('IMPL_ITENS') || '{}'); } catch (e) {}
+  try {   // v243: urgente que a jornada ainda não guardou → pega da aba _orcamentos (nº, telefone e status do ASI)
+    const ao = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), falta = IMPL_URGENTE.filter(nu => !m[nu]);
+    if (falta.length && ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 5).getValues().forEach(r => {
+      const nu = String(r[3] || '').trim(), cod = parseInt(String(r[4]), 10); if (falta.indexOf(nu) < 0 || m[nu] || isNaN(cod)) return;
+      m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[2] || ''), budget_id: '', holder_name: String(r[1] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[4]).replace(/^\d+\s*[–-]\s*/, '') }) };
+    });
+  } catch (e) {}
+  const urg0 = implUrgentePendente_();
   const itens = Object.keys(m).map(k => m[k]); if (!itens.length) return 0;
   const mapaT = mapaTelDeal_(), dT = {}; Object.keys(mapaT).forEach(t => { dT[t] = mapaT[t].deal; });
   props.setProperty('IMPL_ULTIMA', String(Date.now()));
-  return implantacoesAsi_(props, itens, dT);
+  const n = implantacoesAsi_(props, itens, dT);
+  if (urg0 && !implUrgentePendente_()) props.setProperty('MM_FORCAR', '1');   // v243: urgentes com pasta → aba MoviMenta já na próxima rodada
+  return n;
 }
 /** Menu (1x depois de subir o código): autoriza o Drive e cria a pasta raiz. */
 function autorizarDrive() {
@@ -9222,7 +9246,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 242;
+const VERSAO_CODIGO = 243;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9572,6 +9596,7 @@ function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na
 }
 function movimentaFila_(props, forcar) {
   movimentaTeste_(props);
+  if (props.getProperty('MM_FORCAR') === '1') { forcar = true; props.deleteProperty('MM_FORCAR'); }   // v243: proposta urgente acabou de ganhar pasta
   if (!forcar && Date.now() - Number(props.getProperty('MM_FILA_TS') || 0) < 15 * 60000) return null;
   props.setProperty('MM_FILA_TS', String(Date.now()));
   const ss = SpreadsheetApp.getActive(), ler = (nome, cols) => { const a = ss.getSheetByName(nome); return a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : []; };
