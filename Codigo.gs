@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
+ * VERSÃO: v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
+ * v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
  * v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
  * v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
  * v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
@@ -182,7 +183,8 @@ const CFG = {
   VALOR_MIN_PADRAO: { uf: 'SP', city: 'SAO PAULO' },
   VALOR_TABELA_CIDADE: true,   // true = card sem preço no ASI recebe o menor preço da tabela da cidade (estimativa nossa). Ligado em 28/10 a pedido (só PF; PME não tem tabela).         // cada cliente é consultado de novo a cada 3 h
   // pasta de implantação no Google Drive (conta que roda a automação): dados + documentos do cliente para cadastro em outro sistema
-  IMPLANTACAO: { ativo: true, statusAsi: [3, 8, 9, 12], raiz: 'Implantações Hapvida — W3G', raizId: '1QDbejDbUoACygytZ0hEfwIklLxrWhvbn', porRodada: 6,
+  IMPLANTACAO: { ativo: true, statusAsi: [1, 11, 17, 10, 5, 6, 12, 3, 8, 9],   // v242: toda proposta no ASI (antes só [3, 8, 9, 12])
+    raiz: 'Implantações Hapvida — W3G', raizId: '1QDbejDbUoACygytZ0hEfwIklLxrWhvbn', porRodada: 6,
     compartilhar: ['kalyl.soares@w3gconsultoria.com.br', 'automacao@w3gconsultoria.com', 'kalylsoarescorporativo@gmail.com', 'josekalyl@gmail.com'] },   // v167: + as contas do revezamento   // 3 Aguardando pagamento · 8 Autorizado · 9 Processado · 12 Assinado
   ASI_STATUS_CANCELADOS: [2, 13, 14, 15],          // Cancelado, Recusado(13), Cancelado falta pag., Cancelado decurso
   // ordem de avanço do status Hapvida (o orçamento válido do cliente é o mais avançado não cancelado)
@@ -477,7 +479,7 @@ function rodar() {
     catch (e) { props.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
     try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }   // v111: conta de reforço (pessoal) usa o resto da rodada inteira na fila atrasada
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && contaPrincipal_() && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
     catch (e) { props.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
     try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
@@ -2506,7 +2508,8 @@ function implBaixar_(jar, url) {
 }
 function implantacoesAsi_(props, contratos, dealDoTel) {
   const C = CFG.IMPLANTACAO, alvo = {};
-  contratos.forEach(c => { const st = asiStatus_(c), nu = String(c.hapvida_nu_orcamento || ''); if (nu && C.statusAsi.indexOf(st.codigo) >= 0) alvo[nu] = { c, st }; });
+  let jaTem = {}; try { const a0 = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (a0 && a0.getLastRow() > 1) a0.getRange(2, 1, a0.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) jaTem[String(r[0])] = 1; }); } catch (e) {}   // v242
+  contratos.forEach(c => { const st = asiStatus_(c), nu = String(c.hapvida_nu_orcamento || ''); if (nu && (C.statusAsi.indexOf(st.codigo) >= 0 || (jaTem[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(st.codigo) >= 0))) alvo[nu] = { c, st }; });   // v242: já tem pasta e cancelou → atualiza o status
   const nus = Object.keys(alvo); if (!nus.length) return 0;
   const aba = abaOculta_(ABA_IMPL, IMPL_CAB);
   if (aba.getMaxColumns() < IMPL_CAB.length) aba.insertColumnsAfter(aba.getMaxColumns(), IMPL_CAB.length - aba.getMaxColumns());
@@ -2641,7 +2644,7 @@ function implGuardar_(props, lista) {
   let mudou = false;
   lista.forEach(({ c, tel, budgetId }) => {
     const st = c && c.hapvidaBudgetStatus, cod = st ? Number(st['codigo-status-orcamento']) : 0, nu = String((c && c.hapvidaNuOrcamento) || '');
-    if (!nu || C.statusAsi.indexOf(cod) < 0) return;
+    if (!nu || (C.statusAsi.indexOf(cod) < 0 && !(m[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0))) return;   // v242: já na fila e cancelou → atualiza
     const item = { hapvida_nu_orcamento: nu, phone: tel, budget_id: budgetId || '', holder_name: '', hapvida_budget_status: JSON.stringify(st) };
     if (JSON.stringify(m[nu]) !== JSON.stringify(item)) { m[nu] = item; mudou = true; }
   });
@@ -7881,7 +7884,7 @@ function trocaPendentes_(op) {   // v188: op = { semEspera, maisRecentes } (fila
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), leadDoDeal = {};
   if (reg) lerRegistros_(reg).forEach(r => { if (r[7] && r[3] === 'Verdadeiro') leadDoDeal[String(r[7])] = String(r[0]); });
   const pa = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(x => { pa[String(x[0])] = 1; }); } catch (e) {}
-  const impl = {}; try { const a = SpreadsheetApp.getActive().getSheetByName('_implantacao'); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(x => { if (x[7]) impl[String(x[7])] = 1; }); } catch (e) {}
+  const impl = {}; try { const a = SpreadsheetApp.getActive().getSheetByName('_implantacao'); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(x => { if (x[7] && [3, 8, 9, 12].indexOf(hapCod_(x[3])) >= 0) impl[String(x[7])] = 1; }); } catch (e) {}   // v242: a aba agora tem propostas em andamento; aqui continua só o que já fechou
   const F = hapFechados_(), pl = leadsDaPlanilha_();   // v140: lead já fechado/em andamento na Hapvida (ASI) NÃO vai para retrabalho
   const fechado = f => { const id = String(f[0]), L = pl[leadDoDeal[id]] || {}; return F.porDeal[id] != null || F.porTel[telChave_(L.tel || L.telFmt)] != null; };
   // v173 (pedido do Kalyl 13/11): o lead só é retrabalhado quando completar CFG.TROCA_DIAS_MIN (40) dias na lista de retrabalho (desde que foi perdido)
@@ -9219,7 +9222,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 241;
+const VERSAO_CODIGO = 242;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
