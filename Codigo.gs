@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
+ * VERSÃO: v247 (02/12/2026) — Larissa Vitória (4836446): proposta urgente que já tem pasta e equipe mas ainda não está no MoviMenta é cadastrada pela API logo no início da rodada (sem esperar a fila de 15 min).
+ * v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
  * v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
  * v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
  * v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
@@ -422,7 +423,8 @@ function rodar() {
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)   // v216: TVs — só a conta que criou o link consegue atualizar
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
+    try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
@@ -9251,7 +9253,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 246;
+const VERSAO_CODIGO = 247;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9617,6 +9619,13 @@ function ajusteCardPerdido_(props, a, d, r, lista, ler) {
       v.forEach((x, i) => { if (String(x[0]) === a.proposta && String(x[7]) === a.card) ab.getRange(i + 2, 8).setValue(a.religar); }); } } catch (e) {}
   }
   const g = ler(a.card); r.ok = situacaoDeal_(g) === 'Perdida'; r.msg = 'Perdido · ' + situacaoDeal_(g);
+}
+function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem status no MoviMenta → cadastra já pela API (sem esperar a fila de 15 min nem o bloqueio do dia)
+  if (Date.now() > new Date('2026-12-04T00:00:00-03:00').getTime() || !props.getProperty('MOVIMENTA_API_KEY')) return;
+  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
+  movimentaLerPorCab_(aba).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
+    if (IMPL_URGENTE.indexOf(nu) < 0 || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
+    const x = movimentaEnviar_(props, nu); props.setProperty('MM_TESTE_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' · urgente ' + nu + ': ' + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'sem retorno')); });
 }
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
   const teste = props.getProperty('MM_TESTE');
