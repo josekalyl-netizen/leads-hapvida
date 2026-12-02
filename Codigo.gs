@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v247 (02/12/2026) — Larissa Vitória (4836446): proposta urgente que já tem pasta e equipe mas ainda não está no MoviMenta é cadastrada pela API logo no início da rodada (sem esperar a fila de 15 min).
+ * VERSÃO: v248 (02/12/2026) — MoviMenta já (pedido do Kalyl): PME 1148284 (65201822 Helena Maygar Santos) e 1160511 (Paulo Miranda de Oliveira) sobem pela API no início da rodada, com o plano informado pelo Kalyl (Nosso Médico); CNPJ que veio do Planium sem o zero da frente (13 dígitos) é completado.
+ * v247 (02/12/2026) — Larissa Vitória (4836446): proposta urgente que já tem pasta e equipe mas ainda não está no MoviMenta é cadastrada pela API logo no início da rodada (sem esperar a fila de 15 min).
  * v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
  * v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
  * v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
@@ -9253,7 +9254,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 247;
+const VERSAO_CODIGO = 248;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9624,7 +9625,7 @@ function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem stat
   if (Date.now() > new Date('2026-12-04T00:00:00-03:00').getTime() || !props.getProperty('MOVIMENTA_API_KEY')) return;
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
   movimentaLerPorCab_(aba).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
-    if (IMPL_URGENTE.indexOf(nu) < 0 || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
+    if (MM_URGENTE.indexOf(nu) < 0 || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
     const x = movimentaEnviar_(props, nu); props.setProperty('MM_TESTE_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' · urgente ' + nu + ': ' + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'sem retorno')); });
 }
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
@@ -9802,15 +9803,18 @@ function mmApi_(props, metodo, caminho, corpo) {
 }
 function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
+/** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
+const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
+const MM_URGENTE = ['4838057', '4836446', '1148284', '1160511'];   // v248: Helena Maygar e Paulo Miranda também sobem já
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
   const D = dadosPF || {}, P = pme || {};
-  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = txt(o['Plano']) || txt(D['Plano contratado']);
+  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = txt(o['Plano']) || txt(D['Plano contratado']) || MM_PLANO_INFORMADO[nu] || '';
   const email = txt(o['E-mail']) || txt(D['E-mail']) || txt(P.email), tel = dig(o['Telefone']) || dig(D['Telefone']) || dig(P.tel);
   const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
-  const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? dig(P.cnpj) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
+  const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
   const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email || !/@/.test(email)) falta.push('e-mail'); if (tel.length < 10) falta.push('telefone');
   if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');   // v223: sem documento não cadastra
   if (!plano) falta.push('plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
