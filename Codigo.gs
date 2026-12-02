@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
+ * VERSÃO: v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
+ * v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
  * v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
  * v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
  * v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
@@ -9218,7 +9219,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 240;
+const VERSAO_CODIGO = 241;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9372,6 +9373,26 @@ const AJUSTE_CARDS_KALYL = [
   { card: '65552736', proposta: '4811744', cliente: 'Breno Brisola', impl: 'Hapvida', valor: 356.48 },
   { card: '65691862', proposta: '4813524', cliente: 'Talita Jeronima Silva Santos Jangrossi', impl: 'Hapvida', valor: 261.45 },
   { card: '65671785', proposta: '4811865', cliente: 'Andreina Lohana Rubens da Costa', impl: 'Hapvida', valor: 454.31 },
+  // v241 (Kalyl 02/12, bate de produção Mogi + Verus): cada card no lugar certo, valor = ASI/Planium
+  // PF Processadas no ASI com o card parado em Contato inicial → IMPLANTADO
+  { chave: '65889081#v241', card: '65889081', proposta: '4830783', cliente: 'Tathiana', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 453.60, pedido: '02/12' },
+  { chave: '65999756#v241', card: '65999756', proposta: '4829240', cliente: 'Samara / Marckson', impl: '27/11/2026 (ASI Processado)', vidas: 1, valor: 346.32, pedido: '02/12' },
+  { chave: '66005560#v241', card: '66005560', proposta: '4831982', cliente: 'Natália Vitoriano', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 297.66, pedido: '02/12' },
+  { chave: '65921875#v241', card: '65921875', proposta: '4831812', cliente: 'Roseli Lima', impl: '27/11/2026 (ASI Processado)', vidas: 1, valor: 758.17, pedido: '02/12' },
+  { chave: '65988958#v241', card: '65988958', proposta: '4832185', cliente: 'Kayo Cezar', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 441.02, pedido: '02/12' },
+  { chave: '66027846#v241', card: '66027846', proposta: '4838057', cliente: 'Thais Mascarenhas', impl: '02/12/2026 (ASI Processado)', vidas: 1, valor: 195.66, pedido: '02/12' },
+  // PME implantadas no Planium com o card ainda em Em contrato → IMPLANTADO
+  { chave: '65746960#v241', card: '65746960', proposta: '1261000', cliente: 'Andre Luis Zanetti Ltda (PME)', impl: '01/12/2026 (Planium)', vidas: 2, valor: 1181.00, pedido: '02/12' },
+  { chave: '65307854#v241', card: '65307854', proposta: '1074571', cliente: 'Vitor da Fonseca Doria da Silva (PME)', impl: '01/12/2026 (Planium)', vidas: 1, valor: 131.20, pedido: '02/12' },
+  { chave: '65324930#v241', card: '65324930', proposta: '917349', cliente: 'Humanamente Espaço de Terapias (PME)', impl: '09/11/2026 (Planium)', vidas: 4, valor: 725.66, pedido: '02/12' },
+  { chave: '65533289#v241', card: '65533289', proposta: '1026388', cliente: 'Luciano Tossato Junior (PME)', impl: '12/11/2026 (Planium)', vidas: 2, valor: 403.36, pedido: '02/12' },
+  { chave: '65629098#v241', card: '65629098', proposta: '1160511', cliente: 'Paulo Miranda de Oliveira (PME)', impl: '02/12/2026 (Planium)', vidas: 3, valor: 669.00, pedido: '02/12' },
+  { chave: '65768578#v241', card: '65768578', proposta: '1180118', cliente: 'Eude Sebastião da Silva (PME)', impl: '20/11/2026 (Planium)', vidas: 1, valor: 253.53, pedido: '02/12' },
+  // Cards em IMPLANTADO que NÃO implantaram → saem de Implantado
+  { chave: '65673063#v241', card: '65673063', proposta: '4811317', cliente: 'Veronica', etapa: 'contrato', valor: 373.51, pedido: '02/12', motivo: 'Hapvida: aguardando confirmação do cliente — ainda não implantou' },
+  { chave: '65481821#v241', card: '65481821', proposta: '1125490', cliente: 'Gisele Soares da Silva (PME)', etapa: 'contrato', valor: 1155.18, pedido: '02/12', motivo: 'Planium: em pendência — ainda não implantou' },
+  { chave: '65449751#v241', card: '65449751', proposta: '4797775', cliente: 'Kelly Cristina', etapa: 'perdido', pedido: '02/12', motivo: 'Hapvida: cancelada por falta de pagamento' },
+  { chave: '66106753#v241', card: '66106753', proposta: '4814574', cliente: 'Samia Pereira Mesquita', etapa: 'perdido', pedido: '02/12', motivo: 'card duplicado — a mesma venda já está no card 65738963 (Sophia Bondioli, Implantado)', religar: '65738963' },
 ];
 // v233 (Kalyl 30/11: "as de outubro precisam contar na meta deles pois não pagamos essas vendas"): card → mês da meta em que conta
 // (vale para o Desempenho — Projeto Hapvida e para o Painel de Implantação; sai do mês original)
@@ -9380,12 +9401,13 @@ const META_MES_FORCADO = {
   '65165660': '2026-11',                                                  // Kaellen — Em contrato, lead de outubro
   '65307854': '2026-11', '65333518': '2026-11', '65172619': '2026-11', '65272011': '2026-11', '65301781': '2026-11',   // leads de outubro que voltam para Em contrato
   '65176293': '2026-11', '65211809': '2026-11', '65328724': '2026-11', '65332343': '2026-11', '65390068': '2026-11', '65639715': '2026-11',   // v234: Em contrato com lead de outubro (Jairo, Rafael, Julia, Maria, Daniele, Marcela)
+  '65629098': '2026-11', '66027846': '2026-11', '65746960': '2026-11', '65307854': '2026-11',   // v241 (Kalyl 02/12): implantadas em 01–02/12 contam na meta de novembro (Paulo, Thais, Andre, Vitor Doria)
 };
 // v233: propostas que ficam EM ANÁLISE no MoviMenta mesmo se a Hapvida cancelar (a automação não manda Cancelada)
 const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246': 1, '4790462': 1, '4791335': 1, '4823760': 1, '4811947': 1, '1074571': 1, '4781098': 1 };
 // v235 (Kalyl 30/11): venda sem card → a automação CRIA o card (dados do cliente lidos da aba MoviMenta na hora; nada pessoal fica no código)
 const CRIAR_CARDS_KALYL = [
-  { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia' },
+  { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia', dup: '65738963' },   // v241: já existia no card 65738963 → o card criado sai (Perdido, duplicado)
   // v236 (Kalyl 30/11): PME implantadas sem card → usuário Kalyl Soares, no guarda-chuva da equipe (conta no total da equipe, não de uma vendedora)
   // v240 (01/12): as vendedoras confirmaram as donas → saem do Kalyl
   { proposta: '888832', vend: 'Wanderleia Gugel Soares', valor: 394.43, vidas: 2, impl: '12/11/2026', pme: true },
@@ -9452,7 +9474,7 @@ function gestorForaPorUnidade_() {
 function criarCardsKalyl_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
   try { pmeValoresDoContrato_(props); } catch (e) { Logger.log('PME valores: ' + e); }   // v237
-  const falta = CRIAR_CARDS_KALYL.filter(c => !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (feito[c.proposta].dono || (c.gestor ? 'kalyl' : c.vend)) === (c.gestor ? 'kalyl' : c.vend) && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
+  const falta = CRIAR_CARDS_KALYL.filter(c => !c.dup && !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (feito[c.proposta].dono || (c.gestor ? 'kalyl' : c.vend)) === (c.gestor ? 'kalyl' : c.vend) && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), mm = {}; try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { mm[String(o['Nº proposta'] || '').trim()] = o; }); } catch (e) {}
   falta.forEach(c0 => {
@@ -9495,14 +9517,16 @@ function ajusteCardsKalyl_(props) {
   if (!props.getProperty('PIPERUN_TOKEN')) return;
   try { criarCardsKalyl_(props); } catch (e) { Logger.log('Criar cards (Kalyl): ' + e); }   // v235
   let feito = {}; try { feito = JSON.parse(props.getProperty('AJUSTE_CARDS_FEITO') || '{}'); } catch (e) {}
-  const falta = AJUSTE_CARDS_KALYL.filter(a => !feito[a.card] || feito[a.card].ok !== true); if (!falta.length) return;
+  const K = a => a.chave || a.card;   // v241: o mesmo card pode ter um 2º ajuste (chave própria)
+  const falta = AJUSTE_CARDS_KALYL.filter(a => !feito[K(a)] || feito[K(a)].ok !== true); if (!falta.length) return;
   const etapas = {}, lista = p => { if (!etapas[p]) etapas[p] = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)); return etapas[p]; };
   const ler = id => { const j = pr_('get', '/deals/' + id); return (j && j.data && (j.data.data || j.data)) || {}; };
   falta.forEach(a => {
-    const r = feito[a.card] = feito[a.card] || { tent: 0 }; r.tent++; r.ts = Date.now();
+    const r = feito[K(a)] = feito[K(a)] || { tent: 0 }; r.tent++; r.ts = Date.now();
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
       const d = ler(a.card); if (!d.id) { r.msg = 'não achei o card'; return; }
+      if (a.etapa === 'perdido') { ajusteCardPerdido_(props, a, d, r, lista, ler); return; }   // v241
       const alvo = a.etapa === 'contrato' ? /em contrato/ : /implantad/, dest = lista(d.pipeline_id).find(e => alvo.test(semAcento_(String(e.name || ''))));
       if (!dest) { r.msg = 'o funil do card não tem a etapa ' + (a.etapa === 'contrato' ? 'EM CONTRATO' : 'IMPLANTADO'); return; }
       const jaOk = Number(d.stage_id) === Number(dest.id) && situacaoDeal_(d) === 'Ganha';
@@ -9513,13 +9537,29 @@ function ajusteCardsKalyl_(props) {
         pr_('put', '/deals/' + a.card, { status: modeloGanho_(props, lerFotoFunil_()) });
       }              // ganho, igual aos outros implantados
       const g = ler(a.card), et = (lista(g.pipeline_id).find(e => Number(e.id) === Number(g.stage_id)) || {}).name || '';
-      try { pr_('post', '/notes', { deal_id: Number(a.card), text: `✅ <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em andamento na Hapvida'}</b> — ${esc_(a.cliente)} · proposta ${a.proposta}${a.vidas ? ' · ' + a.vidas + ' vida(s)' : ''}${a.valor ? ' · ' + brl_(a.valor) + '/mês' : ''}${a.impl ? ' · implantada em ' + a.impl : ''}${META_MES_FORCADO[a.card] ? ' · conta na meta de novembro' : ''}.<br>Card ajustado pela automação a pedido do Kalyl (30/11) para contar na meta.` }); } catch (e) {}
+      try { pr_('post', '/notes', { deal_id: Number(a.card), text: `${a.impl ? '✅' : '↩️'} <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em andamento na Hapvida'}</b> — ${esc_(a.cliente)} · proposta ${a.proposta}${a.vidas ? ' · ' + a.vidas + ' vida(s)' : ''}${a.valor ? ' · ' + brl_(a.valor) + '/mês' : ''}${a.impl ? ' · implantada em ' + a.impl : ''}${META_MES_FORCADO[a.card] ? ' · conta na meta de novembro' : ''}${a.motivo ? '<br>' + esc_(a.motivo) + ' → card volta para EM CONTRATO (sai de Implantado).' : ''}<br>Card ajustado pela automação a pedido do Kalyl (${a.pedido || '30/11'})${a.motivo ? '' : ' para contar na meta'}.` }); } catch (e) {}
       r.ok = alvo.test(semAcento_(et)) && situacaoDeal_(g) === 'Ganha';
       r.msg = `${et} · ${situacaoDeal_(g)}`;
     } catch (e) { r.msg = String(e.message || e).slice(0, 150); }
   });
   props.setProperty('AJUSTE_CARDS_FEITO', JSON.stringify(feito));
   try { painelImplantacao_(); } catch (e) {}
+}
+/** v241: tira de Implantado o card que não implantou (cancelado) ou que é duplicado → PERDIDO, com o motivo em nota. */
+function ajusteCardPerdido_(props, a, d, r, lista, ler) {
+  const dest = lista(d.pipeline_id).find(e => ehEtapaPerdido_(String(e.name || '')));
+  if (situacaoDeal_(d) !== 'Perdida' || (dest && Number(d.stage_id) !== Number(dest.id))) {
+    if (situacaoDeal_(d) === 'Ganha') pr_('put', '/deals/' + a.card, { status: 0 });   // PipeRun: ganho → aberto → perdido
+    const m = modeloPerda_(props, lerFotoFunil_()), corpo = { status: m.status }; if (dest) corpo.stage_id = Number(dest.id);
+    if (m.campo && m.motivo !== '') corpo[m.campo] = isNaN(Number(m.motivo)) ? m.motivo : Number(m.motivo);
+    try { pr_('put', '/deals/' + a.card, corpo); } catch (e) { if (!m.campo) throw e; delete corpo[m.campo]; pr_('put', '/deals/' + a.card, corpo); }
+    try { pr_('post', '/notes', { deal_id: Number(a.card), text: `❌ <b>Saiu de Implantado</b> — ${esc_(a.cliente)} · proposta ${a.proposta}<br>${esc_(a.motivo || '')}.<br>Card ajustado pela automação a pedido do Kalyl (${a.pedido || ''}) para não inflar a meta.` }); } catch (e) {}
+  }
+  if (a.religar) {   // a proposta do ASI passa a apontar para o card que fica
+    try { const ab = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (ab && ab.getLastRow() > 1) { const v = ab.getRange(2, 1, ab.getLastRow() - 1, 8).getValues();
+      v.forEach((x, i) => { if (String(x[0]) === a.proposta && String(x[7]) === a.card) ab.getRange(i + 2, 8).setValue(a.religar); }); } } catch (e) {}
+  }
+  const g = ler(a.card); r.ok = situacaoDeal_(g) === 'Perdida'; r.msg = 'Perdido · ' + situacaoDeal_(g);
 }
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
   const teste = props.getProperty('MM_TESTE');
