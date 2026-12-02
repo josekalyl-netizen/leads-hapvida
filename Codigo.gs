@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
+ * VERSÃO: v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
+ * v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
  * v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
  * v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
  * v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
@@ -417,7 +418,8 @@ function rodar() {
   try {
     contaRegistrar_(props0);   // v162
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
-    try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }   // v216: TVs — só a conta que criou o link consegue atualizar
+    try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
+    try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
@@ -9246,7 +9248,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 243;
+const VERSAO_CODIGO = 244;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9369,6 +9371,31 @@ function movimentaDadosPF_(nu, d) {
   const a = abaOculta_(ABA_MM_DADOS, ['Nº proposta', 'Plano', 'Valor mensal', 'Vidas', 'Planilha "Dados para cadastro"', 'Atualizado em']), n = a.getLastRow();
   const ids = n > 1 ? a.getRange(2, 1, n - 1, 1).getValues().map(x => String(x[0])) : [], k = ids.indexOf(String(nu)), lin = k >= 0 ? k + 2 : n + 1;
   garantirLinhas_(a, lin); a.getRange(lin, 1, 1, 6).setValues([[String(nu), d.plano || '', Number(d.valor) || '', Number(d.vidas) || '', d.dados || '', new Date()]]);
+}
+// v244 (Kalyl 02/12): propostas PF da planilha da Verus que precisam do link da planilha de dados (para conferir nome e documento)
+const DADOS_LINK_BATE = ['4838057', '4810465', '4823025', '4815638', '4809089', '4814423', '4830783', '4829240', '4831982', '4813545', '4828968', '4831812',
+  '4806775', '4826150', '4813524', '4824710', '4832185', '4814574', '4798824', '4804162', '4805263', '4809898'];
+/** v244: grava em _movimenta_dados o link da "00 - Dados para cadastro" (e plano/valor/vidas lidos dela) das propostas da lista que ainda não têm. Não grava CPF. */
+function dadosLinksBate_() {
+  if (Date.now() > new Date('2026-12-05T00:00:00-03:00').getTime()) return;
+  const ss = SpreadsheetApp.getActive(), md = ss.getSheetByName(ABA_MM_DADOS), tem = {};
+  if (md && md.getLastRow() > 1) md.getRange(2, 1, md.getLastRow() - 1, 5).getValues().forEach(r => { if (r[4]) tem[String(r[0])] = 1; });
+  const falta = DADOS_LINK_BATE.filter(nu => !tem[nu]); if (!falta.length) return;
+  const ai = ss.getSheetByName(ABA_IMPL), pasta = {};
+  if (ai && ai.getLastRow() > 1) ai.getRange(2, 1, ai.getLastRow() - 1, 3).getValues().forEach(r => { if (r[2]) pasta[String(r[0])] = String(r[2]); });
+  const t0 = Date.now();
+  falta.forEach(nu => {
+    if (Date.now() - t0 > 40000 || !pasta[nu]) return;
+    try {
+      let arq = null; const it = DriveApp.getFolderById(pasta[nu]).getFiles();
+      while (it.hasNext()) { const f = it.next(); if (/^00 - Dados para cadastro/.test(f.getName()) && f.getMimeType() === MimeType.GOOGLE_SHEETS) { arq = f; break; } }
+      if (!arq) return;
+      const v = SpreadsheetApp.openById(arq.getId()).getSheets()[0].getDataRange().getValues(), o = {}; let vidas = 0, tipo = '';
+      v.forEach(r => { const k = String(r[0]).trim(), x = String(r[1]).trim(); if (k === 'Tipo') { tipo = x; if (!/respons/i.test(x)) vidas++; } if (k && o[k] == null && x) o[k] = x; });
+      const valor = Number(String(o['Valor mensal total'] || '').replace(/[^\d,]/g, '').replace(',', '.')) || '';
+      movimentaDadosPF_(nu, { plano: o['Plano contratado'] || '', valor, vidas: vidas || '', dados: arq.getUrl() });
+    } catch (e) { Logger.log('Link dados ' + nu + ': ' + String(e.message || e).slice(0, 80)); }
+  });
 }
 /** Lê uma aba procurando a linha de cabeçalho que tem "Nº proposta" (funciona com o layout antigo e o novo). Devolve [{coluna: valor}]. */
 function movimentaLerPorCab_(aba) {
