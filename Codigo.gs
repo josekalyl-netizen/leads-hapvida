@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
+ * VERSÃO: v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
+ * v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
  * v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
  * v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
  * v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
@@ -419,7 +420,8 @@ function rodar() {
     contaRegistrar_(props0);   // v162
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
-    try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244   // v216: TVs — só a conta que criou o link consegue atualizar
+    try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
@@ -9248,7 +9250,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 244;
+const VERSAO_CODIGO = 245;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
