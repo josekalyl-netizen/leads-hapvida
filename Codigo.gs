@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v260 (03/12/2026) — Aba MoviMenta: valor mensal das PME lido do contrato do Planium vale mais que o valor do card (Papa Paganelli, Vitória Carolina, AP Brand).
+ * VERSÃO: v261 (03/12/2026) — MoviMenta: Papa Paganelli, Vitória Carolina e AP Brand entram como urgentes (cadastro pela API na próxima rodada).
+ * v260 (03/12/2026) — Aba MoviMenta: valor mensal das PME lido do contrato do Planium vale mais que o valor do card (Papa Paganelli, Vitória Carolina, AP Brand).
  * v259 (03/12/2026) — Busca única dos dados que faltam (contrato PDF do Planium das PME + orçamento do ASI) → aba oculta _mm_busca, sem CPF/CNPJ.
  * v258 (03/12/2026) — Aba MoviMenta: linha "Mesmo cliente já no MoviMenta" (sem tarefa) fica sem caixa.
  * v257 (03/12/2026) — Recuperação da aba MoviMenta: as linhas que ficaram sem Nº (v254/v255) recebem o Nº de volta pelo nome do cliente, mantendo o status que já tinham; repetições "sem pasta no sistema" somem; tira o aviso vazio "mesmo cliente das propostas —".
@@ -9272,7 +9273,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 260;
+const VERSAO_CODIGO = 261;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9893,7 +9894,7 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
-const MM_URGENTE = ['4838057', '4836446', '1148284', '1160511'];   // v248: Helena Maygar e Paulo Miranda também sobem já
+const MM_URGENTE = ['4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655'];   /* v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
