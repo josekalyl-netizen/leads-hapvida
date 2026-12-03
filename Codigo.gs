@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v249 (02/12/2026) — Fechamento do mês (pedido do Kalyl): o 1º ciclo (Novembro, início do projeto) fecha hoje 02/12; a partir de 03/12 a TV, o Desempenho e o fechamento contam Dezembro do zero (03/12 → fechamento de janeiro).
+ * VERSÃO: v250 (03/12/2026) — Victor Brito Marino desligado (pedido do Kalyl): sai da fila, da TV, do Desempenho, dos avisos aos gestores e de todas as contagens a partir de dezembro. Os cards dele no PipeRun não foram mexidos; novembro (já fechado) fica como está.
+ * v249 (02/12/2026) — Fechamento do mês (pedido do Kalyl): o 1º ciclo (Novembro, início do projeto) fecha hoje 02/12; a partir de 03/12 a TV, o Desempenho e o fechamento contam Dezembro do zero (03/12 → fechamento de janeiro).
  * v248 (02/12/2026) — MoviMenta já (pedido do Kalyl): PME 1148284 (65201822 Helena Maygar Santos) e 1160511 (Paulo Miranda de Oliveira) sobem pela API no início da rodada, com o plano informado pelo Kalyl (Nosso Médico); CNPJ que veio do Planium sem o zero da frente (13 dígitos) é completado.
  * v247 (02/12/2026) — Larissa Vitória (4836446): proposta urgente que já tem pasta e equipe mas ainda não está no MoviMenta é cadastrada pela API logo no início da rodada (sem esperar a fila de 15 min).
  * v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
@@ -97,12 +98,15 @@ const CFG = {
   // nomes idênticos aos usuários do PipeRun; a ORDEM é a ordem da fila de distribuição
   // equipe de Mogi (fila antiga, até 28/10 23h59) + OPTAS | CONSOLAÇÃO (entram na fila única a partir de 29/10 00h00)
   VENDEDORAS_MOGI: ['Wanderleia Gugel Soares', 'Elaine Aparecida Martinez', 'Kevelin Diniz', 'Isabela Alves'],
-  VENDEDORAS_CONSOLACAO: ['Karoline Souza da Silva', 'Victor Brito Marino', 'Gabrielly de Jesus Santos', 'Vitor Henrique Souza dos Santos', 'Samia Pereira Mesquita'],
+  VENDEDORAS_CONSOLACAO: ['Karoline Souza da Silva', 'Gabrielly de Jesus Santos', 'Vitor Henrique Souza dos Santos', 'Samia Pereira Mesquita'],
   VENDEDORAS_GILEADE: ['Guilherme Kaique'],
+  // v250 (Kalyl 03/12): desligados — saem da fila, da TV, do Desempenho, dos avisos e das contagens daqui em diante.
+  // Os cards deles NÃO são mexidos no PipeRun (continuam no nome deles); o nome só continua aceito na coluna Vendedora das abas.
+  DESLIGADOS: ['Victor Brito Marino'],
   get VENDEDORAS() { return this.VENDEDORAS_MOGI.concat(this.VENDEDORAS_CONSOLACAO, this.VENDEDORAS_GILEADE); },
   FILA_UNICA_DESDE: '2026-10-29T00:00:00-03:00',   // lead que chegar a partir daqui: fila única das 9 (PF e PJ)
   // ordem do rodízio da fila única (intercala as duas equipes)
-  FILA_ORDEM: ['Wanderleia Gugel Soares', 'Karoline Souza da Silva', 'Elaine Aparecida Martinez', 'Victor Brito Marino', 'Kevelin Diniz',
+  FILA_ORDEM: ['Wanderleia Gugel Soares', 'Karoline Souza da Silva', 'Elaine Aparecida Martinez', 'Kevelin Diniz',
     'Gabrielly de Jesus Santos', 'Isabela Alves', 'Vitor Henrique Souza dos Santos', 'Samia Pereira Mesquita', 'Guilherme Kaique'],
   // períodos especiais da fila (viram às 00h00): fora deles vale a fila única justa, um para cada
   FILA_PRIORIDADE: [
@@ -1268,9 +1272,9 @@ function nomeVendedora_(txt) {
 /** Reaplica a lista suspensa da coluna Vendedora em todas as abas quando a lista de vendedoras muda. */
 function atualizarValidacaoVendedoras_() {
   const props = PropertiesService.getScriptProperties();
-  const chave = JSON.stringify(CFG.VENDEDORAS);
+  const chave = JSON.stringify(CFG.VENDEDORAS.concat(CFG.DESLIGADOS || []));
   if (props.getProperty('VENDEDORAS_LISTA') === chave) return;
-  const regra = SpreadsheetApp.newDataValidation().requireValueInList(CFG.VENDEDORAS, true)
+  const regra = SpreadsheetApp.newDataValidation().requireValueInList(CFG.VENDEDORAS.concat(CFG.DESLIGADOS || []), true)
     .setAllowInvalid(false).setHelpText('Selecione a vendedora responsável').build();
   abasMes_().forEach(aba => {
     const col = mapaColunas_(aba)['Vendedora'];
@@ -7100,7 +7104,7 @@ function paraLayout_(canon, mapa) {
 }
 
 function formatarNovas_(aba, ini, n, mapa) {
-  const regra = SpreadsheetApp.newDataValidation().requireValueInList(CFG.VENDEDORAS, true)
+  const regra = SpreadsheetApp.newDataValidation().requireValueInList(CFG.VENDEDORAS.concat(CFG.DESLIGADOS || []), true)
     .setAllowInvalid(false).setHelpText('Selecione a vendedora responsável').build();
   aba.getRange(ini, 1, n, mapa._larg).setFontFamily('Arial').setFontSize(10).setVerticalAlignment('top');
   if (mapa['Recebido em']) aba.getRange(ini, mapa['Recebido em'], n, 1).setNumberFormat('dd/MM/yyyy HH:mm');
@@ -7185,7 +7189,7 @@ CFG.TV = CFG.TV || {
   metaEquipe: {},         // opcional: { mogi: 40000, consolacao: 50000 } (meta 1 do time)
   metaPorVendedor: {      // v125: META 1 individual (quem não está aqui usa metaVendedor). Meta do time = soma das metas.
     'Wanderleia Gugel Soares': 10000, 'Elaine Aparecida Martinez': 10000, 'Kevelin Diniz': 5000, 'Isabela Alves': 5000,
-    'Karoline Souza da Silva': 6000, 'Victor Brito Marino': 6000, 'Gabrielly de Jesus Santos': 6000, 'Vitor Henrique Souza dos Santos': 6000, 'Samia Pereira Mesquita': 6000,
+    'Karoline Souza da Silva': 6000, 'Gabrielly de Jesus Santos': 6000, 'Vitor Henrique Souza dos Santos': 6000, 'Samia Pereira Mesquita': 6000,
   },
 };
 function doGet(e) {
@@ -9257,7 +9261,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 249;
+const VERSAO_CODIGO = 250;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
