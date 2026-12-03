@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v258 (03/12/2026) — Aba MoviMenta: linha "Mesmo cliente já no MoviMenta" (sem tarefa) fica sem caixa.
+ * VERSÃO: v259 (03/12/2026) — Busca única dos dados que faltam (contrato PDF do Planium das PME + orçamento do ASI) → aba oculta _mm_busca, sem CPF/CNPJ.
+ * v258 (03/12/2026) — Aba MoviMenta: linha "Mesmo cliente já no MoviMenta" (sem tarefa) fica sem caixa.
  * v257 (03/12/2026) — Recuperação da aba MoviMenta: as linhas que ficaram sem Nº (v254/v255) recebem o Nº de volta pelo nome do cliente, mantendo o status que já tinham; repetições "sem pasta no sistema" somem; tira o aviso vazio "mesmo cliente das propostas —".
  * v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
  * v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
@@ -482,6 +483,7 @@ function rodar() {
     try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }   // v140
     try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }   // v140
     try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207
+    try { if (Date.now() - t0 < 200000) mmBuscaDados_(props); } catch (e) { Logger.log('Busca MoviMenta: ' + e); }   // v259
     try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }   // v212
     try { wppProcessar_(props, t0); } catch (e) { Logger.log('WhatsApp (Evolution): ' + e); }
     try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }   // v201
@@ -9269,7 +9271,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 258;
+const VERSAO_CODIGO = 259;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9536,6 +9538,45 @@ function pmeValoresDoContrato_(props) {
     } catch (e) { Logger.log('PME valor ' + c.proposta + ': ' + e); }
     finally { if (tmp) try { DriveApp.getFileById(tmp).setTrashed(true); } catch (e) {} }
   });
+}
+/** v259 (Kalyl 03/12: "procure até encontrar e então preencha" · leitura liberada pelo Kalyl): lê UMA vez o contrato PDF do Planium (PME)
+ *  e o orçamento do ASI (PF) das propostas "Falta cadastrar" e grava as linhas úteis (plano, valor, telefone…) na aba oculta _mm_busca, sem CPF/CNPJ. */
+const MM_BUSCA = { pme: ['1151583', '451247655', '1199712'], pf: [{ nu: '4840415', tel: '62992246460' }] };
+function mmBuscaDados_(props) {
+  if (props.getProperty('MM_BUSCA_FEITO') === 'v259') return;
+  props.setProperty('MM_BUSCA_FEITO', 'v259');
+  const ss = SpreadsheetApp.getActive(), aba = abaOculta_('_mm_busca', ['Proposta', 'Fonte', 'Linha', 'Lido em']), quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm'), out = [];
+  const tel = /(tel|cel|fone|whats|contato)/i;
+  const mascara = t => { t = String(t).replace(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/g, '***').replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, '***'); return tel.test(t) ? t.replace(/\b\d{12,14}\b/g, '***') : t.replace(/\b\d{11,14}\b/g, '***'); };
+  const chave = /(plano|produto|acomoda|segmenta|abrang|copart|telefone|celular|fone|whats|e-?mail|total|mensal|valor|vidas|titular|benefici|R\$)/i;
+  const a = ss.getSheetByName(ABA_PLANIUM_PROP), rows = a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues() : [];
+  const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  MM_BUSCA.pme.forEach(nu => { let tmp = '';
+    try {
+      const r = rows.find(x => String(x[1]) === nu); if (!r || !r[13]) { out.push([nu, 'contrato', '(sem pasta no Drive)', quando]); return; }
+      const pasta = DriveApp.getFolderById(String(r[13]).replace(/.*folders\//, '').replace(/[?#].*$/, '')), it = pasta.getFilesByName('01 - Contrato (proposta) Planium.pdf');
+      if (!it.hasNext()) { out.push([nu, 'contrato', '(sem o PDF do contrato na pasta)', quando]); return; }
+      const cp = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v2/files/${it.next().getId()}/copy?convert=true&ocr=true&ocrLanguage=pt`, { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true, payload: JSON.stringify({ title: 'tmp-busca-' + nu }) });
+      tmp = (JSON.parse(cp.getContentText() || '{}').id) || ''; if (!tmp) { out.push([nu, 'contrato', '(conversão recusada ' + cp.getResponseCode() + ')', quando]); return; }
+      const txt = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${tmp}/export?mimeType=text%2Fplain`, { headers: H, muteHttpExceptions: true }).getContentText();
+      const pags = txt.split('\f'); out.push([nu, 'contrato', `(${pags.length} página(s), ${txt.length} caracteres)`, quando]);
+      let n = 0; pags.slice(0, 5).forEach((pg, ip) => pg.split(/\r?\n/).map(l => l.trim()).filter(l => l && l.length < 400 && chave.test(l)).forEach(l => { if (n++ < 150) out.push([nu, 'contrato p' + (ip + 1), mascara(l), quando]); }));
+      pags.slice(5).forEach(pg => pg.split(/\r?\n/).map(l => l.trim()).filter(l => /(valor\s+total|total\s+mensal|plano\s+contratado|produto\s+contratado)/i.test(l)).forEach(l => { if (n++ < 180) out.push([nu, 'contrato (resto)', mascara(l), quando]); }));
+    } catch (e) { out.push([nu, 'contrato', '(erro: ' + String(e).slice(0, 150) + ')', quando]); }
+    finally { if (tmp) try { DriveApp.getFileById(tmp).setTrashed(true); } catch (e) {} }
+  });
+  MM_BUSCA.pf.forEach(x => {
+    try {
+      const cs = asiContratosTel_(props, x.tel); if (!cs) { out.push([x.nu, 'ASI', '(ASI não respondeu)', quando]); return; }
+      const c = cs.find(k => String(k.hapvida_nu_orcamento || '') === x.nu); if (!c) { out.push([x.nu, 'ASI', `(orçamento não achado entre ${cs.length})`, quando]); return; }
+      out.push([x.nu, 'ASI chaves', Object.keys(c).join(', ').slice(0, 900), quando]);
+      const anda = (o, cam, prof) => { if (o == null || prof > 5) return; o = asiJson_(o); if (o == null) return;
+        if (typeof o !== 'object') { const s = String(o); if (s.length && s.length < 300 && (/(plan|produt|product|name|nome|acomod|segment|email|phone|tel|total|price|valor|copart|abrang)/i.test(cam))) out.push([x.nu, 'ASI ' + cam.slice(0, 120), mascara(s), quando]); return; }
+        Object.keys(o).slice(0, 80).forEach(k => { if (!/(cpf|document|rg\b|mother|mae)/i.test(k)) anda(o[k], cam ? cam + '.' + k : k, prof + 1); }); };
+      anda(c, '', 0);
+    } catch (e) { out.push([x.nu, 'ASI', '(erro: ' + String(e).slice(0, 150) + ')', quando]); }
+  });
+  const lim = out.slice(0, 600); if (lim.length) { garantirLinhas_(aba, aba.getLastRow() + lim.length); aba.getRange(aba.getLastRow() + 1, 1, lim.length, 4).setValues(lim); }
 }
 /** v236: vendas do gestor (Kalyl) que contam no total da equipe no ciclo atual: { 'Consolação': { qtd, valor, vidas } }. */
 function gestorForaPorUnidade_() {
