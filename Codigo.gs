@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v254 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): o ✔ marcado CONTINUA marcado depois da rodada (= tarefa feita); caixa desmarcada só onde tem tarefa; linha OK que nunca precisou de ação fica sem caixa.
+ * VERSÃO: v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
+ * v254 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): o ✔ marcado CONTINUA marcado depois da rodada (= tarefa feita); caixa desmarcada só onde tem tarefa; linha OK que nunca precisou de ação fica sem caixa.
  * v253 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): quando a proposta NÃO sobe sozinha, o "O que fazer" diz o motivo e o que fazer (sem card/equipe, sem pasta/CPF, sem e-mail, telefone, plano, valor ou vidas) · "Falta mover" sem link lembra de colar o ID MoviMenta.
  * v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
  * v251 (03/12/2026) — Metas novas na TV (pedido do Kalyl): R$ 7.500 por vendedor(a) e META DE VIDAS = 15 vidas por vendedor(a) (Em contrato + Implantado no mês). A TV da equipe ganhou a barra "Meta de vidas" do time e, no ranking, a barra de vidas de cada um.
@@ -9265,7 +9266,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 254;
+const VERSAO_CODIGO = 255;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9730,7 +9731,7 @@ function movimentaFila_(props, forcar) {
     const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
-    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : feito ? true : '');   // v254 (Kalyl 03/12): ✔ que fica marcado = tarefa feita e conferida · linha OK sem tarefa = sem caixa put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
+    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : '');   // v255 (Kalyl 03/12): caixa SÓ onde tem tarefa. ✔ marcado → na rodada confere; deu certo = ✅ OK e a caixa some; achou outro problema = nova tarefa com a caixa desmarcada put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
@@ -9794,21 +9795,21 @@ function movimentaFila_(props, forcar) {
     props.setProperty('MM_LAYOUT', '215');
   }
   const resumo = `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
-    `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a linha vira ✅ e o ✔ fica marcado (= feito). Sem caixa = nada a fazer.`;
+    `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a automação confere: OK = linha ✅ sem caixa · falta algo = nova tarefa. Sem caixa = nada a fazer. Nunca duplica (1 linha por proposta, 1 cadastro por cliente).`;
   aba.getRange(1, 1, 1, N).breakApart(); aba.getRange(1, 1, 1, N).clearContent();
   aba.getRange(1, 1).setValue(resumo).setFontWeight('bold').setFontSize(11).setWrap(false);
   aba.getRange(1, 1, 1, N).setBackground('#FFF3E8').setVerticalAlignment('middle');
   aba.getRange(2, 1, 1, N).setValues([MM_COLS]).setFontWeight('bold').setBackground('#1E1A17').setFontColor('#FFFFFF').setWrap(true).setVerticalAlignment('middle');
   aba.getRange(2, 1, 1, MM_C['Feito? (✔)'] + 1).setBackground('#FF811B');
   aba.getRange(2, iMM + 1).setBackground('#A84A0A').setNote('Status que a proposta tem HOJE no MoviMenta. Se alguém mexer no MoviMenta à mão, pode atualizar aqui ou só marcar "Feito? (✔)". Quando a API chegar, a automação preenche sozinha.');
-  aba.getRange(2, MM_C['Feito? (✔)'] + 1).setNote('Marque quando terminar o que está em "O que fazer". Na próxima rodada (até 15 min) a automação anota o novo status e a linha fica ✅ OK COM O ✔ MARCADO = feito. Linha OK sem caixa = já estava certa, não precisa de nada.');
+  aba.getRange(2, MM_C['Feito? (✔)'] + 1).setNote('Marque quando terminar o que está em "O que fazer". Na próxima rodada (até 15 min) a automação confere: se está tudo certo, a linha vira ✅ OK e a caixa some; se ainda falta algo, aparece a nova tarefa com a caixa desmarcada. Sem caixa = nada a fazer.');
   const n0 = aba.getLastRow(); if (n0 > 2) { const r0 = aba.getRange(3, 1, n0 - 2, N); r0.clearContent().setBackground(null).setFontWeight(null); r0.clearDataValidations(); }
   if (linhas.length) {
     garantirLinhas_(aba, linhas.length + 2);
     const L = linhas.length, col = c => aba.getRange(3, MM_C[c] + 1, L, 1);
     col('Nº proposta').setNumberFormat('@'); col('Telefone').setNumberFormat('@'); col('Valor mensal').setNumberFormat('"R$" #,##0.00'); col('Entrou em').setNumberFormat('dd/MM/yyyy HH:mm'); col('Data da proposta').setNumberFormat('dd/MM/yyyy'); col('Atualizado em').setNumberFormat('dd/MM/yyyy HH:mm');
     aba.getRange(3, 1, L, N).setValues(linhas).setVerticalAlignment('middle');
-    // v254: caixa só onde tem tarefa (desmarcada) ou onde a tarefa já foi feita (fica marcada); linha OK que nunca precisou de nada fica sem caixa
+    // v255: caixa só onde tem tarefa (desmarcada); linha OK fica sem caixa
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
     const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1' };
