@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v259 (03/12/2026) — Busca única dos dados que faltam (contrato PDF do Planium das PME + orçamento do ASI) → aba oculta _mm_busca, sem CPF/CNPJ.
+ * VERSÃO: v260 (03/12/2026) — Aba MoviMenta: valor mensal das PME lido do contrato do Planium vale mais que o valor do card (Papa Paganelli, Vitória Carolina, AP Brand).
+ * v259 (03/12/2026) — Busca única dos dados que faltam (contrato PDF do Planium das PME + orçamento do ASI) → aba oculta _mm_busca, sem CPF/CNPJ.
  * v258 (03/12/2026) — Aba MoviMenta: linha "Mesmo cliente já no MoviMenta" (sem tarefa) fica sem caixa.
  * v257 (03/12/2026) — Recuperação da aba MoviMenta: as linhas que ficaram sem Nº (v254/v255) recebem o Nº de volta pelo nome do cliente, mantendo o status que já tinham; repetições "sem pasta no sistema" somem; tira o aviso vazio "mesmo cliente das propostas —".
  * v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
@@ -9271,7 +9272,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 259;
+const VERSAO_CODIGO = 260;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9785,7 +9786,7 @@ function movimentaFila_(props, forcar) {
     put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));   // v255 (Kalyl 03/12): caixa SÓ onde tem tarefa. ✔ marcado → na rodada confere; deu certo = ✅ OK e a caixa some; achou outro problema = nova tarefa com a caixa desmarcada · v256: corrigido (o comentário da v254 desligava Nº/Data/Tipo/Projeto)
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
-    put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
+    put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', MM_VALOR_CONTRATO[String(o.nu)] || o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
     put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); put('E-mail', txt(a['E-mail'] || s['E-mail'])); put('Telefone', txt(a['Telefone'] || s['Telefone']));
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
     put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = (txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '').replace(/\s*·?\s*mesmo cliente das propostas\s+—\s*1 registro só no MoviMenta/g, '').replace(/^\s*·\s*/, '');   // v256: tira o aviso vazio gravado pela v255
@@ -9890,6 +9891,7 @@ function mmApi_(props, metodo, caminho, corpo) {
 function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
+const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
 const MM_URGENTE = ['4838057', '4836446', '1148284', '1160511'];   // v248: Helena Maygar e Paulo Miranda também sobem já
 function mmCorpo_(props, o, dadosPF, pme) {
