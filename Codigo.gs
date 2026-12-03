@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
+ * VERSÃO: v253 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): quando a proposta NÃO sobe sozinha, o "O que fazer" diz o motivo e o que fazer (sem card/equipe, sem pasta/CPF, sem e-mail, telefone, plano, valor ou vidas) · "Falta mover" sem link lembra de colar o ID MoviMenta.
+ * v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
  * v251 (03/12/2026) — Metas novas na TV (pedido do Kalyl): R$ 7.500 por vendedor(a) e META DE VIDAS = 15 vidas por vendedor(a) (Em contrato + Implantado no mês). A TV da equipe ganhou a barra "Meta de vidas" do time e, no ranking, a barra de vidas de cada um.
  * v250 (03/12/2026) — Victor Brito Marino desligado (pedido do Kalyl): sai da fila, da TV, do Desempenho, dos avisos aos gestores e de todas as contagens a partir de dezembro. Os cards dele no PipeRun não foram mexidos; novembro (já fechado) fica como está.
  * v249 (02/12/2026) — Fechamento do mês (pedido do Kalyl): o 1º ciclo (Novembro, início do projeto) fecha hoje 02/12; a partir de 03/12 a TV, o Desempenho e o fechamento contam Dezembro do zero (03/12 → fechamento de janeiro).
@@ -9263,7 +9264,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 252;
+const VERSAO_CODIGO = 253;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9675,6 +9676,19 @@ function movimentaFila_(props, forcar) {
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
+  const MM_API_ERR = mmJson_(props, 'MM_API_ERR');   // v253: por que o cadastro automático não subiu (faltam dados / erro)
+  // v253 (Kalyl 03/12): o que a equipe precisa fazer para destravar cada dado que falta (aparece no "O que fazer")
+  const mmDestrava = (o, msg) => { const f = String(msg || '').replace(/^faltam dados:\s*/i, '').split(/\s*,\s*/).filter(Boolean), out = [];
+    f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push(o.tipo === 'PME' ? 'sem card/equipe: colar o nº do card em "Card — corrigir aqui" (aba _planium_propostas) ou avisar o Kalyl de quem é a venda' : 'sem equipe: avisar o Kalyl de quem é a venda');
+      else if (/^(cpf|cnpj)$/i.test(x)) out.push(o.tipo === 'PME' ? 'sem CNPJ no Planium: conferir a proposta' : (o.pasta ? 'sem CPF na pasta do Drive: conferir a ficha' : 'sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta'));
+      else if (/e-?mail/i.test(x)) out.push('sem e-mail: preencher a coluna E-mail desta linha');
+      else if (/telefone/i.test(x)) out.push('sem telefone: preencher a coluna Telefone desta linha');
+      else if (/plano/i.test(x)) out.push('sem plano: preencher a coluna Plano desta linha');
+      else if (/valor/i.test(x)) out.push('sem valor: preencher a coluna Valor mensal desta linha');
+      else if (/vidas/i.test(x)) out.push('sem vidas: preencher a coluna Vidas desta linha');
+      else out.push('falta ' + x); });
+    if (!f.length && msg) out.push('o envio automático deu erro (' + String(msg).slice(0, 60) + ') — cadastrar à mão ou esperar a próxima tentativa');
+    return out.length ? ' ⚠ NÃO SOBE SOZINHO — ' + out.join(' · ') + '. Depois disso a automação cadastra sozinha (ou cadastre à mão e marque Feito ✔).' : ''; };
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
@@ -9700,8 +9714,9 @@ function movimentaFila_(props, forcar) {
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
-      [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : ''),
-      [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig),
+      [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
+        + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' ⚠ NÃO SOBE SOZINHO — sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta e marcar Feito ✔.' : ''),
+      [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
       [MM_SIT.cancelar]: 'Marcar como CANCELADA (cancelada/recusada na Hapvida)',
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
