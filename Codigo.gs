@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
+ * VERSÃO: v257 (03/12/2026) — Recuperação da aba MoviMenta: as linhas que ficaram sem Nº (v254/v255) recebem o Nº de volta pelo nome do cliente, mantendo o status que já tinham; repetições "sem pasta no sistema" somem; tira o aviso vazio "mesmo cliente das propostas —".
+ * v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
  * v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
  * v254 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): o ✔ marcado CONTINUA marcado depois da rodada (= tarefa feita); caixa desmarcada só onde tem tarefa; linha OK que nunca precisou de ação fica sem caixa.
  * v253 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): quando a proposta NÃO sobe sozinha, o "O que fazer" diz o motivo e o que fazer (sem card/equipe, sem pasta/CPF, sem e-mail, telefone, plano, valor ou vidas) · "Falta mover" sem link lembra de colar o ID MoviMenta.
@@ -9267,7 +9268,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 256;
+const VERSAO_CODIGO = 257;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9659,6 +9660,13 @@ function movimentaFila_(props, forcar) {
   let aba = ss.getSheetByName(ABA_MM_FILA);
   if (!aba && ss.getSheetByName(ABA_MM_FILA_ANTIGA)) { aba = ss.getSheetByName(ABA_MM_FILA_ANTIGA); aba.setName(ABA_MM_FILA); }
   const atual = {}; movimentaLerPorCab_(aba).forEach(o => { const nu = nuDe(o); if (nu) atual[nu] = o; });
+  // v256: RECUPERAÇÃO — a v254/v255 gravou as linhas sem o Nº da proposta. As linhas verdadeiras (vindas do ASI/Planium) guardam o status certo:
+  // devolve o Nº pelo nome do cliente (mesma grafia do ASI/Planium). Linhas "sem pasta no sistema" eram repetições e são ignoradas.
+  { const semNu = movimentaLerPorCab_(aba).filter(o => !nuDe(o) && txt(o['Cliente']) && !/sem pasta no sistema/i.test(txt(o['Observação'])));
+    if (semNu.length) { const porCli = {}, add = (cli, nu) => { const k = semAcento_(txt(cli)); if (k && nu) (porCli[k] = porCli[k] || []).push(nu); };
+      ler(ABA_IMPL, IMPL_CAB.length).forEach(r => add(r[1], txt(r[0])));
+      ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => add(r[2], txt(r[1]) || txt(r[0])));
+      semNu.forEach(o => { const nu = (porCli[semAcento_(txt(o['Cliente']))] || []).find(n => !atual[n]); if (nu) { o['Nº proposta'] = nu; atual[nu] = o; } }); } }
   // 2) "Propostas MoviMenta" (cadastro de 28/11: status, e-mail, telefone, anexos, 100%?)
   const seed = {}; movimentaLerPorCab_(ss.getSheetByName(ABA_MM_PROP)).forEach(o => { nuDe(o).split(/\s*\+\s*/).filter(Boolean).forEach(nu => { seed[nu] = o; }); });
   // 3) "Pendências MoviMenta" (o que fazer, quem faz, feito?) — uma proposta pode ter "4799471+4823542"
@@ -9738,7 +9746,7 @@ function movimentaFila_(props, forcar) {
     put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
     put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); put('E-mail', txt(a['E-mail'] || s['E-mail'])); put('Telefone', txt(a['Telefone'] || s['Telefone']));
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
-    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '';
+    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = (txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '').replace(/\s*·?\s*mesmo cliente das propostas\s+—\s*1 registro só no MoviMenta/g, '').replace(/^\s*·\s*/, '');   // v256: tira o aviso vazio gravado pela v255
     if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');   // v214
     put('Observação', obs); put('ID MoviMenta', txt(a['ID MoviMenta']));
     linhas.push(l);
