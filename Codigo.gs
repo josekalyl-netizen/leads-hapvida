@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
+ * VERSÃO: v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
+ * v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
  * v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
  * v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
  * v262 (03/12/2026) — Gabriella Silva (4840415): pasta no Drive criada pelo fluxo do ASI (urgente, também pelo histórico _orc_hist) e cadastro no MoviMenta logo depois.
@@ -662,7 +663,7 @@ function gravarStatus_() {
     ['Responsável trocado no PipeRun → planilha', props.getProperty('DONO_PR_RES') || 'nenhuma diferença encontrada ainda (confere os Novo lead a cada 10 min; menu 🔄 confere todos os abertos)'],   // v207
     ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
     ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],   // v156
-    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
+    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
     ['E-mails (cota de envio)', (() => { try { return `restam ${MailApp.getRemainingDailyQuota()} destinatários hoje nesta conta · log de cada envio na aba oculta "_emails"`; } catch (e) { return 'erro: ' + e.message; } })()],
     ['Chamadas externas hoje (cota)', `${uf24_(props)} nas últimas 24h de ${ufLimite_(props)} (${ufHoje_(props)} desde 00h) · ${limitesAltos_(props) ? '✅ LIMITES DO WORKSPACE PAGO LIBERADOS desde ' + props.getProperty('LIMITES_ALTOS_DESDE') : 'conta ainda com limite de conta nova'}${freio_(props) ? ' · 🛑 FREIO (80%): só entrada de leads, fila e criação de card' : economia_(props) ? ' · 🐢 MODO ECONOMIA (funil 15 min, jornada 45 min, PME pausado)' : ' · velocidade normal'}` + (cotaRecusada_(props) ? ' · Google recusando chamadas agora: jornada/funil/ASI/Drive tentam de novo a cada 1h, entrada de leads segue' : '')],
     ['Abordagem ativa (retrabalho)', (retrabCfg_().envioLigado === true ? 'FILA ABERTA (carteira ativa)' : 'FILA FECHADA (carteira ativa)') + ' · ' + retrabResumo_()],
@@ -2579,14 +2580,14 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     const r1 = ufFetch_(CFG.ASI_URL + '/api/user-by-phone?phone=' + tel + '&productType=PF', { muteHttpExceptions: true, followRedirects: false, headers: { Cookie: asiCookieTxt_(jar), Accept: 'application/json' } });
     const d = r1.getResponseCode() === 200 ? (asiJson_(r1.getContentText()) || {}) : {};
     const budgetId = item.budget_id || (d.budget && d.budget.id);
-    if (!budgetId) return;
+    if (!budgetId) { implPulou_(props, nu, 'sem ID do orçamento no ASI'); return; }
     const pedir = () => ufFetch_(CFG.ASI_URL + '/asi/painel', { method: 'post', muteHttpExceptions: true, followRedirects: false, contentType: 'text/plain;charset=UTF-8', payload: JSON.stringify([budgetId]),
       headers: { 'Next-Action': acao, Accept: 'text/x-component', Origin: CFG.ASI_URL, Cookie: asiCookieTxt_(jar) } });
     const lerC = x => rscLinha_(x.getContentText(), 1);
     let cj = lerC(pedir());
     if (!cj || (cj.ok === undefined && !cj.notFound)) { acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); }
-    const c = cj && cj.ok && cj.data; if (!c) return;
-    if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) return;   // telefone com outro orçamento mais novo: não mistura
+    const c = cj && cj.ok && cj.data; if (!c) { implPulou_(props, nu, 'ASI não devolveu o contrato'); return; }
+    if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) { implPulou_(props, nu, 'o ASI devolveu outro orçamento (' + c.hapvidaNuOrcamento + ')'); return; }   // telefone com outro orçamento mais novo: não mistura
     const pes = implPessoas_(c), tit = pes[0] || {};
     const cli = String(tit.name || item.holder_name || 'Cliente').trim();
     const cx = ctrl[nu] || {};
@@ -2718,7 +2719,10 @@ function implAutoTentou_(props) {
   implUrg_().forEach(nu => { if (IMPL_URGENTE.indexOf(nu) < 0) tent[nu] = { n: ((tent[nu] && tent[nu].n) || 0) + 1, ts: Date.now() }; });
   const vivos = {}; mmFaltando_().semPasta.forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; });
   props.setProperty('IMPL_AUTO_TENT', JSON.stringify(vivos)); __IMPL_URG = null;
+  try { const sp = mmFaltando_().semPasta, pu = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'), fica = {}; Object.keys(pu).forEach(nu => { if (sp.indexOf(nu) >= 0) fica[nu] = pu[nu]; }); props.setProperty('IMPL_PULOU', JSON.stringify(fica)); } catch (e) {}
 }
+/** v266: motivo de uma proposta ter ficado sem pasta (aparece no _status, sem dado pessoal). */
+function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
 function implUrgentePendente_() {
   try {
@@ -2741,7 +2745,8 @@ function implantacoesDaJornada_(props) {
   try {   /* v262: urgente que nem a jornada nem a _orcamentos têm → pega do histórico _orc_hist (id do orçamento, telefone, status, nº) */
     const ah = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);   /* v263: TODO orçamento Processado/Autorizado (desde 01/10) sem pasta entra, não só os urgentes */
     if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 9).getValues().forEach(r => {
-      const nu = String(r[7] || '').trim(), cod = parseInt(String(r[4]), 10); if (!nu || m[nu] || isNaN(cod) || (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0) return;
+      const nu = String(r[7] || '').trim(), cod = parseInt(String(r[4]), 10); if (nu && m[nu] && !m[nu].budget_id && r[0]) m[nu].budget_id = String(r[0]);   /* v266: ID do orçamento certo (sem ele, o telefone devolve o orçamento mais novo e a proposta era pulada) */
+      if (!nu || m[nu] || isNaN(cod) || (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0) return;
       if (implUrg_().indexOf(nu) < 0 && !(HAP_CONFIRMADO.indexOf(cod) >= 0 && String(r[1] || '') >= '2026-10-01')) return;
       m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[3] || ''), budget_id: String(r[0] || ''), holder_name: String(r[8] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[5] || '') }) };
     });
@@ -9308,7 +9313,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 266;
+const VERSAO_CODIGO = 267;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
