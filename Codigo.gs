@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
+ * VERSÃO: v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
+ * v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
  * v254 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): o ✔ marcado CONTINUA marcado depois da rodada (= tarefa feita); caixa desmarcada só onde tem tarefa; linha OK que nunca precisou de ação fica sem caixa.
  * v253 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): quando a proposta NÃO sobe sozinha, o "O que fazer" diz o motivo e o que fazer (sem card/equipe, sem pasta/CPF, sem e-mail, telefone, plano, valor ou vidas) · "Falta mover" sem link lembra de colar o ID MoviMenta.
  * v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
@@ -9266,7 +9267,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 255;
+const VERSAO_CODIGO = 256;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9731,7 +9732,7 @@ function movimentaFila_(props, forcar) {
     const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
-    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : '');   // v255 (Kalyl 03/12): caixa SÓ onde tem tarefa. ✔ marcado → na rodada confere; deu certo = ✅ OK e a caixa some; achou outro problema = nova tarefa com a caixa desmarcada put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
+    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));   // v255 (Kalyl 03/12): caixa SÓ onde tem tarefa. ✔ marcado → na rodada confere; deu certo = ✅ OK e a caixa some; achou outro problema = nova tarefa com a caixa desmarcada · v256: corrigido (o comentário da v254 desligava Nº/Data/Tipo/Projeto)
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
