@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
+ * VERSÃO: v264 (03/12/2026) — Pastas de implantação: proposta Processada/Autorizada sem pasta passa na frente da fila (logo depois das urgentes).
+ * v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
  * v262 (03/12/2026) — Gabriella Silva (4840415): pasta no Drive criada pelo fluxo do ASI (urgente, também pelo histórico _orc_hist) e cadastro no MoviMenta logo depois.
  * v261 (03/12/2026) — MoviMenta: Papa Paganelli, Vitória Carolina e AP Brand entram como urgentes (cadastro pela API na próxima rodada).
  * v260 (03/12/2026) — Aba MoviMenta: valor mensal das PME lido do contrato do Planium vale mais que o valor do card (Papa Paganelli, Vitória Carolina, AP Brand).
@@ -2556,7 +2557,8 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  const fila = nus.sort((x, y) => (IMPL_URGENTE.indexOf(y) >= 0) - (IMPL_URGENTE.indexOf(x) >= 0)).filter(nu => {   // v243: urgentes primeiro
+  const prio = nu => (IMPL_URGENTE.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
+  const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {   // v243: urgentes primeiro
     if (IMPL_URGENTE.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
     if ((e.r[10] || '|') !== corr(nu)) return true;   // correção feita na aba de controle
     return e.r[8] && Date.now() - new Date(e.r[6]).getTime() > 2 * 3600000; }).slice(0, C.porRodada);
@@ -9283,7 +9285,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 263;
+const VERSAO_CODIGO = 264;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
