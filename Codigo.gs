@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
+ * VERSÃO: v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
+ * v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
  * v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
  * v262 (03/12/2026) — Gabriella Silva (4840415): pasta no Drive criada pelo fluxo do ASI (urgente, também pelo histórico _orc_hist) e cadastro no MoviMenta logo depois.
  * v261 (03/12/2026) — MoviMenta: Papa Paganelli, Vitória Carolina e AP Brand entram como urgentes (cadastro pela API na próxima rodada).
@@ -2557,9 +2558,9 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  const prio = nu => (IMPL_URGENTE.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
+  const urgL = implUrg_(), prio = nu => (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
   const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {   // v243: urgentes primeiro
-    if (IMPL_URGENTE.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
+    if (urgL.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
     if ((e.r[10] || '|') !== corr(nu)) return true;   // correção feita na aba de controle
     return e.r[8] && Date.now() - new Date(e.r[6]).getTime() > 2 * 3600000; }).slice(0, C.porRodada);
   if (!fila.length) return 0;
@@ -2696,21 +2697,42 @@ function implSemear_(props) {
 /** Pastas de implantação a partir da fila da jornada (a cada 30 min). */
 // v243 (Kalyl 02/12): propostas que precisam subir JÁ para o Drive e o MoviMenta (o financeiro vai cadastrar)
 const IMPL_URGENTE = ['4840424', '4838057', '4836446', '4840415'];   /* v262: Gabriella Silva — Processada no ASI sem pasta (Kalyl 03/12) */
+/** v266: urgentes = lista fixa + TODA linha "Falta cadastrar" da aba MoviMenta sem status e sem pasta no Drive (a automação acha sozinha). */
+function mmFaltando_() {
+  const r = { semPasta: [], comPasta: [] };
+  try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA);
+    movimentaLerPorCab_(a).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
+      if (!nu || !/falta cadastrar/i.test(String(o['SITUAÇÃO'] || '')) || String(o['Status no MoviMenta (hoje)'] || '').trim()) return;
+      (String(o['Pasta no Drive'] || '').trim() ? r.comPasta : r.semPasta).push(nu); }); } catch (e) {}
+  return r;
+}
+let __IMPL_URG = null;
+function implUrg_() {
+  if (__IMPL_URG) return __IMPL_URG;
+  const props = PropertiesService.getScriptProperties(); let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
+  const auto = mmFaltando_().semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || (tent[nu].n < 8 && Date.now() - tent[nu].ts > 30 * 60000)));   /* tenta de novo a cada 30 min, até 8 vezes; depois a linha da aba diz o que fazer */
+  __IMPL_URG = IMPL_URGENTE.concat(auto); return __IMPL_URG;
+}
+function implAutoTentou_(props) {
+  let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
+  implUrg_().forEach(nu => { if (IMPL_URGENTE.indexOf(nu) < 0) tent[nu] = { n: ((tent[nu] && tent[nu].n) || 0) + 1, ts: Date.now() }; });
+  const vivos = {}; mmFaltando_().semPasta.forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; });
+  props.setProperty('IMPL_AUTO_TENT', JSON.stringify(vivos)); __IMPL_URG = null;
+}
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
 function implUrgentePendente_() {
-  if (Date.now() > new Date('2026-12-04T00:00:00-03:00').getTime()) return false;   // só até 03/12 (não fica forçando para sempre)
   try {
     const a = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL), tem = {};
     if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, IMPL_CAB.length).getValues().forEach(r => { tem[String(r[0])] = r; });
     const ctrl = implCtrlLer_();
-    return IMPL_URGENTE.some(nu => { const r = tem[nu]; if (!r || !r[2]) return true; const c = ctrl[nu]; return !!(c && c.card && String(r[7]) !== c.card); });
+    return implUrg_().some(nu => { const r = tem[nu]; if (!r || !r[2]) return true; const c = ctrl[nu]; return !!(c && c.card && String(r[7]) !== c.card); });
   } catch (e) { return false; }
 }
 function implantacoesDaJornada_(props) {
   implSemear_(props);
   let m = {}; try { m = JSON.parse(props.getProperty('IMPL_ITENS') || '{}'); } catch (e) {}
   try {   // v243: urgente que a jornada ainda não guardou → pega da aba _orcamentos (nº, telefone e status do ASI)
-    const ao = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), falta = IMPL_URGENTE.filter(nu => !m[nu]);
+    const ao = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), falta = implUrg_().filter(nu => !m[nu]);
     if (falta.length && ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 5).getValues().forEach(r => {
       const nu = String(r[3] || '').trim(), cod = parseInt(String(r[4]), 10); if (falta.indexOf(nu) < 0 || m[nu] || isNaN(cod)) return;
       m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[2] || ''), budget_id: '', holder_name: String(r[1] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[4]).replace(/^\d+\s*[–-]\s*/, '') }) };
@@ -2720,7 +2742,7 @@ function implantacoesDaJornada_(props) {
     const ah = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);   /* v263: TODO orçamento Processado/Autorizado (desde 01/10) sem pasta entra, não só os urgentes */
     if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 9).getValues().forEach(r => {
       const nu = String(r[7] || '').trim(), cod = parseInt(String(r[4]), 10); if (!nu || m[nu] || isNaN(cod) || (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0) return;
-      if (IMPL_URGENTE.indexOf(nu) < 0 && !(HAP_CONFIRMADO.indexOf(cod) >= 0 && String(r[1] || '') >= '2026-10-01')) return;
+      if (implUrg_().indexOf(nu) < 0 && !(HAP_CONFIRMADO.indexOf(cod) >= 0 && String(r[1] || '') >= '2026-10-01')) return;
       m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[3] || ''), budget_id: String(r[0] || ''), holder_name: String(r[8] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[5] || '') }) };
     });
   } catch (e) {}
@@ -2729,6 +2751,7 @@ function implantacoesDaJornada_(props) {
   const mapaT = mapaTelDeal_(), dT = {}; Object.keys(mapaT).forEach(t => { dT[t] = mapaT[t].deal; });
   props.setProperty('IMPL_ULTIMA', String(Date.now()));
   const n = implantacoesAsi_(props, itens, dT);
+  try { implAutoTentou_(props); } catch (e) {}   /* v266 */
   if (urg0 && !implUrgentePendente_()) props.setProperty('MM_FORCAR', '1');   // v243: urgentes com pasta → aba MoviMenta já na próxima rodada
   return n;
 }
@@ -9285,7 +9308,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 265;
+const VERSAO_CODIGO = 266;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9682,12 +9705,18 @@ function ajusteCardPerdido_(props, a, d, r, lista, ler) {
   }
   const g = ler(a.card); r.ok = situacaoDeal_(g) === 'Perdida'; r.msg = 'Perdido · ' + situacaoDeal_(g);
 }
-function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem status no MoviMenta → cadastra já pela API (sem esperar a fila de 15 min nem o bloqueio do dia)
-  if (Date.now() > new Date('2026-12-04T00:00:00-03:00').getTime() || !props.getProperty('MOVIMENTA_API_KEY')) return;
+function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem status no MoviMenta → cadastra já pela API · v266: também TODA linha "Falta cadastrar" com pasta (sem prazo)
+  if (!props.getProperty('MOVIMENTA_API_KEY')) return;
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
+  let tent = {}; try { tent = JSON.parse(props.getProperty('MM_AUTO_TENT') || '{}'); } catch (e) {}
+  const auto = mmFaltando_().comPasta, t0 = Date.now(); let mudou = false;
   movimentaLerPorCab_(aba).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
-    if (MM_URGENTE.indexOf(nu) < 0 || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
+    if (Date.now() - t0 > 40000) return;
+    if ((MM_URGENTE.indexOf(nu) < 0 && auto.indexOf(nu) < 0) || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
+    if (MM_URGENTE.indexOf(nu) < 0 && tent[nu] && Date.now() - tent[nu] < 30 * 60000) return;   /* automático: no máximo 1 tentativa a cada 30 min por proposta */
+    tent[nu] = Date.now(); mudou = true;
     const x = movimentaEnviar_(props, nu); props.setProperty('MM_TESTE_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' · urgente ' + nu + ': ' + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'sem retorno')); });
+  if (mudou) { const vivos = {}; auto.concat(MM_URGENTE).forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; }); props.setProperty('MM_AUTO_TENT', JSON.stringify(vivos)); }
 }
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
   const teste = props.getProperty('MM_TESTE');
