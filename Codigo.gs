@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v251 (03/12/2026) — Metas novas na TV (pedido do Kalyl): R$ 7.500 por vendedor(a) e META DE VIDAS = 15 vidas por vendedor(a) (Em contrato + Implantado no mês). A TV da equipe ganhou a barra "Meta de vidas" do time e, no ranking, a barra de vidas de cada um.
+ * VERSÃO: v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
+ * v251 (03/12/2026) — Metas novas na TV (pedido do Kalyl): R$ 7.500 por vendedor(a) e META DE VIDAS = 15 vidas por vendedor(a) (Em contrato + Implantado no mês). A TV da equipe ganhou a barra "Meta de vidas" do time e, no ranking, a barra de vidas de cada um.
  * v250 (03/12/2026) — Victor Brito Marino desligado (pedido do Kalyl): sai da fila, da TV, do Desempenho, dos avisos aos gestores e de todas as contagens a partir de dezembro. Os cards dele no PipeRun não foram mexidos; novembro (já fechado) fica como está.
  * v249 (02/12/2026) — Fechamento do mês (pedido do Kalyl): o 1º ciclo (Novembro, início do projeto) fecha hoje 02/12; a partir de 03/12 a TV, o Desempenho e o fechamento contam Dezembro do zero (03/12 → fechamento de janeiro).
  * v248 (02/12/2026) — MoviMenta já (pedido do Kalyl): PME 1148284 (65201822 Helena Maygar Santos) e 1160511 (Paulo Miranda de Oliveira) sobem pela API no início da rodada, com o plano informado pelo Kalyl (Nosso Médico); CNPJ que veio do Planium sem o zero da frente (13 dígitos) é completado.
@@ -9262,7 +9263,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 251;
+const VERSAO_CODIGO = 252;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9669,7 +9670,8 @@ function movimentaFila_(props, forcar) {
   const dPF = {}; ler(ABA_MM_DADOS, 6).forEach(r => { if (txt(r[0])) dPF[txt(r[0])] = r; });
   const ctrl = {}; ler(ABA_IMPL_CTRL, IMPL_CTRL_CAB.length).forEach(r => { if (txt(r[1])) ctrl[txt(r[1])] = r; });
   const orc = {}, orcData = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) { orc[txt(r[7])] = Number(r[6]) || 0; const d = retrabData_(r[1]); if (d && (!orcData[txt(r[7])] || d < orcData[txt(r[7])])) orcData[txt(r[7])] = d; } });
-  const dImpl = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4]; });
+  const dImpl = {}, procASI = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4];
+    if (txt(r[0]) && txt(r[2]) && /processad|autorizad/i.test(txt(r[3]))) procASI[txt(r[2])] = { card: txt(r[0]), st: txt(r[3]), data: r[4] }; });   // v252: Processado no ASI (data da Hapvida), mesmo sem pasta no Drive
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
@@ -9725,17 +9727,23 @@ function movimentaFila_(props, forcar) {
   };
   // PF — toda proposta do ASI com pasta de implantação no Drive
   ler(ABA_IMPL, IMPL_CAB.length).forEach(r => {
-    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]), f = foto[card], d = dPF[nu] || [], st = txt(r[3]), stS = semAcento_(st);
+    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]), f = foto[card], d = dPF[nu] || [], st0 = txt(r[3]), st = !/processad|autorizad|cancel|recus/i.test(st0) && procASI[nu] ? procASI[nu].st : st0, stS = semAcento_(st);   // v252: pasta com status antigo (ex.: Aguardando Pagamento) e o ASI já Processado → vale o ASI
     const cgP = CRIAR_CARDS_KALYL.find(x => x.proposta === nu && x.vend), reg = txt(c[5]) || txt(c[4]), u = (cgP ? unidadeDe_(cgP.vend) : null) || uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);   // v240
     monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: cgP && card ? primeiroNome_(cgP.vend) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
-      sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : '',
+      sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : procASI[nu] && procASI[nu].data ? dt(procASI[nu].data) : '',
       plano: txt(d[1]), valor: Number(d[2]) || orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: Number(d[3]) || (card ? vid(card) : ''), pasta: txt(r[2]) ? 'https://drive.google.com/drive/folders/' + txt(r[2]) : '', outra: !!outra[nu] });
   });
+  // v252 (Kalyl 03/12): PF Processada no ASI que ainda NÃO tem pasta no Drive também entra (para mover/cadastrar no MoviMenta)
+  { const jaPF = {}; linhas.forEach(l => { jaPF[l[MM_C['Nº proposta']]] = 1; });
+    Object.keys(procASI).forEach(nu => { if (jaPF[nu] || !/^\d+$/.test(nu)) return; const x = procASI[nu], f = foto[x.card], u = f ? unidadeDe_(String(f[4] || '')) : null;
+      monta({ nu, tipo: 'PF', cli: f ? String(f[1] || '').split('|')[0].trim() : '', equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: x.st, alvo: 'Implantada',
+        vig: x.data ? dt(x.data) : '', plano: '', valor: orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: vid(x.card) || '', pasta: '', outra: !!outra[nu], obs: 'Processada no ASI · ainda sem pasta no Drive' }); }); }
   // PME — toda proposta enviada no portal de vendas do Planium
   ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => {
     const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), cg = CRIAR_CARDS_KALYL.find(c => c.proposta === nu), u = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(x => x.nome === cg.unidade) : unidadeDe_(cg.vend)) : f ? unidadeDe_(String(f[4] || '')) : null;
     monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: cg && card ? (cg.gestor ? 'Kalyl (gestor)' : primeiroNome_(cg.vend)) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
-      alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[9] ? dt(r[9]) : dt(r[8]),
+      alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[8] ? dt(r[8]) : dt(r[9]),   // v252 (Kalyl 03/12): VIGÊNCIA do contrato no Planium (antes: data de implantação)
+     
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
   // propostas que estão no MoviMenta / nas pendências mas o sistema não acompanha (ex.: sem pasta) continuam como estão
