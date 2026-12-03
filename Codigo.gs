@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
+ * VERSÃO: v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
+ * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
  * v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
  * v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
@@ -3282,10 +3283,10 @@ function cicloImpl_(d) {
   const ymd = Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd'), p = n => ('0' + n).slice(-2), br = s => s.slice(8, 10) + '/' + s.slice(5, 7);
   const prox = (y, m) => m === 12 ? [y + 1, 1] : [y, m + 1], ant = (y, m) => m === 1 ? [y - 1, 12] : [y, m - 1];
   const dia1 = s => { const t = new Date(Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) + 1, 12)); return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); };
-  const f1 = '2026-12-02';   // v249 (Kalyl 02/12): o 1º ciclo fecha hoje, 02/12; dezembro conta do zero a partir de 03/12
+  const f1 = '2026-12-04';   /* v269 (Kalyl 03/12): Novembro vai até sexta 04/12; à 00h de sábado 05/12 a TV zera e começa Dezembro (evita contar valor em dobro) · v249: era 02/12 */
   if (ymd <= f1) return { chave: '2026-11', rotulo: `Novembro 2026 (início do projeto → ${br(f1)})`, ini: '2026-10-01', fim: f1 };
   const fDez = fechamentoCiclo_(2027, 1);
-  if (ymd <= fDez) return { chave: '2026-12', rotulo: `Dezembro 2026 (03/12 → ${br(fDez)})`, ini: '2026-12-03', fim: fDez };
+  if (ymd <= fDez) return { chave: '2026-12', rotulo: `Dezembro 2026 (05/12 → ${br(fDez)})`, ini: '2026-12-05', fim: fDez };
   let y = Number(ymd.slice(0, 4)), m = Number(ymd.slice(5, 7));
   if (ymd <= fechamentoCiclo_(y, m)) [y, m] = ant(y, m);
   const [y2, m2] = prox(y, m), ini = dia1(fechamentoCiclo_(y, m)), fim = fechamentoCiclo_(y2, m2);
@@ -9314,7 +9315,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 268;
+const VERSAO_CODIGO = 269;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
