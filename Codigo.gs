@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
+ * VERSÃO: v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
+ * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
  * v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
  * v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
  * v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
@@ -9313,7 +9314,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 267;
+const VERSAO_CODIGO = 268;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9928,8 +9929,11 @@ const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, sisweb: 
 function mmApi_(props, metodo, caminho, corpo) {
   const k = props.getProperty('MOVIMENTA_API_KEY'); if (!k) throw new Error('sem chave');
   const r = ufFetch_(MM_API.base + caminho, { method: metodo, muteHttpExceptions: true, contentType: 'application/json', payload: JSON.stringify(corpo), headers: { 'X-Api-Key': k } });
-  let msg = ''; try { const j = JSON.parse(r.getContentText() || '{}'); msg = String(j.error || j.message || ''); } catch (e) { msg = String(r.getContentText() || '').slice(0, 120); }
-  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160) };   // nunca registra documento
+  let msg = '', id = ''; try { const j = JSON.parse(r.getContentText() || '{}'); msg = String(j.error || j.message || '');
+    const d = j.data || j.proposta || j.result || {}; id = String(j.id || j.idProposta || d.id || d.idProposta || (d.proposta && d.proposta.id) || ''); } catch (e) { msg = String(r.getContentText() || '').slice(0, 120); }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { const u = String(r.getContentText() || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || [];
+    id = u.filter(x => [MM_API.idAdm].concat(Object.keys(MM_API.corretor).map(k => MM_API.corretor[k])).indexOf(x) < 0)[0] || ''; }   /* v268: ID da proposta criada (para mover sozinha depois) */
+  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160), id };   // nunca registra documento
 }
 function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
@@ -10028,7 +10032,13 @@ function movimentaEnviar_(props, so) {
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
       if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta, ts: Date.now() }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
-      if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++; anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação acompanhar o status, cole o link da proposta (do painel) na coluna "ID MoviMenta"'); res.msgs.push(`${nu}: ✅ cadastrada`); }
+      if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++;
+        if (r.id) {   /* v268: guarda o ID sozinha e, se a Hapvida já processou, já move para IMPLANTADA (ninguém precisa colar link) */
+          try { aba.getRange(i + 3, MM_C['ID MoviMenta'] + 1).setValue(r.id); } catch (e) {}
+          let movida = false; if (/implantad/i.test(txt(o['Lançar como']))) { const r2 = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(r.id), { novoStatus: 'IMPLANTADA' }); if (r2.code === 200) { st[nu] = 'Implantada'; movida = true; res.movidas++; } }
+          anota(i, movida ? 'Implantada' : 'Em Análise', movida ? 'cadastrada e movida para Implantada (Projeto Hapvida)' : 'cadastrada (Em Análise + Projeto Hapvida) · ID guardado: a automação acompanha o status sozinha');
+        } else anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação acompanhar o status, cole o link da proposta (do painel) na coluna "ID MoviMenta"');
+        res.msgs.push(`${nu}: ✅ cadastrada`); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
     } else if (id && (sit === MM_SIT.mover || sit === MM_SIT.cancelar)) {
       feitos++; const novo = sit === MM_SIT.mover ? 'IMPLANTADA' : 'CANCELADA';
