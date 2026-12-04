@@ -352,3 +352,7 @@ Correção v273 (commit neste branch):
     - repetida que também está no MoviMenta recebe "⚠ … conferir: no MoviMenta deve ficar só a X";
     - linha cancelada informada fica fora do agrupamento por cliente.
   - **A perguntar ao Kalyl:** cancelar no painel do MoviMenta as repetidas 4785672, 4812985 e uma das duas do Luciano?
+- **Kalyl: Luciano (Gabrielly), "apaga uma e deixa só uma, são iguais".**
+  - v287: fica a 4799471 (Aguardando pagamento, mais adiantada). A 4823542 (Assinado) entrou em `MM_CANCELADA_INFORMADA`.
+  - Na aba, a 4823542 aparece como "🔁 Falta marcar Cancelada", com prioridade sobre a Validação SISWEB, e sai das contas.
+  - A API só cancela com o ID da proposta, e a API não devolve esse ID. O Kalyl cancela no painel do MoviMenta, ou cola o link na coluna "ID MoviMenta" e a automação marca CANCELADA.

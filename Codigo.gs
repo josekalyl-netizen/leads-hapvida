@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
+ * VERSÃO: v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
+ * v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
  * v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
  * v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
  * v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
@@ -9519,7 +9520,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 286;
+const VERSAO_CODIGO = 287;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -10029,7 +10030,7 @@ function movimentaFila_(props, forcar) {
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
     if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }   /* v270 */
-    if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo + ' · não cadastrar no MoviMenta'; }   /* v278 */
+    if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo; }   /* v278 */
     if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
@@ -10049,7 +10050,7 @@ function movimentaFila_(props, forcar) {
     if (/^⚠\s*Falta:?\s*$/i.test(cad)) cad = '✔ 100% OK';
     if (/^✖/.test(cad)) cad = mm ? '✔ 100% OK' : '';   // "NÃO cadastrada" → a SITUAÇÃO já diz ⏳ Falta cadastrar
     const sitMM = semAcento_(mm), incompleto = /^⚠/.test(cad);
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
@@ -10216,7 +10217,7 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
 const MM_SEGURAR = {};   /* v284/v286: propostas seguradas até o Kalyl decidir (vazio) */
-const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
+const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' }, '4823542': { vend: 'Gabrielly de Jesus Santos', motivo: 'repetida da 4799471 (Luciano, mesmo valor) — no MoviMenta fica só a 4799471 (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
 const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
