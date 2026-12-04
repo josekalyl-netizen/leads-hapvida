@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
+ * VERSÃO: v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
+ * v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
  * v301 (04/12/2026) — Fluxo de dezembro (Kalyl): projeto = proposta no ASI/Planium → TV → pasta no Drive → MoviMenta; fora do projeto = card no PipeRun em Em contrato/Implantado/ganho → TV (pasta e MoviMenta feitos à mão pelo adm). Conferência no _status lista a venda fora do projeto que está na TV e ainda não está na base do MoviMenta.
  * v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
  * v299 (04/12/2026) — Kalyl: "força a atualização disso tudo e da TV": ao entrar, refaz já (1x) vendas fora do projeto, Desempenho Não Hapvida, datas de implantação, painéis e TV (além do que o forçar tudo já fazia); leads do Victor começam na mesma rodada.
@@ -8879,6 +8880,7 @@ const MM_BASE_PASTA_NOME = 'MoviMenta — base exportada (TV)', ABA_MM_BASE = '_
 const MM_BASE_COLS = ['Nº proposta', 'Cadastrada em', 'Carteira', 'Equipe', 'Operadora', 'Projeto Hapvida?', 'Status MoviMenta', 'Vidas', 'Valor', 'Cliente', 'Vendedora', 'Como achou a vendedora'];
 CFG.MM_CARTEIRAS = [{ re: /verus/i, equipe: 'Consolação' }, { re: /optas.*mogi/i, equipe: 'Mogi' }, { re: /guilherme\s+kaique/i, equipe: 'Gileade' }];
 CFG.MM_BASE_VALIDADE_H = 48;
+CFG.MM_OUTRA_CONTA_ATE = '2026-12-04';   // v303 (Kalyl): outra promotoria que já entrou no MoviMenta até 04/12 fica e conta; daqui pra frente não conta (só sinaliza)
 CFG.MM_BASE_MANDA = ['2026-11'];   // ciclos em que a TV = MoviMenta (fechamento); nos outros, só conferência
 const MM_OPS_HAP = /hapvida|gndi|notre/i;
 var __MMB = null;
@@ -8905,7 +8907,7 @@ function mmBaseIndices_() {
   const poe = (n, v, como) => { n = limpa(n); const vv = mmBaseVendNome_(v); if (n && vv && !nu[n]) nu[n] = { v: vv, como }; };
   try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => poe(o['Nº proposta'], o['Vendedor(a)'], 'aba MoviMenta')); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_IMPL_CTRL); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 4).getValues().forEach(r => poe(r[1], r[3], 'pasta de implantação')); } catch (e) {}
-  try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { if (r[5] !== '') outra[limpa(r[5])] = 1; }); } catch (e) {}   /* v302 (Kalyl): outra promotoria NÃO é venda — só sinaliza */
+  try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { if (r[5] !== '') outra[limpa(r[5])] = 1; const c = (String(r[3] || '').match(/(\d{6,})/) || [])[1]; if (c && foto[c]) poe(r[5], foto[c][4], 'card do cliente (outra promotoria que já entrou)'); }); } catch (e) {}   /* v302/v303 (Kalyl): outra promotoria NÃO é venda daqui pra frente — a que já entrou até 04/12 fica */
   try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = limpa(r[11] || r[10]); if (foto[c]) poe(r[1], foto[c][4], 'card da proposta PME'); }); } catch (e) {}
   const addNome = (titulo, v) => { const n = semAcento_(String(nomeLeadDeal_(titulo)).split('|')[0]).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), vv = mmBaseVendNome_(v); if (n && vv) (porNome[n] = porNome[n] || {})[vv] = 1; };
   Object.keys(foto).forEach(id => addNome(foto[id][1], foto[id][4]));
@@ -8941,7 +8943,7 @@ function mmBaseAtualizar_(props, forcar) {
     const d = g(r, 'cadastrada_em') instanceof Date ? g(r, 'cadastrada_em') : new Date(String(g(r, 'cadastrada_em')).slice(0, 19).replace(' ', 'T') + '-03:00');
     if (!d || isNaN(d)) return;
     let v = '', como = '';
-    if (nu && I.outra[nu]) { const op0 = String(g(r, 'operadora')).trim();
+    if (nu && I.outra[nu] && Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') > (CFG.MM_OUTRA_CONTA_ATE || '')) { const op0 = String(g(r, 'operadora')).trim();
       sai.push([nu, d, cart, C.equipe, op0, MM_OPS_HAP.test(op0) ? 'sim' : 'não', st, Math.round(num(g(r, 'vidas'))), Math.round(num(g(r, 'valor')) * 100) / 100, cli, '', 'OUTRA PROMOTORIA — não conta na TV']);
       if (st !== 'CANCELADA' && cicloImpl_(d).chave === cicloImpl_(new Date()).chave) outraMM.push(`${C.equipe}: ${nu} ${primeiroNome_(cli)} (${st.toLowerCase()}, ${brl_(num(g(r, 'valor')))})`);
       return; }
@@ -9817,7 +9819,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 302;
+const VERSAO_CODIGO = 303;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

@@ -483,3 +483,8 @@ Correção v273 (commit neste branch):
     | Verus | 56 | 98 | R$ 40.642,98 | 18 propostas, R$ 7.594,09 |
     | Optas Mogi | 87 | 126 | R$ 46.705,33 | 20 propostas, R$ 7.297,15 |
     | Guilherme | 5 | 8 | R$ 2.071,21 | — |
+- **Kalyl: "o que entrou já foi, pode deixar; só daqui pra frente não contamos mais outra promotoria".**
+  - **v303:** `CFG.MM_OUTRA_CONTA_ATE = '2026-12-04'`.
+    - A outra promotoria cadastrada no MoviMenta até 04/12 conta no fechamento de novembro, com a vendedora pelo card do cliente.
+    - A cadastrada depois de 04/12 não conta e é só sinalizada.
+  - **Novembro, base de 04/12:** Verus 74 contratos, 116 vidas, R$ 48.237,07; Optas Mogi 107 sem canceladas; Guilherme 5.
