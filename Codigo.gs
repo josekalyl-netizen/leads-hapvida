@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
+ * VERSÃO: v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
+ * v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
  * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
  * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
  * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
@@ -9349,7 +9350,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 273;
+const VERSAO_CODIGO = 274;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9920,7 +9921,7 @@ function movimentaFila_(props, forcar) {
   // v270 (Kalyl 04/12: "assim que a proposta entrar no ASI ou no Planium, precisa ir para o MoviMenta"): PF com orçamento Aguardando Pagamento /
   // Assinado / Processado / Autorizado no histórico do ASI entra na aba mesmo sem pasta no Drive (a pasta e o cadastro saem sozinhos depois)
   { const jaH = {}; linhas.forEach(l => { jaH[l[MM_C['Nº proposta']]] = 1; });
-    const telCard = {}; Object.keys(foto).forEach(id => { const t = String(foto[id][1] || '').replace(/\D/g, ' ').split(/\s+/).filter(x => x.length >= 10 && x.length <= 13); t.forEach(x => { telCard[x.slice(-8)] = id; }); });
+    const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });   /* v274: o telefone do card vem formatado "(51) 98206-4548" — antes virava pedaços de 2/5/4 dígitos e NENHUM card era achado (Girlene, Moacir, Matheus, Eliene ficaram "sem card") */
     ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando pagamento|assinado|processad|autorizad/.test(stS)) return; jaH[nu] = 1;
       const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
       const card = telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;

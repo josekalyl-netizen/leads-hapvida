@@ -217,3 +217,6 @@ Correção v273 (commit neste branch):
   - (b) `mmPlanoValido_()`: o `mmCorpo_` não envia ao MoviMenta plano que não seja nome ("Plano 123", "Reg. ANS", número). Nesse caso a linha fica com "faltam dados: plano (…)".
   - (c) Em `mmContratoPME_`, "Reg. ANS" não é aceito como plano, e um plano inválido já guardado é lido de novo.
   - `node --check` OK e teste da função de plano OK.
+- **v273 em produção:** o Kalyl autorizou ("pode subir, você tem autorização"), e o `claude/relaxed-cori-57cnjz` avançou até o 05a646e.
+- **v274 (mesmo dia):** bug em `movimentaFila_`, no `telCard`. O telefone do card fica na foto do funil no formato "(51) 98206-4548". O código trocava tudo que não era dígito por espaço e depois exigia pedaços de 10 a 13 dígitos, então **nenhuma PF vinda do ASI achava o card**. Por isso Girlene (card 66119151, Isabela), Moacir (66091309, Karoline), Matheus (66066022, Wanderleia) e Eliene (66199267, Karoline) apareciam como "sem card". Todos esses cards estão EM CONTRATO/Ganha. Corrigido: o código agora junta os dígitos de cada parte separada por "|".
+- **Thais 4842954:** é a única sem lead e sem card na planilha ("telefone não está na planilha"). Falta o Kalyl dizer de quem é a venda.
