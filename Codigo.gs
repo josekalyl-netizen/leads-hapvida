@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
+ * VERSÃO: v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
+ * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
@@ -9343,7 +9344,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 270;
+const VERSAO_CODIGO = 271;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
