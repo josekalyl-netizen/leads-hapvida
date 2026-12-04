@@ -572,3 +572,10 @@ Correção v273 (commit neste branch):
 - **Virada:**
   - `cicloImpl_` já fecha novembro em 04/12. A partir de 05/12, `MM_BASE_MANDA` (só '2026-11') deixa de valer e a TV conta pelo PipeRun.
   - **v311:** quando a chave do ciclo muda (`TV_CICLO`), o `rodar` zera `PAINEL_EQ_TS`/`TV_CACHE_TS`/`FORA_MAN_TS`/`PAINEL_NAOHAP_TS` e liga `FORA_FORCAR`. A TV de dezembro sai na primeira rodada depois da 00h.
+
+### 04/12 — conferência das 16:41 (planilha exportada às 16:40)
+- A v310 foi aplicada às 16:41 e o link da TV está na versão 150. A v311 ainda não tinha entrado.
+- **Victor (`_victor_redist`):**
+  - 11 com "fica com o Victor (desfeito: antigo voltou, novo perdido)": os 5 Implantado e os 6 Standby.
+  - 60 redistribuídos e 277 na fila, sem erro.
+- **Base do MoviMenta (lida às 16:14):** Consolação R$ 48.237,07 · Mogi R$ 54.002,48 · Gileade R$ 2.071,21.
