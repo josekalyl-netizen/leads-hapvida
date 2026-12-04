@@ -175,3 +175,16 @@
 7. **"Falta mover para Implantada"** fica com o Kalyl.
 
 **Agendamentos:** em 04/12 09:15 o Kalyl pediu para parar ("não faz mais nada"). As conferências automáticas agendadas nesta sessão foram canceladas. Não há nada rodando por conta do Claude.
+
+---
+
+## 7. Passagem entre sessões (registro)
+
+**04/12/2026 — sessão nova (branch `claude/stoic-volta-a72g2w`) assumiu.**
+- A sessão anterior (branch `claude/relaxed-cori-57cnjz`) parou às 09:15 por ordem do Kalyl e cancelou os agendamentos. Nada ficou rodando.
+- O branch `claude/stoic-volta-a72g2w` está **idêntico** ao `claude/relaxed-cori-57cnjz` até o commit 5efe7b8 (v272 + CONTEXTO.md). Nenhum código foi alterado nesta sessão.
+- ⚠ **A produção lê só o `claude/relaxed-cori-57cnjz`** (`ATUALIZA_BRANCH`). Mudança de código feita em outro branch **não entra na planilha** até ser levada para ele. Esta sessão só empurra para o `relaxed-cori` com autorização do Kalyl.
+- Esta sessão **não tem acesso à planilha** (Google Drive não autorizado aqui). As pendências 1 a 6 da seção 6, que dependem de olhar o `_status`, a aba MoviMenta, `_mm_busca` e as Propriedades do script, precisam que o Kalyl mande o que aparece lá (print ou texto) ou que o Google Drive seja autorizado.
+- Próximo passo: aguardando o Kalyl dizer por qual pendência começar.
+
+**Regra para qualquer sessão:** ao terminar um trabalho, acrescentar aqui uma entrada com data/hora, branch, o que foi feito, commits e o que ficou pendente; fazer commit e push.
