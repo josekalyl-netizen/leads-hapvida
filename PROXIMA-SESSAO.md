@@ -1,4 +1,4 @@
-# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.12)
+# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.13)
 
 Leia este arquivo primeiro. O histórico completo de cada mudança está no `CONTEXTO.md`; instalação e configuração, no `LEIA-ME.md`.
 
@@ -20,7 +20,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
 9. Respostas ao Kalyl: português, curtas, numeradas.
 
 ## 3. Versão (formato novo, pedido do Kalyl)
-- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **314 = 1.1.12**.
+- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **315 = 1.1.13**.
 - O que aparece para as pessoas sai de `versaoTxt_(n)`: A.B.C — C de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. (322 = 1.1.20 · 323 = 1.2.1 · 383 = 2.1.1)
 - A cada versão: `VERSAO_CODIGO` +1 e trocar a linha `* VERSÃO A.B.C (data) — …` do cabeçalho.
 - Não pôr mais histórico "vNNN" nos comentários do código (limpeza de 04/12): o histórico vai só no `CONTEXTO.md`.
@@ -33,6 +33,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
   - Sex 04/12 18h → Sáb 05/12 18h: **Vitor Henrique** (Consolação) + **Kevelin** (Mogi)
   - Sáb 05/12 18h → Dom 06/12 18h: **Samia** (Consolação) + **Elaine** (Mogi)
   - Dom 06/12 18h em diante: fila normal.
+  - 1.1.13 (`plantaoNovoLead_`): lead que chegou durante o plantão e ficou em Novo lead com outra vendedora passa para os plantonistas (rodízio, nota no card; linha "Plantão" no `_status`).
   - Próximos plantões: acrescentar em `CFG.ESCALA_GARANTIR` (ou a equipe preenche a aba direto). Regra: das 18h do dia anterior até 18h do dia do plantão.
 
 ### TV (ciclos em `cicloImpl_`)
