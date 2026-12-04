@@ -551,3 +551,11 @@ Correção v273 (commit neste branch):
   | Mogi | — | — | **R$ 54.002,48** |
 
 - Link da TV: o host script.google.com é bloqueado aqui, então a conferência é pela planilha ou pela foto.
+
+### 04/12 — v310: card Implantados da TV pelo MoviMenta
+- **Foto da TV Mogi às 16:38 (antes da v309):** Total R$ 41.249,53, que é só a soma das vendedoras. As vendedoras da Mogi levavam as vendas delas da carteira Verus e da Gileade (Wanderleia, Kevelin, Elaine, Isabela).
+- Com a v309, as quatro somam R$ 38.523,94 e o extra da equipe R$ 15.478,54, total **R$ 54.002,48**: igual à tela "Carteira da Equipe" do MoviMenta (107 contratos, 147 vidas).
+- **Implantados:** a TV mostrava 65 / R$ 30.815,62 (só Hapvida das vendedoras). O MoviMenta mostra 86 / R$ 45.278,56.
+- **v310:** `mmBaseCiclo_` guarda `E.imp` (IMPLANTADA + EM_IMPLANTACAO da carteira, todas as operadoras). `tvFormato_` usa esse número no card Implantados enquanto a base manda.
+- **Pelo CSV:** Mogi 84 / R$ 42.797,38 · Consolação 55 / R$ 26.559,03.
+- **Diferença que sobra na Mogi (2 propostas, R$ 2.481,18):** o MoviMenta conta implantações do período de propostas cadastradas antes de 05/11, e a exportação só traz as cadastradas no período (o filtro é pela `cadastrada_em`).

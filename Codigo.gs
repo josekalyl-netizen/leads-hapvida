@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v309 (04/12/2026) — TV de novembro = carteira do MoviMenta: venda sem vendedora (ou de vendedora de outra equipe na carteira) entra no TOTAL da equipe (antes só aparecia no card Fora do projeto e faltava no total); cada TV soma só a sua carteira.
+ * VERSÃO: v310 (04/12/2026) — TV de novembro: card Implantados = implantadas da carteira no MoviMenta (todas as operadoras, com e sem vendedora).
+ * v309 (04/12/2026) — TV de novembro = carteira do MoviMenta: venda sem vendedora (ou de vendedora de outra equipe na carteira) entra no TOTAL da equipe (antes só aparecia no card Fora do projeto e faltava no total); cada TV soma só a sua carteira.
  * v308 (04/12/2026) — Kalyl: "força a atualização geral": ao entrar refaz tudo de novo (1x), agora também a base do MoviMenta, as pastas do Drive e a outra promotoria.
  * v307 (04/12/2026) — Kalyl: lead do Victor que já estava IMPLANTADO (ou Standby) fica com ele; só vai para a Consolação o que está de Em contrato para trás. Os que já tinham ido: card antigo volta para o Victor (título original) e o card novo criado fica perdido com nota.
  * v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
@@ -7596,12 +7597,13 @@ function tvFormato_(u, P, FORA) {
   const D = tvDados_(u, P), T = D.T, FP = FORA || foraPorVendedor_();
   const foraT = D.vend.reduce((s, v) => { const f = FP[v.full] || {}; s.valor += f.valor || 0; s.qtd += f.qtd || 0; return s; }, { valor: 0, qtd: 0 });
   const extra = { valor: 0, qtd: 0, vidas: 0 }, hapX = [0, 0, 0];
+  let impMM = null; try { const B = mmBaseCiclo_(new Date()), E = B.manda && u ? B.equipe[u.nome] : null; if (E && E.imp) impMM = { qtd: E.imp[0], valor: Math.round(E.imp[1] * 100) / 100, vidas: E.imp[2] }; } catch (e) {}   // v310 (Kalyl: "faz isso bater"): Implantados = implantadas da carteira no MoviMenta
   try { const g = gestorForaPorUnidade_()[u ? u.nome : '']; if (g) { const h = g.hap || [0, 0, 0]; [0, 1, 2].forEach(i => { hapX[i] = h[i]; }); foraT.valor += g.valor - h[1]; foraT.qtd += g.qtd - h[0]; extra.valor = g.valor; extra.qtd = g.qtd; extra.vidas = g.vidas || 0; } } catch (e) {}   // v236: vendas do gestor no total da equipe · v309: e ENTRAM no Total (antes só apareciam no card Fora do projeto)
   const rotulo = { 'Negociação com estudo': 'Negociação c/ estudo', 'Aguardando documentação': 'Aguardando doc.' };
   return {
     equipe: u ? u.nome : 'Equipe', agora: null, ciclo: D.ciclo ? { chave: D.ciclo.chave, fim: D.ciclo.fim } : null, atualizado: Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm'),
     fora: foraT, extra: { valor: Math.round(extra.valor * 100) / 100, qtd: extra.qtd, vidas: extra.vidas }, meta2Extra: (CFG.TV || {}).meta2Extra || 5000, vendedores: D.vend.map(v => ({ convV: v.conv, fora: Math.round(((FP[v.full] || {}).valor || 0) * 100) / 100, meta: v.meta, metaVidas: v.metaVidas, vidas: v.fat[2] || 0, vidasProj: (v.fat[2] || 0) + (v.prev[2] || 0) + (v.sb[2] || 0), nome: v.nome.length > 11 ? v.nome.split(' ')[0] : v.nome, valor: Math.round((v.fat[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, hap: Math.round(v.fat[1] * 100) / 100, qtd: v.fat[0] + ((FP[v.full] || {}).qtd || 0), implantados: v.imp[0], implValor: Math.round((v.imp[1] || 0) * 100) / 100, previsao: Math.round(v.prev[1] * 100) / 100, proj: Math.round((v.fat[1] + v.prev[1] + v.sb[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, leads: v.mes, parado: v.novo })),   // v157: proj = meta atual + Ag. doc + Standby
-    kpis: { contratoImpl: { qtd: T.fat[0] + hapX[0], valor: Math.round((T.fat[1] + hapX[1]) * 100) / 100, vidas: T.fat[2] + hapX[2] }, implantados: { qtd: T.impC[0], valor: T.impC[1], vidas: T.impC[2] },
+    kpis: { contratoImpl: { qtd: T.fat[0] + hapX[0], valor: Math.round((T.fat[1] + hapX[1]) * 100) / 100, vidas: T.fat[2] + hapX[2] }, implantados: impMM || { qtd: T.impC[0], valor: T.impC[1], vidas: T.impC[2] },
       previsao: { qtd: T.ag[0], valor: T.ag[1], vidas: T.vAg, mais5: T.ag5[0], mais5Valor: T.ag5[1] }, parados5: T.ag5Lista.sort((a, b) => b.dias - a.dias).slice(0, 6).map(o => ({ cli: o.cli || 'cliente', vend: o.vend, dias: o.dias })), leads: { mes: T.mes, hoje: T.dia, conv: T.mes ? T.impC[2] / T.mes : 0, total: T.leadsT, convT: T.leadsT ? T.impT[2] / T.leadsT : 0 }, parados: T.novo },
     funil: D.funil.map(f => [rotulo[f.etapa] || f.etapa, f.qtd]),
     conquistas: D.conq.map(c => ({ vendedor: c.vend, cliente: c.cli || 'cliente', etapa: c.etapa, valor: c.valor, quando: c.quando, totEtapa: Math.round((c.totEtapa || 0) * 100) / 100, etapaCurta: rotulo[c.etapa] || c.etapa })),
@@ -9019,7 +9021,7 @@ function mmBaseCiclo_(agora) {
     if (r[0] === '' && r[9] === '') return; const d = r[1] instanceof Date ? r[1] : new Date(r[1]); if (!d || isNaN(d) || cicloImpl_(d).chave !== C.chave) return;
     noCiclo++; const st = String(r[6]); if (st === 'CANCELADA' || /^OUTRA PROMOTORIA/.test(String(r[11]))) return;   /* v302: outra promotoria não é venda */
     const val = Number(r[8]) || 0, vid = Number(r[7]) || 0, hap = r[5] === 'sim', imp = st === 'IMPLANTADA' || st === 'EM_IMPLANTACAO', e = String(r[3]), v = String(r[10] || '');
-    const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z() }; add(E.prod, val, vid);
+    const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z(), imp: z() }; add(E.prod, val, vid); if (imp) add(E.imp, val, vid);   // v310: implantadas da carteira (todas as operadoras) = card Implantados da TV
     let uV = null; if (v) try { uV = unidadeDe_(v); } catch (er) {}
     if (!v || (uV && uV.nome && semAcento_(uV.nome) !== semAcento_(e))) { add(E.semVend, val, vid); if (hap) add(E.semVendHap, val, vid); return; }   /* v309: venda de vendedora de OUTRA equipe nesta carteira (ex.: Wanderleia na Verus) conta no total DESTA equipe, não na TV da equipe dela — cada TV = a sua carteira no MoviMenta */
     const X = R.vend[v] = R.vend[v] || { hap: z(), hapImp: z(), fora: z(), equipe: e }; if (hap) { add(X.hap, val, vid); if (imp) add(X.hapImp, val, vid); } else add(X.fora, val, vid);
@@ -9861,7 +9863,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 309;
+const VERSAO_CODIGO = 310;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
