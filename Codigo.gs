@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
+ * VERSÃO: v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
+ * v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
  * v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
  * v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
  * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
@@ -2549,6 +2550,31 @@ function implBaixar_(jar, url) {
   b.setContentType({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', tif: 'image/tiff', tiff: 'image/tiff' }[e.toLowerCase()] || b.getContentType());
   return b;
 }
+/** v276 (Kalyl 04/12: "se você encontra os dados é porque não procurou direito da primeira vez"): UMA busca de card para toda proposta,
+ *  em TODAS as fontes, na ordem: 1) _orcamentos pelo nº do orçamento (ID oportunidade gravado pela automação) · 2) _orcamentos pelo telefone ·
+ *  3) _registros/leads (telefone do lead e telefones da ficha) · 4) telefones no título do card no funil · 5) nome do titular (1º nome + outro nome iguais, 1 card só).
+ *  Só devolve card que existe; nunca cria card nem linha (sem duplicidade). Devolve { card, fonte } ou { card: '' }. */
+var __CARD_IDX = null;
+function cardIdx_() {
+  if (__CARD_IDX) return __CARD_IDX;
+  const ss = SpreadsheetApp.getActive(), X = { porOrc: {}, porTel: {}, foto: {}, nomes: [] };
+  lerFotoFunil_().forEach(f => { const id = String(f[0]); X.foto[id] = f;
+    String(f[1] || '').split('|').forEach(parte => { const d = parte.replace(/\D/g, ''); if (d.length >= 10 && d.length <= 13) { const k = telChave_(d); if (k && !X.porTel[k]) X.porTel[k] = { card: id, fonte: 'telefone no card' }; } });
+    if (!/perdid/i.test(String(f[6] || ''))) X.nomes.push([id, semAcento_(String(f[1] || '').split('|')[0]).split(/\s+/).filter(w => w.length > 2)]); });
+  try { const a = ss.getSheetByName(ABA_ORC); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => { const card = String(r[7] || '').replace(/\.0+$/, '').trim(); if (!/^\d+$/.test(card)) return;
+      const nu = String(r[3] || '').trim(); if (nu && !X.porOrc[nu]) X.porOrc[nu] = { card, fonte: 'orçamento no ASI' };
+      const k = telChave_(r[2]); if (k) X.porTel[k] = { card, fonte: 'telefone do orçamento' }; }); } catch (e) {}
+  try { const m = mapaTelDeal_(); Object.keys(m).forEach(k => { if (m[k] && m[k].deal && !X.porTel[k]) X.porTel[k] = { card: String(m[k].deal), fonte: 'telefone do lead' }; }); } catch (e) {}
+  return (__CARD_IDX = X);
+}
+function cardDoCliente_(nu, tel, nome) {
+  const X = cardIdx_(); nu = String(nu || '').trim();
+  if (nu && X.porOrc[nu]) return X.porOrc[nu];
+  const k = telChave_(tel); if (k && X.porTel[k]) return X.porTel[k];
+  const alvo = semAcento_(nome).split(/\s+/).filter(w => w.length > 2);
+  if (alvo.length >= 2) { const ach = X.nomes.filter(([, n]) => n[0] === alvo[0] && n.slice(1).some(w => alvo.slice(1).indexOf(w) >= 0)); if (ach.length === 1) return { card: ach[0][0], fonte: 'nome do titular' }; }
+  return { card: '' };
+}
 var __ASI_RELOGOU = false;
 function implantacoesAsi_(props, contratos, dealDoTel) {
   const C = CFG.IMPLANTACAO, alvo = {};
@@ -2611,6 +2637,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       const achados = Object.keys(foto).filter(id => { const n = semAcento_(String(foto[id][1]).split(' | ')[0]).split(/\s+/); return alvoN.length >= 2 && n[0] === alvoN[0] && n.slice(1).some(w => alvoN.slice(1).indexOf(w) >= 0); });
       if (achados.length === 1) deal = achados[0];
     }
+    if (!deal) deal = cardDoCliente_(nu, item.phone, tit.name || item.holder_name).card;   /* v276: busca em todas as fontes */
     const vend = deal && foto[deal] ? String(foto[deal][4] || '') : '';
     const uni = vend ? unidadeDe_(vend) : null;
     const registroAuto = uni ? (uni.registro || uni.nome) : 'Unidade não identificada';
@@ -9351,7 +9378,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 275;
+const VERSAO_CODIGO = 276;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9903,7 +9930,7 @@ function movimentaFila_(props, forcar) {
   };
   // PF — toda proposta do ASI com pasta de implantação no Drive
   ler(ABA_IMPL, IMPL_CAB.length).forEach(r => {
-    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]), f = foto[card], d = dPF[nu] || [], st0 = txt(r[3]), st = !/processad|autorizad|cancel|recus/i.test(st0) && procASI[nu] ? procASI[nu].st : st0, stS = semAcento_(st);   // v252: pasta com status antigo (ex.: Aguardando Pagamento) e o ASI já Processado → vale o ASI
+    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]) || cardDoCliente_(nu, '', r[1]).card, f = foto[card],   /* v276: pasta feita sem card → procura de novo em todas as fontes */ d = dPF[nu] || [], st0 = txt(r[3]), st = !/processad|autorizad|cancel|recus/i.test(st0) && procASI[nu] ? procASI[nu].st : st0, stS = semAcento_(st);   // v252: pasta com status antigo (ex.: Aguardando Pagamento) e o ASI já Processado → vale o ASI
     const cgP = CRIAR_CARDS_KALYL.find(x => x.proposta === nu && x.vend), reg = txt(c[5]) || txt(c[4]), u = (cgP ? unidadeDe_(cgP.vend) : null) || uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);   // v240
     monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: cgP && card ? primeiroNome_(cgP.vend) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
       sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : procASI[nu] && procASI[nu].data ? dt(procASI[nu].data) : '',
@@ -9911,7 +9938,8 @@ function movimentaFila_(props, forcar) {
   });
   // v252 (Kalyl 03/12): PF Processada no ASI que ainda NÃO tem pasta no Drive também entra (para mover/cadastrar no MoviMenta)
   { const jaPF = {}; linhas.forEach(l => { jaPF[l[MM_C['Nº proposta']]] = 1; });
-    Object.keys(procASI).forEach(nu => { if (jaPF[nu] || !/^\d+$/.test(nu)) return; const x = procASI[nu], f = foto[x.card], u = f ? unidadeDe_(String(f[4] || '')) : null;
+    Object.keys(procASI).forEach(nu => { if (jaPF[nu] || !/^\d+$/.test(nu)) return; const x = procASI[nu]; if (!x.card) x.card = cardDoCliente_(nu, x.tel, x.nome).card;   /* v276 */
+      const f = foto[x.card], u = f ? unidadeDe_(String(f[4] || '')) : null;
       monta({ nu, tipo: 'PF', cli: f ? String(f[1] || '').split('|')[0].trim() : (x.nome || ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: x.st, alvo: 'Implantada',
         vig: x.data ? dt(x.data) : '', plano: '', valor: orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: vid(x.card) || '', pasta: '', outra: !!outra[nu], obs: 'Processada no ASI · ainda sem pasta no Drive' }); }); }
   // PME — toda proposta enviada no portal de vendas do Planium
@@ -9928,7 +9956,7 @@ function movimentaFila_(props, forcar) {
     const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });   /* v274: o telefone do card vem formatado "(51) 98206-4548" — antes virava pedaços de 2/5/4 dígitos e NENHUM card era achado (Girlene, Moacir, Matheus, Eliene ficaram "sem card") */
     ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando pagamento|assinado|processad|autorizad/.test(stS)) return; jaH[nu] = 1;
       const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
-      const card = telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;
+      const card = cardDoCliente_(nu, r[3] || r[2], r[8]).card || telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;   /* v276 */
       monta({ nu, tipo: 'PF', cli: txt(r[8]) || (f ? String(f[1] || '').split('|')[0].trim() : ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
         alvo: /processad|autorizad/.test(stS) ? 'Implantada' : 'Em Análise', vig: '', plano: '', valor: Number(r[6]) || '', vidas: card ? vid(card) || '' : '', pasta: '', outra: !!outra[nu], data: d0, obs: 'No ASI · a pasta no Drive é criada sozinha' }); }); }
   // v270: PME ainda em digitação no Planium (sem nº) — só aparece; sobe sozinha quando for enviada e ganhar o nº

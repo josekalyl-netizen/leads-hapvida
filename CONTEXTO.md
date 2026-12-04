@@ -230,3 +230,8 @@ Correção v273 (commit neste branch):
   3. Sem pasta não há e-mail, telefone, CPF, plano nem vidas, e a API recusa.
   4. O texto da aba mandava o humano preencher tudo (corrigido na v275).
 - **Próxima sessão:** confirmar no `_status` "rodando v275", conferir se a linha "Pastas de implantação" mostra pasta criada para as 6 e se a aba mostra Equipe preenchida. Se continuar "ASI não devolveu o contrato" mesmo depois do relogin, investigar `getFullContractByBudgetId` (ação `ASI_ACAO_CONTRATO`) para esses budget_id.
+- **v276 (Kalyl: "corrigir a ponto de não haver mais erros"; "não pode haver nenhuma duplicidade"):**
+  - Nova busca central `cardDoCliente_(nu, tel, nome)` com índice `cardIdx_()`. Ela procura nesta ordem: _orcamentos pelo nº do orçamento → telefone do orçamento → telefone do card no funil → `mapaTelDeal_` (lead e ficha) → nome do titular (só se der 1 card).
+  - É usada em `implantacoesAsi_` e na aba MoviMenta, nos blocos _implantacao, procASI e _orc_hist.
+  - Só liga a um card que já existe: nunca cria card nem linha.
+  - Simulação offline sobre a planilha de 04/12 ~10h: das 6 PF "sem card", 5 foram achadas (Girlene pelo orçamento; Moacir ×2, Matheus e Eliene pelo orçamento/telefone). **Não achada: Thais 4842954.** Todas as PME de `_planium_propostas` têm card. Só 1 pasta no Drive está sem card: Valdecir 4777837, cuja equipe o Kalyl já informou (`MM_EQUIPE_INFORMADA`).
