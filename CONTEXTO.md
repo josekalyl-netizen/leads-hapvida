@@ -361,3 +361,4 @@ Correção v273 (commit neste branch):
   - Quem faz: Equipe do Kalyl.
   - Ao marcar ✔, o status vira Cancelada.
 - **Pergunta do Kalyl, vendedores das repetidas:** Anderson Souza Franco (4785672) é da Wanderleia; Joana Stefany (4812985) é da Kevelin. Aguarda o Kalyl dizer se cancela.
+- **Kalyl: "mantém apenas uma" (Anderson Souza Franco e Joana).** v289: 4785672 (Wanderleia) e 4812985 (Kevelin) entraram em `MM_CANCELADA_INFORMADA`. Viram ação "Cancelar no painel do MoviMenta…" e saem das contas. Ficam 4800250 e 4831036, ambas Implantadas.
