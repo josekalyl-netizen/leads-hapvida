@@ -430,3 +430,7 @@ Correção v273 (commit neste branch):
   - **v297:** a meta da TV (fat) e os implantados do ciclo (impC) voltam a ser contados exatamente como na v289, pelo card no PipeRun e pela data em que ele entrou em Em contrato/Implantado. As mudanças da v290/v291 na meta foram desfeitas.
   - **Fora do projeto:** volta à data do card (`created_at`). O ganho em outra etapa continua contando, pela data do ganho (pedido do Kalyl).
   - **Mantidos:** a pendência "definir qual é a equipe" na aba e no `_status` (só aviso, não muda número), a v294 (implantado pela data de implantação) e a v296 (Victor em novembro).
+- **Leads do Victor, conferência das 15:20:**
+  - **Situação:** nada distribuído; a aba `_victor_redist` não existia.
+  - **Causa:** a chamada ficava no fim do `rodar` (t0 < 180 s). A automacao@ está no freio e a kalylsoares@ não chegava lá a tempo.
+  - **v298:** `victorRedistribuir_` passou para o início do `rodar`, logo depois de `mmUrgenteEnviar_`, com até ~90 s e 40 cards por rodada.

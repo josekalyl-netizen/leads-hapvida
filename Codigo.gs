@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
+ * VERSÃO: v298 (04/12/2026) — Leads do Victor: a redistribuição roda no INÍCIO da rodada (no fim não chegava a vez: freio/tempo), até ~90 s e 40 cards por rodada.
+ * v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
  * v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
  * v295 (04/12/2026) — Kalyl: "nada mais fica com o Victor": além do card novo, o card ANTIGO (histórico, título HISTÓRICO · …) também passa para quem recebeu o lead; nas contas (TV/Desempenho/fora do projeto) o histórico antigo continua sendo do Victor, para não inflar ninguém.
  * v294 (04/12/2026) — Kalyl corrigiu: implantado (valor e VIDAS) conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência — Desempenho, Painel de Implantação e TV.
@@ -484,6 +485,7 @@ function rodar() {
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
+    try { if (Date.now() - t0 < 150000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }   /* v298: no INÍCIO da rodada (no fim nunca chegava a vez), até ~90 s por rodada */
     try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }   /* v286: Desempenho, Painel de Implantação e TV no início da rodada (estavam parados desde 09:42: a rodada acabava antes de chegar lá); não gasta cota de chamadas */   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
@@ -527,7 +529,6 @@ function rodar() {
     // v127: gestão de leads — origem Hapvida nas abas, perdidos → fila de retrabalho, importação de base, envio da abordagem ativa (só se ligado)
     try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }   // v140
     try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }   // v140
-    try { if (Date.now() - t0 < 180000) victorRedistribuir_(props, t0); } catch (e) { props.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props, e); Logger.log('Leads do Victor: ' + e); }   // v293
     try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207
     try { if (Date.now() - t0 < 190000) mmContratoPME_(props, t0); } catch (e) { Logger.log('Contrato PME: ' + e); }   // v263
     try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }   // v212
@@ -8806,13 +8807,13 @@ function victorRedistribuir_(props, t0) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r[8] === 'feito' && r[7] !== '') {   // v295 (Kalyl: "nada mais fica com o Victor"): o card antigo (histórico) também sai do nome dele → vai para quem recebeu o card novo
-      if (Date.now() - t0 > 200000 || erros >= 3) break; mudou = true;
+      if (Date.now() - t0 > 90000 || erros >= 3) break; mudou = true;
       try { const dn = mapaV[String(r[6])]; if (!dn || !dn.id) throw new Error('sem usuário para ' + r[6]); pr_('put', '/deals/' + String(r[0]), { owner_id: Number(dn.id) }); r[8] = 'feito · antigo transferido'; r[9] = new Date(); feitos++; }
       catch (e) { erros++; marcarCota_(props, e); Logger.log('Victor antigo ' + r[0] + ': ' + e); }
       continue;
     }
     if (r[8] !== 'pendente') continue;
-    if (Date.now() - t0 > 200000 || feitos >= 40 || erros >= 3) break;
+    if (Date.now() - t0 > 90000 || feitos >= 40 || erros >= 3) break;
     const old = String(r[0]), v = String(r[6]), dono = mapaV[v]; mudou = true;
     try {
       if (!dono || !dono.id) throw new Error('sem usuário no PipeRun para ' + v);
@@ -9652,7 +9653,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 297;
+const VERSAO_CODIGO = 298;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
