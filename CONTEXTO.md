@@ -188,3 +188,16 @@
 - Próximo passo: aguardando o Kalyl dizer por qual pendência começar.
 
 **Regra para qualquer sessão:** ao terminar um trabalho, acrescentar aqui uma entrada com data/hora, branch, o que foi feito, commits e o que ficou pendente; fazer commit e push.
+
+**04/12/2026 (tarde) — branch `claude/stoic-volta-a72g2w` — diagnóstico do fluxo + v273 (AINDA NÃO ESTÁ EM PRODUÇÃO).**
+Sem acesso à planilha, ao Drive ou ao MoviMenta nesta sessão: o diagnóstico foi feito lendo o código.
+Problemas encontrados no código:
+1. **PME parava inteira com o freio de cota.** `planiumPropostasAtualizar_`, que lê o Planium e dispara `planiumPastas_` e `planiumAndamento_`, só era chamada dentro de `implDatasAtualizar_`. Essa função fica **depois** do ponto de saída do freio/revezamento e ainda exige `contaLivre_` (sem freio). Com a conta principal em 80% da cota (16.119/20.000), nenhuma PME nova era lida, ganhava pasta ou entrava na aba MoviMenta. Por isso a correção da v270 para as PME em digitação também nunca rodou.
+2. **`_status` parado.** `gravarStatus_()` só roda no fim da rodada. Quando a rodada sai pelo revezamento, ele não é chamado. Isso explica o "Atualizado em 08:51".
+3. **PF sem card não sobe no MoviMenta.** `mmUrgenteEnviar_` exige a coluna Equipe. A pasta é criada mesmo sem card ("Unidade não identificada"), mas o cadastro fica parado até o Kalyl dizer de quem é a venda. Isso é regra (perguntar ao Kalyl), não bug.
+4. **Risco de dado errado na PF.** Em `implantacoesAsi_`, quando o valor do orçamento não bate com nenhum plano do ASI, o plano vira `'Plano ' + PlanCode`, ou seja, um código e não o nome. Não foi alterado: precisa conferir na aba se aparece "Plano <código>".
+Correção v273 (commit neste branch):
+- No início do `rodar()`, antes de `mmContratoPME_`: `planiumPropostasAtualizar_(props0, true, 5)` a cada 30 min (`PLANIUM_PROP_ULTIMA`), mesmo com o freio, até 45 s de rodada. A própria função respeita `cotaRecusada_`.
+- `gravarStatus_()` antes do `return` do revezamento.
+- `VERSAO_CODIGO = 273`, `node --check` OK.
+**Para entrar em produção:** levar o commit para o `claude/relaxed-cori-57cnjz`. Isso só pode ser feito com autorização do Kalyl.

@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
+ * VERSÃO: v273 (04/12/2026) — Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
+ * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
  * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
  * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
@@ -451,6 +452,7 @@ function rodar() {
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
+    try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 30 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
@@ -458,7 +460,7 @@ function rodar() {
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
-    if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); return; }   // v162: reveza entre as 3 contas
+    if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }   /* v273: _status gravado também na saída do revezamento */   // v162: reveza entre as 3 contas
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }   // v164
     try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }   // v218
@@ -9345,7 +9347,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 272;
+const VERSAO_CODIGO = 273;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
