@@ -250,3 +250,12 @@ Correção v273 (commit neste branch):
   - Simulação: 31 linhas estavam sem e-mail/telefone na aba, e 16 se resolvem só pelo lead. O resto vem da planilha de dados da pasta ou do Planium.
 - **Thais 4842954:** CANCELADA. É cliente do Vitor Henrique e desistiu (Kalyl 04/12). Está em `MM_CANCELADA_INFORMADA`: status "Cancelada (não foi ao MoviMenta)", situação ✅, não é cadastrada e não ganha pasta.
 - **Limite da API do MoviMenta:** os campos enviados são só os que o código já conhece (`mmCorpo_`). Não há documentação no repo de campos extras (endereço, nascimento etc.), e mandar campo desconhecido pode dar 400 em tudo. Para incluir mais campos é preciso a documentação da API.
+- **v279 (Kalyl: "não pode estar no MoviMenta sem pasta"; inverter só em extrema urgência, e criar a pasta logo em seguida):**
+  - `mmFaltando_().noMM`: PF com status no MoviMenta (coluna ou `MM_API_ST`), sem pasta, não cancelada. Essas propostas vão para a frente de `implUrg_()` (nova tentativa a cada 10 min) e têm o peso mais alto no `prio` de `implantacoesAsi_`.
+  - `_status` › Pastas de implantação mostra "⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): …" ou "nenhuma proposta no MoviMenta sem pasta".
+  - `movimentaEnviar_`: na ordem normal, a pasta vem antes do MoviMenta. PF sem pasta só sobe antes quando `mmPodeSemPasta_` libera:
+    - a proposta está em `MM_URGENTE`; ou
+    - a Hapvida já processou/autorizou/implantou; ou
+    - a pasta falhou 4 vezes (cerca de 2h).
+  - Quando sobe sem pasta, a Observação registra o motivo e a pasta passa a ser a 1ª prioridade.
+  - PME não entra nessa trava: `planiumPastas_` cria a pasta de todas as linhas em toda rodada.

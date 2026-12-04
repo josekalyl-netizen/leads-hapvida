@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
+ * VERSÃO: v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
+ * v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
  * v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
  * v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
  * v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
@@ -679,7 +680,7 @@ function gravarStatus_() {
     ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
     ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],   /* v270 */
     ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],   // v156
-    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
+    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (() => { try { const x = mmFaltando_().noMM; return x.length ? ' · ⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): ' + x.join(', ') : ' · nenhuma proposta no MoviMenta sem pasta'; } catch (e) { return ''; } })() + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
     ['E-mails (cota de envio)', (() => { try { return `restam ${MailApp.getRemainingDailyQuota()} destinatários hoje nesta conta · log de cada envio na aba oculta "_emails"`; } catch (e) { return 'erro: ' + e.message; } })()],
     ['Chamadas externas hoje (cota)', `${uf24_(props)} nas últimas 24h de ${ufLimite_(props)} (${ufHoje_(props)} desde 00h) · ${limitesAltos_(props) ? '✅ LIMITES DO WORKSPACE PAGO LIBERADOS desde ' + props.getProperty('LIMITES_ALTOS_DESDE') : 'conta ainda com limite de conta nova'}${freio_(props) ? ' · 🛑 FREIO (80%): só entrada de leads, fila e criação de card' : economia_(props) ? ' · 🐢 MODO ECONOMIA (funil 15 min, jornada 45 min, PME pausado)' : ' · velocidade normal'}` + (cotaRecusada_(props) ? ' · Google recusando chamadas agora: jornada/funil/ASI/Drive tentam de novo a cada 1h, entrada de leads segue' : '')],
     ['Abordagem ativa (retrabalho)', (retrabCfg_().envioLigado === true ? 'FILA ABERTA (carteira ativa)' : 'FILA FECHADA (carteira ativa)') + ' · ' + retrabResumo_()],
@@ -2616,7 +2617,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  const urgL = implUrg_(), prio = nu => (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
+  const urgL = implUrg_(), noMM0 = mmFaltando_().noMM, prio = nu => (noMM0.indexOf(nu) >= 0 ? 4 : 0) + (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
   const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {   // v243: urgentes primeiro
     if (urgL.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
     if ((e.r[10] || '|') !== corr(nu)) return true;   // correção feita na aba de controle
@@ -2759,9 +2760,10 @@ function implSemear_(props) {
 const IMPL_URGENTE = ['4840424', '4838057', '4836446', '4840415'];   /* v262: Gabriella Silva — Processada no ASI sem pasta (Kalyl 03/12) */
 /** v266: urgentes = lista fixa + TODA linha "Falta cadastrar" da aba MoviMenta sem status e sem pasta no Drive (a automação acha sozinha). */
 function mmFaltando_() {
-  const r = { semPasta: [], comPasta: [] };
-  try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA);
-    movimentaLerPorCab_(a).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
+  const r = { semPasta: [], comPasta: [], noMM: [] };   /* v279: noMM = já está no MoviMenta e ainda sem pasta no Drive → 1ª prioridade de pasta */
+  try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); let st = {}; try { st = JSON.parse(PropertiesService.getScriptProperties().getProperty('MM_API_ST') || '{}'); } catch (e) {}
+    movimentaLerPorCab_(a).forEach(o => { const nu = String(o['Nº proposta'] || '').trim(), stMM = String(o['Status no MoviMenta (hoje)'] || '').trim() || String(st[nu] || '');
+      if (nu && stMM && !/cancel/i.test(stMM + ' ' + String(o['SITUAÇÃO'] || '')) && !MM_CANCELADA_INFORMADA[nu] && !String(o['Pasta no Drive'] || '').trim() && o['Tipo'] !== 'PME') r.noMM.push(nu);
       if (!nu || !/falta cadastrar/i.test(String(o['SITUAÇÃO'] || '')) || String(o['Status no MoviMenta (hoje)'] || '').trim()) return;
       (String(o['Pasta no Drive'] || '').trim() ? r.comPasta : r.semPasta).push(nu); }); } catch (e) {}
   return r;
@@ -2770,15 +2772,16 @@ let __IMPL_URG = null;
 function implUrg_() {
   if (__IMPL_URG) return __IMPL_URG;
   const props = PropertiesService.getScriptProperties(); let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
-  const auto = mmFaltando_().semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || Date.now() - tent[nu].ts > 30 * 60000));   /* tenta de novo a cada 30 min, até 8 vezes; depois a linha da aba diz o que fazer */
-  __IMPL_URG = IMPL_URGENTE.concat(auto); return __IMPL_URG;
+  const f = mmFaltando_(), auto = f.semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || Date.now() - tent[nu].ts > 30 * 60000));   /* tenta de novo a cada 30 min, sem limite */
+  const noMM = f.noMM.filter(nu => !tent[nu] || Date.now() - tent[nu].ts > 10 * 60000);   /* v279: já no MoviMenta sem pasta → na frente de tudo, de novo a cada 10 min */
+  __IMPL_URG = noMM.concat(IMPL_URGENTE.filter(nu => noMM.indexOf(nu) < 0), auto.filter(nu => noMM.indexOf(nu) < 0)); return __IMPL_URG;
 }
 function implAutoTentou_(props) {
   let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
   implUrg_().forEach(nu => { if (IMPL_URGENTE.indexOf(nu) < 0) tent[nu] = { n: ((tent[nu] && tent[nu].n) || 0) + 1, ts: Date.now() }; });
-  const vivos = {}; mmFaltando_().semPasta.forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; });
+  const f = mmFaltando_(), vivos = {}; f.semPasta.concat(f.noMM).forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; });
   props.setProperty('IMPL_AUTO_TENT', JSON.stringify(vivos)); __IMPL_URG = null;
-  try { const sp = mmFaltando_().semPasta, pu = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'), fica = {}; Object.keys(pu).forEach(nu => { if (sp.indexOf(nu) >= 0) fica[nu] = pu[nu]; }); props.setProperty('IMPL_PULOU', JSON.stringify(fica)); } catch (e) {}
+  try { const sp = f.semPasta.concat(f.noMM), pu = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'), fica = {}; Object.keys(pu).forEach(nu => { if (sp.indexOf(nu) >= 0) fica[nu] = pu[nu]; }); props.setProperty('IMPL_PULOU', JSON.stringify(fica)); } catch (e) {}
 }
 /** v266: motivo de uma proposta ter ficado sem pasta (aparece no _status, sem dado pessoal). */
 function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
@@ -9396,7 +9399,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 278;
+const VERSAO_CODIGO = 279;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9828,6 +9831,14 @@ function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem stat
     const x = movimentaEnviar_(props, nu); props.setProperty('MM_TESTE_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' · urgente ' + nu + ': ' + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'sem retorno')); });
   if (mudou) { const vivos = {}; auto.concat(MM_URGENTE).forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; }); props.setProperty('MM_AUTO_TENT', JSON.stringify(vivos)); }
 }
+/** v279 (Kalyl 04/12): não pode estar no MoviMenta sem pasta. Inverter (MoviMenta antes da pasta) só quando é urgente:
+ *  na lista MM_URGENTE · a Hapvida já processou/autorizou/implantou · ou a pasta já falhou 4 vezes (~2h). Devolve o motivo ou ''. */
+function mmPodeSemPasta_(props, nu, o) {
+  if (MM_URGENTE.indexOf(nu) >= 0) return 'urgente (Kalyl)';
+  if (/processad|autoriz|implantad/.test(semAcento_(String(o['Situação na Hapvida'] || '')).toLowerCase())) return 'a Hapvida já processou';
+  let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
+  return tent[nu] && tent[nu].n >= 4 ? 'pasta não saiu em ~2h de tentativas' : '';
+}
 function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
   const teste = props.getProperty('MM_TESTE');
   if (!teste) return;
@@ -9892,7 +9903,7 @@ function movimentaFila_(props, forcar) {
     if (!f.length && msg) out.push('o envio automático deu erro (' + String(msg).slice(0, 60) + ') — cadastrar à mão ou esperar a próxima tentativa');
     if (o.tipo === 'PF' && !o.pasta) {   /* v275 (Kalyl 04/12: "não sobe sozinho, tem que subir sozinho"): PF sem pasta — e-mail, telefone, CPF, plano e vidas VÊM da pasta; ninguém preenche à mão */
       const eq = out.filter(x => /^sem equipe/.test(x));
-      return ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha.' + (eq.length ? ' ⚠ Única coisa que trava: ' + eq.join('') + '.' : ' Não precisa fazer nada.'); }
+      return ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha. Se for urgente (Hapvida já processou ou a pasta demorar ~2h), cadastra antes e a pasta vira a 1ª prioridade.' + (eq.length ? ' ⚠ Única coisa que trava: ' + eq.join('') + '.' : ' Não precisa fazer nada.'); }
     return out.length ? ' ⚠ NÃO SOBE SOZINHO — ' + out.join(' · ') + '. Depois disso a automação cadastra sozinha (ou cadastre à mão e marque Feito ✔).' : ''; };
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
@@ -10162,6 +10173,8 @@ function movimentaEnviar_(props, so) {
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
+      const semPasta = o['Tipo'] !== 'PME' && !txt(o['Pasta no Drive']), urg = semPasta ? mmPodeSemPasta_(props, nu, o) : '';
+      if (semPasta && !so && !urg) continue;   /* v279: ordem normal = pasta no Drive ANTES do MoviMenta; sem pasta só sobe se for urgente */
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
       if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta, ts: Date.now() }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
@@ -10172,7 +10185,8 @@ function movimentaEnviar_(props, so) {
           let movida = false; if (/implantad/i.test(txt(o['Lançar como']))) { const r2 = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(r.id), { novoStatus: 'IMPLANTADA' }); if (r2.code === 200) { st[nu] = 'Implantada'; movida = true; res.movidas++; } }
           anota(i, movida ? 'Implantada' : 'Em Análise', movida ? 'cadastrada e movida para Implantada (Projeto Hapvida)' : 'cadastrada (Em Análise + Projeto Hapvida) · ID guardado: a automação acompanha o status sozinha');
         } else anota(i, 'Em Análise', 'MoviMenta respondeu ' + r.code + ' (cadastrada, Em Análise) · resposta: ' + (r.corpo || '(vazia)') + ' · se não aparecer no painel, avisar');   /* v270 */
-        res.msgs.push(`${nu}: ✅ cadastrada`); }
+        if (semPasta) { anota(i, '', `subiu ANTES da pasta (${urg || 'teste'}) — a pasta no Drive é agora a 1ª prioridade da automação`); }
+        res.msgs.push(`${nu}: ✅ cadastrada` + (semPasta ? ' (sem pasta ainda — pasta em 1ª prioridade)' : '')); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
     } else if (id && (sit === MM_SIT.mover || sit === MM_SIT.cancelar)) {
       feitos++; const novo = sit === MM_SIT.mover ? 'IMPLANTADA' : 'CANCELADA';
