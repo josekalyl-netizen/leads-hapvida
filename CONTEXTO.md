@@ -259,3 +259,15 @@ Correção v273 (commit neste branch):
     - a pasta falhou 4 vezes (cerca de 2h).
   - Quando sobe sem pasta, a Observação registra o motivo e a pasta passa a ser a 1ª prioridade.
   - PME não entra nessa trava: `planiumPastas_` cria a pasta de todas as linhas em toda rodada.
+- **Conferência 04/12 10:31 (planilha):**
+  - Planilha rodando v276 → v277 aplicada às 10:29. A v278 e a v279 ainda estavam a caminho.
+  - As 6 PF de hoje têm equipe (Isabela, Karoline ×3, Wanderleia), menos a Thais. A Thais fica cancelada pela v278.
+  - Pastas: continuam todas sem pasta, "ASI não devolveu o contrato" às 10:29, mesmo depois do relogin da v273.
+  - "PME em digitação": "não consegui ler a lista".
+  - Nenhuma PF está no MoviMenta sem pasta.
+  - automacao@ no freio (17.884/20.000). kalylsoares@ tem cota. josekalyl@ continua parada desde 29/11.
+- **v280:** em `implantacoesAsi_`, quando o ASI não devolve o contrato:
+  - a resposta passa a ser lida em qualquer linha do RSC;
+  - tenta também o `budget.id` que vem pelo telefone (a trava de nº do orçamento continua);
+  - `IMPL_PULOU` registra o motivo exato: HTTP, resposta ilegível, notFound ou recusado.
+  - Próximo passo: ler esse motivo no `_status` e corrigir a causa.

@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
+ * VERSÃO: v280 (04/12/2026) — PF sem pasta ("ASI não devolveu o contrato"): lê a resposta do ASI em qualquer linha, tenta também o orçamento dado pelo telefone e grava no _status o motivo exato (HTTP, não existe, recusado)
+ * v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
  * v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
  * v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
  * v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
@@ -2637,15 +2638,19 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     // budget + contrato completo (por telefone; confere o nº do orçamento)
     const r1 = ufFetch_(CFG.ASI_URL + '/api/user-by-phone?phone=' + tel + '&productType=PF', { muteHttpExceptions: true, followRedirects: false, headers: { Cookie: asiCookieTxt_(jar), Accept: 'application/json' } });
     const d = r1.getResponseCode() === 200 ? (asiJson_(r1.getContentText()) || {}) : {};
-    const budgetId = item.budget_id || (d.budget && d.budget.id);
+    let budgetId = item.budget_id || (d.budget && d.budget.id);
     if (!budgetId) { implPulou_(props, nu, 'sem ID do orçamento no ASI'); return; }
-    const pedir = () => ufFetch_(CFG.ASI_URL + '/asi/painel', { method: 'post', muteHttpExceptions: true, followRedirects: false, contentType: 'text/plain;charset=UTF-8', payload: JSON.stringify([budgetId]),
-      headers: { 'Next-Action': acao, Accept: 'text/x-component', Origin: CFG.ASI_URL, Cookie: asiCookieTxt_(jar) } });
-    const lerC = x => rscLinha_(x.getContentText(), 1);
+    let ultHttp = 0;
+    const pedir = () => { const x = ufFetch_(CFG.ASI_URL + '/asi/painel', { method: 'post', muteHttpExceptions: true, followRedirects: false, contentType: 'text/plain;charset=UTF-8', payload: JSON.stringify([budgetId]),
+      headers: { 'Next-Action': acao, Accept: 'text/x-component', Origin: CFG.ASI_URL, Cookie: asiCookieTxt_(jar) } }); ultHttp = x.getResponseCode(); return x; };
+    const lerC = x => { const t = x.getContentText(), a = rscLinha_(t, 1); return a && (a.ok !== undefined || a.notFound) ? a : (rscLinha_(t, null, '"ok"') || rscLinha_(t, null, '"notFound"') || a); };   /* v280: a resposta pode vir em outra linha do RSC */
     let cj = lerC(pedir());
     if (!cj || (cj.ok === undefined && !cj.notFound)) { acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); }
     if (!(cj && cj.ok && cj.data) && !__ASI_RELOGOU) { __ASI_RELOGOU = true; try { jar = asiLogin_(props); acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); } catch (x) { Logger.log('ASI relogin (pasta): ' + x); } }   /* v273: 04/12 as 6 PF do dia ficaram sem pasta com "ASI não devolveu o contrato" (sessão do ASI vencida) → entra de novo 1x e tenta */
-    const c = cj && cj.ok && cj.data; if (!c) { implPulou_(props, nu, 'ASI não devolveu o contrato'); return; }
+    const alt = d.budget && d.budget.id && String(d.budget.id) !== String(budgetId) ? d.budget.id : '';
+    if (!(cj && cj.ok && cj.data) && alt) { budgetId = alt; cj = lerC(pedir()); }   /* v280: tenta também o orçamento que o ASI dá pelo telefone */
+    const c = cj && cj.ok && cj.data;
+    if (!c) { const diag = 'HTTP ' + ultHttp + (!cj ? ', resposta ilegível' : cj.notFound ? ', o ASI diz que não existe contrato para o orçamento' : cj.ok === false ? ', recusado: ' + String(cj.error || cj.message || '').replace(/\d{4,}/g, '#').slice(0, 60) : ', sem dados'); implPulou_(props, nu, 'ASI não devolveu o contrato (' + diag + ')'); return; }   /* v280: motivo exato no _status */
     if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) { implPulou_(props, nu, 'o ASI devolveu outro orçamento (' + c.hapvidaNuOrcamento + ')'); return; }   // telefone com outro orçamento mais novo: não mistura
     const pes = implPessoas_(c), tit = pes[0] || {};
     const cli = String(tit.name || item.holder_name || 'Cliente').trim();
@@ -9399,7 +9404,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 279;
+const VERSAO_CODIGO = 280;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
