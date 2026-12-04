@@ -412,3 +412,17 @@ Correção v273 (commit neste branch):
   - **Aba MoviMenta (o que a automação manda para a Verus):** 46 propostas, 75 vidas, R$ 20.620; 31 implantadas, com 50 vidas e R$ 11.097.
   - **Carteira da Verus no MoviMenta:** 74 contratos, 116 vidas, R$ 48.237; 57 implantações.
   - **Diferença:** cerca de 28 contratos lançados na Verus fora da automação (vendas fora do projeto ou outras). Como não há GET no MoviMenta, é preciso a exportação da carteira para cruzar.
+- **Conferência agendada (15:23Z, planilha das 12:18, rodando v293; v294 e v295 já aplicadas no Apps Script):**
+  - **Desempenho e Painel em dia:** Desempenho 12:15, Painel 12:17.
+  - **Dezembro bate entre Desempenho e Painel:**
+    - Em contrato + Ag. pagamento: R$ 1.983,36 (8 vidas);
+    - Standby: R$ 1.160,49 (5 vidas);
+    - Implantado: R$ 6.813,39 (23 vidas).
+  - **Régua com 2 contratos no mesmo card:**
+    - 65324930: 917349 + 1187021;
+    - 65900124: 4841403 + 4827410.
+  - **Definir equipe:** 4777837.
+  - **PME em digitação:** "não consegui ler" (erro de leitura no Planium).
+  - **Leads do Victor:** aguardando a 1ª rodada.
+  - **Contas:** a automacao@ está no freio (16.973/20.000); kalylsoares@ OK; josekalyl@ parada desde 29/11.
+  - **Janeiro/2027:** aparece 1 vida implantada (1199712, vigência 30/01). Deve ir para dezembro com a v294.
