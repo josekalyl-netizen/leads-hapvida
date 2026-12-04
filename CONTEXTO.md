@@ -579,3 +579,19 @@ Correção v273 (commit neste branch):
   - 11 com "fica com o Victor (desfeito: antigo voltou, novo perdido)": os 5 Implantado e os 6 Standby.
   - 60 redistribuídos e 277 na fila, sem erro.
 - **Base do MoviMenta (lida às 16:14):** Consolação R$ 48.237,07 · Mogi R$ 54.002,48 · Gileade R$ 2.071,21.
+
+### 04/12 — versão 1.1.10 (nº interno 312): versão A.B.C + limpeza do código
+- **Kalyl:** "faz a versão ser 1.1.10 e começamos a contar até 20 e aí vira 1.2.1, e quando o segundo bater 5 vira 2.1.1 … muita versão 310". "Faça uma limpa no código em cima de tudo que não usamos ou é redundante".
+- **Versão:**
+  - `VERSAO_CODIGO` continua inteiro e crescente, porque a atualização automática compara números. Agora vale **312**.
+  - O que aparece para as pessoas sai de `versaoTxt_(n)`: p = n − 303; A = ⌊p/80⌋+1; B = ⌊p/20⌋ mod 4 + 1; C = p mod 20 + 1.
+  - Sequência: 312 = 1.1.10 · 322 = 1.1.20 · 323 = 1.2.1 · 382 = 1.4.20 · 383 = 2.1.1.
+  - Status, e-mails, menu, descrição da implantação e `FORCAR_TUDO_RES` usam `versaoTxt_`. A "novidade" lê o cabeçalho `* VERSÃO 1.1.10 …`.
+  - **Daqui pra frente:** cada versão sobe `VERSAO_CODIGO` em 1 e atualiza a linha "VERSÃO A.B.C" do cabeçalho.
+- **Limpeza:**
+  - Removidos 1.086 comentários de histórico ("vNNN …", o cabeçalho de ~140 linhas e as notas inline), com acorn. Ficaram os `/** */` que descrevem as funções e os banners `// =====`.
+  - Prova: a árvore sintática (AST) antes e depois da remoção dos comentários é idêntica, ou seja, o código executado é o mesmo.
+  - Removido código sem nenhuma referência: `outraFunil_`, `reguaVig_`, `redistribuirNovoLead_`, `VALORES_2510`, `JORNADA_JA`.
+  - As funções públicas (menu e editor) ficaram, mesmo sem chamada no código.
+  - Tamanho: 10.877 linhas / 1,15 MB → ver o commit. O grosso que sobra é código ativo: HTML das TVs, ícones em base64, MoviMenta, auditoria.
+- O histórico das versões fica só neste CONTEXTO.md e no git.

@@ -1,142 +1,9 @@
 /**
- * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
- * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v311 (04/12/2026) — Kalyl: venda de hoje que subiu no MoviMenta DEPOIS da exportação (ou que está na fila para subir) também soma na TV de novembro (vem da aba MoviMenta, sem duplicar: fora da base pelo nº e pelo nome). Às 00h de 05/12 a TV vira dezembro sozinha (PipeRun).
- * v310 (04/12/2026) — TV de novembro: card Implantados = implantadas da carteira no MoviMenta (todas as operadoras, com e sem vendedora).
- * v309 (04/12/2026) — TV de novembro = carteira do MoviMenta: venda sem vendedora (ou de vendedora de outra equipe na carteira) entra no TOTAL da equipe (antes só aparecia no card Fora do projeto e faltava no total); cada TV soma só a sua carteira.
- * v308 (04/12/2026) — Kalyl: "força a atualização geral": ao entrar refaz tudo de novo (1x), agora também a base do MoviMenta, as pastas do Drive e a outra promotoria.
- * v307 (04/12/2026) — Kalyl: lead do Victor que já estava IMPLANTADO (ou Standby) fica com ele; só vai para a Consolação o que está de Em contrato para trás. Os que já tinham ido: card antigo volta para o Victor (título original) e o card novo criado fica perdido com nota.
- * v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
- * v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
- * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
- * v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
- * v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
- * v301 (04/12/2026) — Fluxo de dezembro (Kalyl): projeto = proposta no ASI/Planium → TV → pasta no Drive → MoviMenta; fora do projeto = card no PipeRun em Em contrato/Implantado/ganho → TV (pasta e MoviMenta feitos à mão pelo adm). Conferência no _status lista a venda fora do projeto que está na TV e ainda não está na base do MoviMenta.
- * v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
- * v299 (04/12/2026) — Kalyl: "força a atualização disso tudo e da TV": ao entrar, refaz já (1x) vendas fora do projeto, Desempenho Não Hapvida, datas de implantação, painéis e TV (além do que o forçar tudo já fazia); leads do Victor começam na mesma rodada.
- * v298 (04/12/2026) — Leads do Victor: a redistribuição roda no INÍCIO da rodada (no fim não chegava a vez: freio/tempo), até ~90 s e 40 cards por rodada.
- * v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
- * v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
- * v295 (04/12/2026) — Kalyl: "nada mais fica com o Victor": além do card novo, o card ANTIGO (histórico, título HISTÓRICO · …) também passa para quem recebeu o lead; nas contas (TV/Desempenho/fora do projeto) o histórico antigo continua sendo do Victor, para não inflar ninguém.
- * v294 (04/12/2026) — Kalyl corrigiu: implantado (valor e VIDAS) conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência — Desempenho, Painel de Implantação e TV.
- * v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
- * v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
- * v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
- * v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
- * v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
- * v288 (04/12/2026) — Aba MoviMenta: proposta repetida já cadastrada vira AÇÃO com o texto exato ("Cancelar no painel do MoviMenta a proposta X … marcar Feito ✔" ou colar o link)
- * v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
- * v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
- * v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
- * v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
- * v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
- * v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
- * v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
- * v280 (04/12/2026) — PF sem pasta ("ASI não devolveu o contrato"): lê a resposta do ASI em qualquer linha, tenta também o orçamento dado pelo telefone e grava no _status o motivo exato (HTTP, não existe, recusado)
- * v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
- * v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
- * v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
- * v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
- * v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
- * v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
- * v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
- * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
- * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
- * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
- * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
- * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
- * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
- * v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
- * v265 (03/12/2026) — Proposta 4840424 forçada: pasta no Drive na hora + cadastro urgente no MoviMenta (Kalyl 03/12).
- * v263 (03/12/2026) — Nenhuma proposta fora do MoviMenta: PME tem plano e valor lidos do contrato PDF sozinha; todo orçamento Processado/Autorizado do ASI ganha pasta e linha na aba MoviMenta (mesmo sem card).
- * v262 (03/12/2026) — Gabriella Silva (4840415): pasta no Drive criada pelo fluxo do ASI (urgente, também pelo histórico _orc_hist) e cadastro no MoviMenta logo depois.
- * v261 (03/12/2026) — MoviMenta: Papa Paganelli, Vitória Carolina e AP Brand entram como urgentes (cadastro pela API na próxima rodada).
- * v260 (03/12/2026) — Aba MoviMenta: valor mensal das PME lido do contrato do Planium vale mais que o valor do card (Papa Paganelli, Vitória Carolina, AP Brand).
- * v259 (03/12/2026) — Busca única dos dados que faltam (contrato PDF do Planium das PME + orçamento do ASI) → aba oculta _mm_busca, sem CPF/CNPJ.
- * v258 (03/12/2026) — Aba MoviMenta: linha "Mesmo cliente já no MoviMenta" (sem tarefa) fica sem caixa.
- * v257 (03/12/2026) — Recuperação da aba MoviMenta: as linhas que ficaram sem Nº (v254/v255) recebem o Nº de volta pelo nome do cliente, mantendo o status que já tinham; repetições "sem pasta no sistema" somem; tira o aviso vazio "mesmo cliente das propostas —".
- * v256 (03/12/2026) — CORREÇÃO aba MoviMenta: um comentário da v254 desligava Nº da proposta/Data/Tipo/Projeto Hapvida → a aba perdeu os números e repetiu linhas (315). Corrigido; a aba foi restaurada.
- * v255 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): marcou ✔ → a rodada confere; tudo certo = ✅ OK SEM caixa; achou outro problema = nova tarefa com a caixa desmarcada (substitui a regra do ✔ que ficava marcado da v254).
- * v254 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): o ✔ marcado CONTINUA marcado depois da rodada (= tarefa feita); caixa desmarcada só onde tem tarefa; linha OK que nunca precisou de ação fica sem caixa.
- * v253 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): quando a proposta NÃO sobe sozinha, o "O que fazer" diz o motivo e o que fazer (sem card/equipe, sem pasta/CPF, sem e-mail, telefone, plano, valor ou vidas) · "Falta mover" sem link lembra de colar o ID MoviMenta.
- * v252 (03/12/2026) — Aba MoviMenta (pedido do Kalyl): PME mostra a VIGÊNCIA do contrato no Planium (antes era a data de implantação) · PF com a pasta desatualizada usa o status do ASI (ex.: 4824058 Processada) · PF Processada no ASI sem pasta no Drive também entra na aba (ex.: 4840415).
- * v251 (03/12/2026) — Metas novas na TV (pedido do Kalyl): R$ 7.500 por vendedor(a) e META DE VIDAS = 15 vidas por vendedor(a) (Em contrato + Implantado no mês). A TV da equipe ganhou a barra "Meta de vidas" do time e, no ranking, a barra de vidas de cada um.
- * v250 (03/12/2026) — Victor Brito Marino desligado (pedido do Kalyl): sai da fila, da TV, do Desempenho, dos avisos aos gestores e de todas as contagens a partir de dezembro. Os cards dele no PipeRun não foram mexidos; novembro (já fechado) fica como está.
- * v249 (02/12/2026) — Fechamento do mês (pedido do Kalyl): o 1º ciclo (Novembro, início do projeto) fecha hoje 02/12; a partir de 03/12 a TV, o Desempenho e o fechamento contam Dezembro do zero (03/12 → fechamento de janeiro).
- * v248 (02/12/2026) — MoviMenta já (pedido do Kalyl): PME 1148284 (65201822 Helena Maygar Santos) e 1160511 (Paulo Miranda de Oliveira) sobem pela API no início da rodada, com o plano informado pelo Kalyl (Nosso Médico); CNPJ que veio do Planium sem o zero da frente (13 dígitos) é completado.
- * v247 (02/12/2026) — Larissa Vitória (4836446): proposta urgente que já tem pasta e equipe mas ainda não está no MoviMenta é cadastrada pela API logo no início da rodada (sem esperar a fila de 15 min).
- * v246 (02/12/2026) — MoviMenta: proposta que não foi cadastrada por falta de dados (ex.: ainda sem card/equipe) tenta de novo em 30 min, e não só no dia seguinte (caso Larissa Vitória 4836446).
- * v245 (02/12/2026) — Urgentes 4838057 (Thais) e 4836446 (Larissa): a pasta no Drive passa a ser feita logo no início da rodada (na v243 ficava no fim e nunca sobrava tempo).
- * v244 (02/12/2026) — Bate de documentos da Verus (pedido do Kalyl): para as propostas PF da planilha da Verus que ainda não tinham, grava na aba oculta _movimenta_dados o link da planilha "00 - Dados para cadastro" da pasta (com plano, valor e vidas). Só o link — o CPF continua só na pasta do Drive.
- * v243 (02/12/2026) — Urgente (pedido do Kalyl): propostas 4838057 (Thais Mascarenhas) e 4836446 (Larissa Vitória, card 66088825) sobem já para o Drive e a aba MoviMenta — passam na frente da fila, sem esperar os 30 min, e a aba MoviMenta se atualiza na rodada seguinte.
- * v242 (02/12/2026) — Pasta no Drive + aba MoviMenta assim que a proposta entra no ASI (pedido do Kalyl: "quando eu colocar uma proposta no sistema eu já preciso cadastrar"): antes só entrava em Aguardando pagamento/Assinado/Autorizado/Processado e só na conta principal sem freio; agora entra em qualquer status com proposta (pendente, em digitação, em validação, validada, auditoria médica, aguardando assinatura…) e roda em qualquer conta do revezamento. Proposta já conhecida que for cancelada passa a ter o status atualizado.
- * v241 (02/12/2026) — Bate de produção Mogi + Verus (autorizado pelo Kalyl): 6 PF Processadas no ASI (Tathiana, Samara, Natália, Roseli, Kayo, Thais) e 6 PME implantadas no Planium (Andre, Vitor Doria, Humanamente, Luciano, Paulo, Eude) → IMPLANTADO com o valor do ASI/Planium · Veronica e Gisele (não implantaram) → EM CONTRATO · Kelly (cancelada por falta de pagamento) e o card duplicado da Samia (66106753) → PERDIDO · Paulo, Thais, Andre e Vitor Doria contam em novembro.
- * v240 (01/12/2026) — Donas confirmadas pelas vendedoras (autorizado pelo Kalyl): Stefany de Lima Araujo → Wanderleia (Mogi) · Revivity Odontologia e Lucas Sousa → Karoline (Consolação). Os 3 cards saem do usuário Kalyl, vão para o funil da equipe da vendedora (Implantado, ganho) e contam para ela.
- * v239 (30/11/2026) — Valores das 3 PME do gestor informados pelo Kalyl (contrato): Stefany R$ 394,43 · Revivity R$ 880,26 · Lucas Sousa R$ 437,65.
- * v238 (30/11/2026) — Correção da v237: a leitura do contrato pegou R$ 1,00 (valor da US de reembolso), não o valor do plano. Valor < R$ 50 é descartado, o card volta para R$ 0 e a leitura automática fica desligada até o Kalyl informar o valor.
- * v237 (30/11/2026) — Valor das 3 PME do gestor lido do contrato do Planium no Drive (2ª página): a automação converte o PDF em texto, acha o valor total e grava no card; as linhas com R$ ficam na aba oculta _pme_valores (sem CPF/CNPJ) para conferência.
- * v236 (30/11/2026) — Respostas do Kalyl: Marcelo Wesley → IMPLANTADO; valores do MoviMenta nos cards de Breno, Talita e Andreina; 3 PME sem card (Stefany, Revivity, Lucas Sousa) ganham card IMPLANTADO no usuário Kalyl Soares, contando no total da equipe (Consolação/Mogi) na TV e no Desempenho — Não Hapvida.
- * v235 (30/11/2026) — Pedido do Kalyl: cria o card IMPLANTADO (ganho) da venda da própria Samia (proposta 4814574, R$ 353,60) no funil da Consolação, com ela como dona.
- * v234 (30/11/2026) — Vendas de outubro que estão EM CONTRATO (Jairo, Rafael, Julia, Maria, Daniele, Marcela) também contam na meta de novembro.
- * v233 (30/11/2026) — Pedido do Kalyl: 8 cards voltam para EM CONTRATO (ganho) com o valor da proposta (venda viva na Hapvida); vendas de outubro não pagas contam na meta de NOVEMBRO; essas propostas ficam EM ANÁLISE no MoviMenta (a automação não cancela).
- * v232 (30/11/2026) — Ajuste pedido pelo Kalyl: 2 PME implantadas ligadas aos cards certos (JL Elétrica → card Luciana 65583835 · Victor Souza Rossini → card Jaqueline 65907443) vão para IMPLANTADO (ganho); Anderson Santos Lima (Gileade) ligado ao card 65462001 (Em contrato). Contam na meta.
- * v231 (30/11/2026) — MoviMenta: quando a API cai (erro 502/5xx) a proposta é tentada de novo na rodada seguinte (antes só no dia seguinte).
- * v230 (30/11/2026) — Aba MoviMenta: linhas ✅ OK com verde mais forte (linha inteira), sempre no fim da aba.
- * v229 (30/11/2026) — MoviMenta: teste de tirar de Validação SISWEB pela API (→ Em Análise), autorizado pelo Kalyl; no automático só depois do teste.
- * v228 (30/11/2026) — MoviMenta: status acompanha a Hapvida (pendência → PENDÊNCIA, resolvida → EM ANÁLISE) e o "ID MoviMenta" aceita o link inteiro do painel.
- * v227 (30/11/2026) — MoviMenta: o teste do menu roda logo no início da rodada (não fica mais sem tempo).
- * v226 (30/11/2026) — MoviMenta: o teste do menu roda na rodada da automação (a conta de quem clica no menu não tem a API do Drive liberada).
- * v225 (30/11/2026) — MoviMenta: teste mostra por que o CPF não foi achado (pasta/ficha/leitura do PDF).
- * v224 (30/11/2026) — MoviMenta: sem a planilha de dados, o CPF do titular é lido do PDF "00 - Ficha completa" da pasta (cópia temporária apagada na hora).
- * v223 (30/11/2026) — MoviMenta: CPF/CNPJ lido da planilha "00 - Dados para cadastro" direto na pasta do Drive; sem documento a proposta NÃO é enviada.
- * v222 (30/11/2026) — MoviMenta: idAdm da Kezia já configurado (não precisa colar no menu).
- * v221 (30/11/2026) — MoviMenta pela API: cadastra as "Falta cadastrar" (operadora HAPVIDA, Em Análise, Projeto Hapvida) e, com o ID MoviMenta colado, move para Implantada/Cancelada. Liga pelo menu, depois de 1 teste.
- * v220 (30/11/2026) — menu "🔑 MoviMenta: salvar a chave da API" (o editor não deixa adicionar propriedade com mais de 50).
- * v219 (30/11/2026) — pedido do Kalyl: fecha a fila da Gabrielly e divide os Novo lead dela entre quem está com a fila aberta (quem tem menos recebe primeiro).
- * v218 (30/11/2026) — pedido do Kalyl: abre a fila da Wanderleia, fecha a do Victor e divide todos os Novo lead parados igualmente entre a fila aberta.
- * v217 (30/11/2026) — aba MoviMenta não mostra mais as propostas de outra promotoria.
- * v216 (30/11/2026) — TVs: cada conta do revezamento tenta atualizar os links (só a conta que criou consegue) a cada 5 min; mensagens de erro da atualização mais claras.
- * v215 (30/11/2026) — aba MoviMenta vira FILA da proposta mais antiga para a mais recente (coluna #) e traz também Data da proposta, Quando e Projeto Hapvida.
- * v214 (30/11/2026) — aba MoviMenta traz também o detalhe escrito nas Pendências de 28/11 (na Observação).
- * v213 (30/11/2026) — as 3 abas do MoviMenta (Fila, Propostas, Pendências) viram UMA aba "MoviMenta": situação, o que fazer, quem faz, caixa Feito? (✔) que se atualiza sozinha.
- * v212 (29/11/2026) — atualização automática pelo GitHub (código + implantação das TVs) e aba "Fila MoviMenta" (toda proposta → Falta cadastrar).
- * v211 (29/11/2026) — login do portal de vendas Planium volta a avisar "Login recusado" quando a senha falha.
- *
- * 0. Instalação: importa TUDO o que já existe no portal (todas as etapas, inclusive arquivados),
- *    sem enviar e-mail. Histórico grande é importado em etapas (limite de 6 min do Google).
- * 1. Login automático no Planium (renova a cada ~2h30 ou quando expira).
- * 2. Grava SOMENTE leads novos, sem duplicar (ID + telefone), sempre na última linha
- *    (mais antigo em cima, mais recente embaixo). Uma aba por mês: "Outubro 2026", "Novembro 2026"...
- *    Virou o mês, a aba nova é criada sozinha.
- *    Lead repetido pelo bot só completa campos vazios da linha original, com dado real.
- * 3. Aviso por e-mail a cada 10 min, SÓ se caiu lead   → destinatários de EMAIL_AVISO
- *    ("Nos últimos 10 minutos caíram X leads"). Sem lead novo, nenhum e-mail.
- * 4. Relatório às 7h com o dia anterior (diário/semanal/mensal) → destinatários de EMAIL_RELATORIO
- *    Dia: 00h00–23h59 | Semana: domingo 00h00 – sábado 23h59 | Mês: dia 1 00h00 – último dia 23h59
- *    Total = todos os registros que caíram | Verdadeiros = 1ª vez daquele telefone | Repetidos = total − verdadeiros
- * 5. Fechamento do mês: no dia 1, às 7h, e-mail SEPARADO com o mês anterior completo
- *    (totais, semana a semana e dia com mais leads) → destinatários de EMAIL_RELATORIO
- * 8. Fila de distribuição automática: todo lead verdadeiro ainda sem vendedora recebe a próxima da fila
- *    fixa (Wanderleia Gugel Soares → Elaine Aparecida Martinez → Kevelin Diniz → Isabela Alves → recomeça), do mais antigo ao mais recente.
- *    A posição da fila é calculada pelo histórico em _registros (não por um contador solto): não se
- *    perde, não pula e não pode ser "furada". Lead já com vendedora preenchida não consome a fila.
- * 7. PipeRun CRM (opcional): cada lead verdadeiro vira pessoa + oportunidade no PipeRun assim que cai
- *    (inclusive os que já estavam na planilha). Vendedora escolhida na planilha → responsável no PipeRun.
- *    Configuração pelo menu: ⚙️ Leads GNDI → PipeRun: configurar.
- * 6. Auditoria diária ~6h: confere tudo, corrige sozinha o que é seguro e, se achar problema,
- *    avisa EMAIL_ERRO (Kalyl) dizendo o que foi corrigido e o que precisa de atenção.
- *
- * PROPRIEDADES DO SCRIPT (Configurações do projeto → Propriedades do script):
- *   PLANIUM_USUARIO   login do Planium
- *   PLANIUM_SENHA     senha do Planium
- *   (opcionais — se não preencher, valem os padrões abaixo, em CFG.EMAILS_PADRAO)
- *   EMAIL_AVISO       aviso de leads novos   → Kalyl, Valdecir
- *   EMAIL_RELATORIO   relatório diário + fechamento mensal → Kalyl, Johnatan, Ettore
- *   EMAIL_ERRO        alerta se a automação parar → Kalyl
- *
- * NÃO apague, renomeie nem edite a aba oculta "_registros": ela é a memória da automação
- * (sem ela, todos os leads seriam reimportados e reenviados).
+ * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
+ * VERSÃO 1.1.10 (04/12/2026) — limpeza: sem o histórico de versões nos comentários e sem código sem uso; versão no formato A.B.C.
+ * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
+
 
 // ===================== CONFIG =====================
 const CFG = {
@@ -145,124 +12,118 @@ const CFG = {
   LEADS_AUTH: 'https://apps-api.planium.io/prod/api/leads/v1/auth',
   LEADS_API:  'https://apps-api.planium.io/prod/api/leads/v1/v1/lead',
   ORIGIN:     'https://gndi.planium.io',
-  FQDN:       'gndi.planium.io',       // identifica a instância Hapvida/GNDI no servidor do Planium (header planium-dnv-fqdn)
+  FQDN:       'gndi.planium.io',
   TZ:         'America/Sao_Paulo',
-  // v188 (Kalyl 17/11): retrabalho da Hapvida também para a GILEADE — perdidos do projeto (das outras vendedoras), do MAIS RECENTE para o mais antigo,
-  // sem esperar os 40 dias, porDia por dia útil. Se o Guilherme perder de novo, o lead vai para a fila de retrabalho (abordagem ativa), regra padrão.
-  // v194 (Kalyl 18/11): retrabalho carteira ativa — estas origens são enviadas PRIMEIRO (nessa ordem). Vazio = só do mais antigo para o mais novo.
+
   RETRABALHO_PRIORIDADE_ORIGENS: ['Anúncio Meta (ADS)', 'Plantão Super Med', 'Instagram/Facebook'],
-  TROCA_GILEADE: { ligado: true, vendedores: ['Guilherme Kaique'], porDia: 25, maisRecentes: true, semEspera: true },   // padrão; o menu (abrir/fechar/quantidade) manda
-  RELATORIO_DIARIO_LIGADO: false,   // v180: e-mail diário "📊 Relatório de leads" desligado a pedido do Kalyl (16/11). true = volta a enviar
-  ABA_REG:    '_registros',          // aba oculta: todo registro que caiu (base do relatório)
-  ABA_STATUS: '_status',             // aba oculta: painel de saúde (lido pela auditoria externa)
-  // nomes idênticos aos usuários do PipeRun; a ORDEM é a ordem da fila de distribuição
-  // equipe de Mogi (fila antiga, até 28/10 23h59) + OPTAS | CONSOLAÇÃO (entram na fila única a partir de 29/10 00h00)
+  TROCA_GILEADE: { ligado: true, vendedores: ['Guilherme Kaique'], porDia: 25, maisRecentes: true, semEspera: true },
+  RELATORIO_DIARIO_LIGADO: false,
+  ABA_REG:    '_registros',
+  ABA_STATUS: '_status',
+
   VENDEDORAS_MOGI: ['Wanderleia Gugel Soares', 'Elaine Aparecida Martinez', 'Kevelin Diniz', 'Isabela Alves'],
   VENDEDORAS_CONSOLACAO: ['Karoline Souza da Silva', 'Gabrielly de Jesus Santos', 'Vitor Henrique Souza dos Santos', 'Samia Pereira Mesquita'],
   VENDEDORAS_GILEADE: ['Guilherme Kaique'],
-  // v250 (Kalyl 03/12): desligados — saem da fila, da TV, do Desempenho, dos avisos e das contagens daqui em diante.
-  // Os cards deles NÃO são mexidos no PipeRun (continuam no nome deles); o nome só continua aceito na coluna Vendedora das abas.
+
   DESLIGADOS: ['Victor Brito Marino'],
-  // v296 (Kalyl 04/12): o desligado continua nas telas (TV, Desempenho, Painel) até o fim do ciclo em que saiu — novembro conta os números do Victor.
+
   DESLIGADOS_ATE: { 'Victor Brito Marino': { ate: '2026-12-05', chave: 'VENDEDORAS_CONSOLACAO' } },
   get VENDEDORAS() { return this.VENDEDORAS_MOGI.concat(this.VENDEDORAS_CONSOLACAO, this.VENDEDORAS_GILEADE); },
-  FILA_UNICA_DESDE: '2026-10-29T00:00:00-03:00',   // lead que chegar a partir daqui: fila única das 9 (PF e PJ)
-  // ordem do rodízio da fila única (intercala as duas equipes)
+  FILA_UNICA_DESDE: '2026-10-29T00:00:00-03:00',
+
   FILA_ORDEM: ['Wanderleia Gugel Soares', 'Karoline Souza da Silva', 'Elaine Aparecida Martinez', 'Kevelin Diniz',
     'Gabrielly de Jesus Santos', 'Isabela Alves', 'Vitor Henrique Souza dos Santos', 'Samia Pereira Mesquita', 'Guilherme Kaique'],
-  // períodos especiais da fila (viram às 00h00): fora deles vale a fila única justa, um para cada
+
   FILA_PRIORIDADE: [
-    // exemplo: { ini: '2026-11-13T18:00:00-03:00', fim: '2026-11-14T18:00:00-03:00', so: ['Nome 1', 'Nome 2'] },   // plantão: lead novo só para eles
-    // (v183: períodos que já passaram foram removidos — 28/10 a 15/11; a contagem antiga continua nos registros)
+
   ],
-  // fora da fila única até a data (volta sozinho; a contagem recomeça do zero para todos, sem enxurrada para quem volta)
-  // v101: card cujo cliente fez o orçamento no ASI com OUTRO telefone → nº do orçamento Hapvida (o valor do card vem dele)
-  VINCULO_ORCAMENTO: { '65274261': '4787219', '65505697': '4799871', '65456501': '4803269' },   // v106: Pamela (11) 95559-1172 → proposta 4799871 R$ 359,12 · Andreza (61) 99931-8714 → proposta 4803269 R$ 396,87
-  // v103: vendas PME emitidas no Planium (valor e vidas lidos da proposta). Valem sobre qualquer outro valor (ASI, estimativa, vendedora).
+
+  VINCULO_ORCAMENTO: { '65274261': '4787219', '65505697': '4799871', '65456501': '4803269' },
+
   PROPOSTA_PME: {
-    '65295755': { proposta: '627259', valor: 872.66, vidas: 4, plano: 'NOSSO MÉDICO FRANCA (Hapvida)', status: 'Implantada' },                 // Marina (16) 99388-0588
-    '65324930': { proposta: '917349', valor: 725.66, vidas: 4, plano: 'NOSSO MÉDICO LIMEIRA + Odonto (Hapvida)', status: 'Em análise' },     // Mayara · Humanamente (19) 97421-6421
-    '65245825': { proposta: '678291', valor: 448.74, vidas: 2, plano: 'NOSSO MÉDICO BH + Odonto (Hapvida)', status: 'Em análise' },           // Jessica · Kennedy (31) 99181-9815
-    '65392651': { proposta: '885899', valor: 300.84, vidas: 1, plano: 'SMART FLEX SP (NotreDame Intermédica)', status: 'Em análise' },     // Raquel (11) 98580-5492
-  },   // Joselita (card (83) 99936-3775 · orçamento no ASI com (83) 98180-5890)
-  FORA_DA_FILA: [],   // fechar/abrir a fila de alguém: pelo menu (⏹ / ▶ Fila). v183: entradas antigas (30/10 e 03/11) removidas
-  // unidades: gestor(a) recebe avisos de lead novo, pendências e DS SÓ do próprio time; funil = onde o card é criado no PipeRun
+    '65295755': { proposta: '627259', valor: 872.66, vidas: 4, plano: 'NOSSO MÉDICO FRANCA (Hapvida)', status: 'Implantada' },
+    '65324930': { proposta: '917349', valor: 725.66, vidas: 4, plano: 'NOSSO MÉDICO LIMEIRA + Odonto (Hapvida)', status: 'Em análise' },
+    '65245825': { proposta: '678291', valor: 448.74, vidas: 2, plano: 'NOSSO MÉDICO BH + Odonto (Hapvida)', status: 'Em análise' },
+    '65392651': { proposta: '885899', valor: 300.84, vidas: 1, plano: 'SMART FLEX SP (NotreDame Intermédica)', status: 'Em análise' },
+  },
+  FORA_DA_FILA: [],
+
   UNIDADES: [
-    { nome: 'Mogi', chave: 'VENDEDORAS_MOGI', email: 'EMAIL_COBRANCA', funil: '', registro: 'OPTAS Mogi', gestor: 'Valdecir' },                 // Valdecir · funil principal
-    { nome: 'Consolação', chave: 'VENDEDORAS_CONSOLACAO', email: 'EMAIL_GESTOR_CONSOLACAO', funil: 'consolacao.*saude', registro: 'Verus', gestor: 'Joana' },   // cadastrados internamente como Verus
-    { nome: 'Gileade', chave: 'VENDEDORAS_GILEADE', email: 'EMAIL_GESTOR_GILEADE', funil: 'gileade', registro: 'Guilherme Kaique (Gileade)', gestor: 'Jhon' },             // Jhon · funil GILEADE CORRETORA   // Joana · funil da Consolação
+    { nome: 'Mogi', chave: 'VENDEDORAS_MOGI', email: 'EMAIL_COBRANCA', funil: '', registro: 'OPTAS Mogi', gestor: 'Valdecir' },
+    { nome: 'Consolação', chave: 'VENDEDORAS_CONSOLACAO', email: 'EMAIL_GESTOR_CONSOLACAO', funil: 'consolacao.*saude', registro: 'Verus', gestor: 'Joana' },
+    { nome: 'Gileade', chave: 'VENDEDORAS_GILEADE', email: 'EMAIL_GESTOR_GILEADE', funil: 'gileade', registro: 'Guilherme Kaique (Gileade)', gestor: 'Jhon' },
   ],
   TOKEN_VALIDADE_MIN: 150,
-  INTERVALO_MIN: 5,                  // captura dos leads (planilha)
-  JANELA_AVISO_MIN: 10,              // e-mail de aviso: 1 por janela de 10 min, só se caiu lead (conta Workspace)
-  JANELA_AVISO_ECONOMICA_MIN: 30,    // conta Gmail comum (100 e-mails/dia): agrupa a cada 30 min p/ não estourar
-  HORA_RELATORIO: '07:00',           // relatório do dia anterior (e fechamento mensal no dia 1)
-  TIPOS: ['mql', 'sal', 'sql', 'sale'], // todas as etapas: lead movido rápido no portal não se perde
-  ARQUIVADOS: ['0', '1'],            // inclui leads arquivados (marcados como perdidos)
-  TEMPO_MAX_BUSCA_SEG: 240,          // margem p/ o limite de 6 min do Google; o restante continua na próxima rodada
-  HORAS_REVISAO: 3,                  // leads das últimas 3h são relidos (o bot completa dados depois)
+  INTERVALO_MIN: 5,
+  JANELA_AVISO_MIN: 10,
+  JANELA_AVISO_ECONOMICA_MIN: 30,
+  HORA_RELATORIO: '07:00',
+  TIPOS: ['mql', 'sal', 'sql', 'sale'],
+  ARQUIVADOS: ['0', '1'],
+  TEMPO_MAX_BUSCA_SEG: 240,
+  HORAS_REVISAO: 3,
   AVISO_ERRO_HORAS: 6,
-  HORA_AUDITORIA: 6,                 // auditoria diária (Google executa entre 6h e ~6h15)
-  AUDITORIA_AVISAR_SEMPRE: true,     // auditoria das 6h: sempre manda e-mail (mesmo sem problema)
+  HORA_AUDITORIA: 6,
+  AUDITORIA_AVISAR_SEMPRE: true,
   AUDITORIA_INTERVALO_H: 3,
-  SALVAR_PAINEL_MES: false,   // v117: pedido do Kalyl — sem aba fixa por mês; o histórico fica no quadro "Positivos e implantados por mês" da aba Desempenho por equipe
+  SALVAR_PAINEL_MES: false,
   CONTA_PRINCIPAL: 'automacao@w3gconsultoria.com',
-  TROCA_DIAS_MIN: 40,   // v173: retrabalho da Hapvida (troca de equipe) só depois de 40 dias na lista de retrabalho
-  // v144: telefones com venda CONFIRMADA por outra promotoria (levantamento de 10/11) — conferidos primeiro e movidos para VENDAS DE OUTRA PROMOTORIA
+  TROCA_DIAS_MIN: 40,
+
   OUTRA_PROMO_SEED: ['11990112622', '11991708638', '14997585350', '14998606601', '15988039282', '15991153662', '16991623548', '16993360393', '21974457224', '21997837550', '31985809071', '31989344054', '47992149408', '47997682642', '55999448989', '61983396287', '61995450785', '62984150502', '62991764322', '62993193790', '71987926625', '71992112271', '81986990647', '81999379404', '82991047762', '85992102422'],
-  CONTA_EMAIL: 'kalylsoarescorporativo@gmail.com',   // v112: todo e-mail sai por esta conta (a outra põe na fila); se ela ficar parada > EMAIL_RESERVA_MIN, a outra envia
+  CONTA_EMAIL: 'kalylsoarescorporativo@gmail.com',
   EMAIL_RESERVA_MIN: 90,
-  REFORCO_MAX_MIN: 75,                                // v112: conta de reforço (Gmail pessoal tem ~90 min/dia de execução automática): passou disso no dia, só envia e-mails   // v110: dona do Drive das implantações; outra conta só roda o resto
+  REFORCO_MAX_MIN: 75,
   SINCRONIZAR_DONO: false,
-  // v127: FILA DE RETRABALHO / ABORDAGEM ATIVA — estrutura ligada (perdidos entram sozinhos na fila), ENVIO DESLIGADO até o Kalyl mandar
+
   RETRABALHO: { trocaLigada: false, envioLigado: false, esperaMeses1: 4, esperaMesesDepois: 6, perdidosDesde: '2026-11-04', horaEnvio: 9, origemPipeRun: 'Abordagem ativa' },
-  // escala programada (aba visível "Escala da fila"): no período, o lead novo vai só para as vendedoras da linha, em rodízio
+
   ESCALA_INICIAL: [
     ['2026-10-23T18:00:00-03:00', '2026-10-24T18:00:00-03:00', 'Elaine Aparecida Martinez, Kevelin Diniz'],
     ['2026-10-24T18:00:00-03:00', '2026-10-25T18:00:00-03:00', 'Wanderleia Gugel Soares, Isabela Alves'],
-  ],   // 23/10: todo lead novo vai para ela (fila pausada, sem perder a vez de ninguém)
-  SILENCIO_INICIO: 23, SILENCIO_FIM: 6,   // nenhum e-mail entre 23h e 6h; o que chegar nesse horário sai no lote das 6h (coleta/planilha/PipeRun seguem 24h)          // auditoria extra a cada 3h: só avisa se encontrar problema
-  // destinatários (podem ser trocados nas Propriedades do script sem mexer no código)
+  ],
+  SILENCIO_INICIO: 23, SILENCIO_FIM: 6,
+
   EMAILS_PADRAO: {
     EMAIL_AVISO: 'kalyl.soares@w3gconsultoria.com.br, valdecir@optasconsultoria.com.br',
     EMAIL_RELATORIO: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br, ettore.christiano@hapvida.com.br',
     EMAIL_ERRO: 'kalyl.soares@w3gconsultoria.com.br',
-    EMAIL_SEMANAL_HAPVIDA: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br, ettore.christiano@hapvida.com.br',   // v185: retorno semanal dos leads (toda segunda)
-    EMAIL_FUNIL: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br, ettore.christiano@hapvida.com.br',   // relatório de movimentações do funil
-    EMAIL_COBRANCA: 'valdecir@optasconsultoria.com.br',   // só valor R$ 0,00 + parados em Novo lead (7h, quando houver)
-    EMAIL_COBRANCA_CC: 'kalyl.soares@w3gconsultoria.com.br',   // em cópia no e-mail de pendências
-    EMAIL_GESTOR_CONSOLACAO: 'joana@verusconsultoria.com.br',   // Joana (gestora OPTAS | CONSOLAÇÃO)
-    EMAIL_EQUIPES: 'johnatan.cavalcante@w3gconsultoria.com.br, kalyl.soares@w3gconsultoria.com.br',   // desempenho por equipe e vendedora (7h, dia anterior)
-    EMAIL_GESTOR_GILEADE: 'johnatan.cavalcante@w3gconsultoria.com.br',   // Jhon (gestor da equipe Gileade)
-    EMAIL_INTERNO: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br',   // desempenho da equipe — só W3G (a Hapvida NÃO recebe)
+    EMAIL_SEMANAL_HAPVIDA: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br, ettore.christiano@hapvida.com.br',
+    EMAIL_FUNIL: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br, ettore.christiano@hapvida.com.br',
+    EMAIL_COBRANCA: 'valdecir@optasconsultoria.com.br',
+    EMAIL_COBRANCA_CC: 'kalyl.soares@w3gconsultoria.com.br',
+    EMAIL_GESTOR_CONSOLACAO: 'joana@verusconsultoria.com.br',
+    EMAIL_EQUIPES: 'johnatan.cavalcante@w3gconsultoria.com.br, kalyl.soares@w3gconsultoria.com.br',
+    EMAIL_GESTOR_GILEADE: 'johnatan.cavalcante@w3gconsultoria.com.br',
+    EMAIL_INTERNO: 'kalyl.soares@w3gconsultoria.com.br, johnatan.cavalcante@w3gconsultoria.com.br',
   },
   PIPERUN_API: 'https://api.pipe.run/v1',
-  PIPERUN_PROJETO: 'Hapvida',         // nome do projeto: vai no título e no campo "Projeto" da oportunidade (se existir)
-  PIPERUN_MAX_POR_RODADA: 40,        // leads enviados por rodada (o retroativo sobe em poucas rodadas)
+  PIPERUN_PROJETO: 'Hapvida',
+  PIPERUN_MAX_POR_RODADA: 40,
   PIPERUN_TEMPO_MAX_SEG: 120,
-  // Assistente de Vendas Hapvida (histórico de orçamentos): só preenche o VALOR do card quando ele está R$ 0,00 — nunca move etapa
+
   ASI_URL: 'https://ai-plans-assistent-frontend.vercel.app',
   ASI_INTERVALO_MIN: 30,
   AVISO_LEAD_NOVO: false,
-  UF_ECONOMIA: 14000,          // v96: a conta ainda está com os limites de conta nova (~20 mil chamadas/24h): acima disso, modo economia
-  UF_ALERTA: 80000,            // chamadas no dia: acima disso manda 1 e-mail (hora de trocar de conta). Não pausa nada.
-  FUNIL_INTERVALO_MIN: 5,      // foto do funil do PipeRun (Workspace pago: 100 mil chamadas/dia)
-  FUNIL_EXTRA_INTERVALO_MIN: 30,   // cards nos funis das equipes (Consolação/Gileade) são conferidos um a um: a cada 30 min
-  JORNADA_INTERVALO_MIN: 15,   // jornada no ASI → abordagem no card: um lote a cada 15 min
+  UF_ECONOMIA: 14000,
+  UF_ALERTA: 80000,
+  FUNIL_INTERVALO_MIN: 5,
+  FUNIL_EXTRA_INTERVALO_MIN: 30,
+  JORNADA_INTERVALO_MIN: 15,
   JORNADA_LOTE: 60,
-  JORNADA_RECHECA_H: 3,         // revisão de cada cliente (quem está em contratação: a cada 30 min)
-  JORNADA_FETCH_MAX: 50000,     // teto diário de chamadas da jornada (protege a entrada de leads; Workspace = 100 mil/dia no total)
-  VALOR_MINIMO_TODOS: true,     // todo card aberto sem valor (inclusive PME) recebe 1x o menor preço da tabela da cidade (estimativa)
+  JORNADA_RECHECA_H: 3,
+  JORNADA_FETCH_MAX: 50000,
+  VALOR_MINIMO_TODOS: true,
   VALOR_MIN_PADRAO: { uf: 'SP', city: 'SAO PAULO' },
-  VALOR_TABELA_CIDADE: true,   // true = card sem preço no ASI recebe o menor preço da tabela da cidade (estimativa nossa). Ligado em 28/10 a pedido (só PF; PME não tem tabela).         // cada cliente é consultado de novo a cada 3 h
-  // pasta de implantação no Google Drive (conta que roda a automação): dados + documentos do cliente para cadastro em outro sistema
-  IMPLANTACAO: { ativo: true, statusAsi: [1, 11, 17, 10, 5, 6, 12, 3, 8, 9],   // v242: toda proposta no ASI (antes só [3, 8, 9, 12])
+  VALOR_TABELA_CIDADE: true,
+
+  IMPLANTACAO: { ativo: true, statusAsi: [1, 11, 17, 10, 5, 6, 12, 3, 8, 9],
     raiz: 'Implantações Hapvida — W3G', raizId: '1QDbejDbUoACygytZ0hEfwIklLxrWhvbn', porRodada: 6,
-    compartilhar: ['kalyl.soares@w3gconsultoria.com.br', 'automacao@w3gconsultoria.com', 'kalylsoarescorporativo@gmail.com', 'josekalyl@gmail.com'] },   // v167: + as contas do revezamento   // 3 Aguardando pagamento · 8 Autorizado · 9 Processado · 12 Assinado
-  ASI_STATUS_CANCELADOS: [2, 13, 14, 15],          // Cancelado, Recusado(13), Cancelado falta pag., Cancelado decurso
-  // ordem de avanço do status Hapvida (o orçamento válido do cliente é o mais avançado não cancelado)
+    compartilhar: ['kalyl.soares@w3gconsultoria.com.br', 'automacao@w3gconsultoria.com', 'kalylsoarescorporativo@gmail.com', 'josekalyl@gmail.com'] },
+  ASI_STATUS_CANCELADOS: [2, 13, 14, 15],
+
   ASI_ORDEM_STATUS: [0, 1, 11, 17, 5, 10, 6, 12, 3, 8, 9],
-  // identidade visual (padrão W3G)
+
   AZUL: '#2563EB', AZUL_CLARO: '#F1F5FF', FUNDO: '#EBF2FF', AZUL_ESCURO: '#1E40AF',
 };
 
@@ -450,18 +311,18 @@ function instalar() {
 function instalarSemTrava_() {
   prepararPlanilha_();
   sincronizar_(false);
-  // 1º relatório sai no próximo dia às 7h (não envia o de ontem agora)
+
   const props = PropertiesService.getScriptProperties();
   props.setProperty('RELATORIO_ULTIMO_DIA', diaStr_(addDias_(hojeStr_(), -1)));
-  // marca o mês ANTERIOR ao atual como já fechado: o 1º fechamento será o deste mês, no dia 1 do próximo
+
   const iniMes = meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01'));
   props.setProperty('RELATORIO_ULTIMO_MES', diaStr_(addDias_(iniMes, -1)).slice(0, 7));
   props.setProperty('ULTIMO_AVISO_TS', String(Date.now()));
   props.setProperty('INSTALADO_EM', String(Date.now()));
   props.setProperty('ULTIMA_RODADA_OK', String(Date.now()));
-  // detecta o tipo de conta pelo limite diário (Gmail comum = 100; Workspace = 1.500)
+
   try { props.setProperty('CONTA_LIMITADA', MailApp.getRemainingDailyQuota() <= 150 ? 'S' : 'N'); } catch (e) {}
-  props.deleteProperty('COTA_ESGOTADA_DIA' + sufConta_()); props.deleteProperty('COTA_ESGOTADA_TS' + sufConta_()); props.deleteProperty('JORNADA_FETCH_DIA');   // conta nova = cota nova
+  props.deleteProperty('COTA_ESGOTADA_DIA' + sufConta_()); props.deleteProperty('COTA_ESGOTADA_TS' + sufConta_()); props.deleteProperty('JORNADA_FETCH_DIA');
   props.setProperty('CONTA_DONA', Session.getEffectiveUser().getEmail() || '');
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   criarGatilhos_();
@@ -482,90 +343,90 @@ function testarRelatorioMensal() { enviarRelatorioMensal_(addDias_(hojeStr_(), -
 
 /** Executada pelo gatilho a cada 5 min. */
 function rodar() {
-  try { contaRegistrar_(PropertiesService.getScriptProperties()); } catch (e) {}   /* v282 (Kalyl 04/12: "use as cotas reservas das outras 2 contas"): a conta avisa que está viva ANTES da trava — antes ela perdia a trava para a rodada longa da principal, saía sem se registrar e a principal nunca cedia a vez (kalylsoares parada desde 09:04, josekalyl desde 29/11) */
+  try { contaRegistrar_(PropertiesService.getScriptProperties()); } catch (e) {}
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   let erro = null; const t0 = Date.now();
   const props0 = PropertiesService.getScriptProperties();
   try {
-    contaRegistrar_(props0);   // v162
+    contaRegistrar_(props0);
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
-    try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }   /* v277 */
-    try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}   /* v311: virou o ciclo (00h de 05/12) → TV, painéis e fora do projeto refeitos na 1ª rodada, sem esperar os 15 min */
-    try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
-    try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
-    try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
-    try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
+    try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
+    try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
+    try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }
+    try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }
+    try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }
+    try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
-    try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 100000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }   /* v299: vendas fora do projeto refeitas ANTES da TV */
-    try { if (Date.now() - t0 < 110000) mmBaseAtualizar_(props0); } catch (e) { props0.setProperty('MM_BASE_RES', 'erro: ' + String(e.message || e).slice(0, 200)); Logger.log('Base MoviMenta: ' + e); }   /* v300 */
-    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }   /* v286: Desempenho, Painel de Implantação e TV no início da rodada (estavam parados desde 09:42: a rodada acabava antes de chegar lá); não gasta cota de chamadas */   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
-    try { if (Date.now() - t0 < 180000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }   /* v298: no INÍCIO da rodada (no fim nunca chegava a vez), até ~90 s por rodada */
+    try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 100000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }
+    try { if (Date.now() - t0 < 110000) mmBaseAtualizar_(props0); } catch (e) { props0.setProperty('MM_BASE_RES', 'erro: ' + String(e.message || e).slice(0, 200)); Logger.log('Base MoviMenta: ' + e); }
+    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }
+    try { if (Date.now() - t0 < 180000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
-    try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
-    // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
-    try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
-    if (outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }   /* v273: _status gravado também na saída do revezamento */   // v162: reveza entre as 3 contas
+    try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
+
+    try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }
+    if (outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
-    try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }   // v164
-    try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }   // v218
-    try { if (Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }   // v207
-    // v184: leitura dos perdidos e mudança de etapa em fatias curtas (40s cada) para a rodada não estourar os 6 min
-    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO')) perdidosMotivos_(props0, t0, 40); } catch (e) { Logger.log('Motivo dos perdidos: ' + e); }   // v181
-    try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }   // v182
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }   // v166: só Drive (não gasta a cota de chamadas)
-    try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }   // v163: pedido pelo menu → continua sozinho até zerar
-    try { sincronizar_(true); } catch (e) { erro = e; }   // mesmo com o portal fora, o relatório das 7h sai
+    try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }
+    try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }
+    try { if (Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }
+
+    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO')) perdidosMotivos_(props0, t0, 40); } catch (e) { Logger.log('Motivo dos perdidos: ' + e); }
+    try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
+    try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
+    try { sincronizar_(true); } catch (e) { erro = e; }
     if (!erro) try { recuperarForaDoFluxo_(); } catch (e) { Logger.log('Recuperar leads fora do fluxo: ' + e); }
     try { verificarRelatorio_(); } catch (e) { erro = erro || e; }
-    try { relSemanalVerificar_(); } catch (e) { Logger.log('Relatório semanal Hapvida: ' + e); }   // v185
+    try { relSemanalVerificar_(); } catch (e) { Logger.log('Relatório semanal Hapvida: ' + e); }
     const props = PropertiesService.getScriptProperties();
     let criados = 0;
     try { criados = sincronizarPipeRun_() || 0; props.deleteProperty('PIPERUN_ERRO'); }
     catch (e) { props.setProperty('PIPERUN_ERRO', String(e.message || e).slice(0, 400)); props.setProperty('PIPERUN_ERRO_TS', String(Date.now())); }
-    // v114: PRIMEIRA coisa depois de criar o card (antes de foto, valores, etc.) — card que acabou de nascer: abordagem, checklist e valor já nesta rodada (sem esperar a leva de 15 min)
+
     try { if (criados && CFG.JORNADA_IMEDIATA !== false && props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaRecusada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < 240000) {
         const ult = props.getProperty('JORNADA_ULTIMA'); jornadaClientes_(criados + 1, 40); if (ult) props.setProperty('JORNADA_ULTIMA', ult); else props.deleteProperty('JORNADA_ULTIMA'); } }
     catch (e) { Logger.log('Jornada imediata: ' + e); marcarCota_(props, e); }
     try { if (props.getProperty('PIPERUN_TOKEN')) repararDuplicados_(props); } catch (e) { Logger.log('Reparar duplicados: ' + e); }
     try { if (props.getProperty('PIPERUN_TOKEN')) notaRepetidos_(props); } catch (e) { Logger.log('Repetidos: ' + e); }
     try { if (props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO')) abordagemNovoLeadAgora_(props); } catch (e) { Logger.log('Abordagem inicial (retro): ' + e); }
-    // v90: PERDIDO → oportunidade perdida; PONTO DE ATENÇÃO → registra p/ relatório, move p/ PERDIDO e perde
+
     try { if (!cotaEsgotada_(props) && props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 240000) fecharPerdidos_(props, 60); } catch (e) { Logger.log('Fechar perdidos: ' + e); marcarCota_(props, e); }
-    try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }   // v118: valor da proposta (vinculado/PME) toda rodada, sem esperar a leva de 30 min
+    try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('FUNIL_ULTIMA_FOTO') || 0) >= (economia_(props) ? 15 : CFG.FUNIL_INTERVALO_MIN) * 60000 - 60000) monitorarFunil_(); } catch (e) { props.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('FUNIL_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
-    try { if (Date.now() - t0 < 200000) outraVarredura_(props, t0); } catch (e) { Logger.log('Outra promotoria: ' + e); }   // v144: antes das autocorreções (venda de outra promotoria não vira Implantado nosso)
-    try { if (Date.now() - t0 < 220000) standbyReabrir_(props, 40); } catch (e) { Logger.log('Standby reabrir: ' + e); }   // v170
-    try { if (Date.now() - t0 < 225000) outraPerder_(props, 40); } catch (e) { Logger.log('Outra promotoria → perdido: ' + e); }   // v183
-    try { if (Date.now() - t0 < 210000) implDatasAtualizar_(props, t0); } catch (e) { Logger.log('Datas de implantação: ' + e); }   // v155
-    try { if (Date.now() - t0 < 230000) autoCorrecoes_(props, t0); } catch (e) { Logger.log('Autocorreções: ' + e); }   // v136: Processado→Implantado, card excluído, vidas, duplicados
+    try { if (Date.now() - t0 < 200000) outraVarredura_(props, t0); } catch (e) { Logger.log('Outra promotoria: ' + e); }
+    try { if (Date.now() - t0 < 220000) standbyReabrir_(props, 40); } catch (e) { Logger.log('Standby reabrir: ' + e); }
+    try { if (Date.now() - t0 < 225000) outraPerder_(props, 40); } catch (e) { Logger.log('Outra promotoria → perdido: ' + e); }
+    try { if (Date.now() - t0 < 210000) implDatasAtualizar_(props, t0); } catch (e) { Logger.log('Datas de implantação: ' + e); }
+    try { if (Date.now() - t0 < 230000) autoCorrecoes_(props, t0); } catch (e) { Logger.log('Autocorreções: ' + e); }
     if (!props.getProperty('PJ_DESDE')) props.setProperty('PJ_DESDE', String(Date.now()));
-    // v127: gestão de leads — origem Hapvida nas abas, perdidos → fila de retrabalho, importação de base, envio da abordagem ativa (só se ligado)
-    try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }   // v140
-    try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }   // v140
-    try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207
-    try { if (Date.now() - t0 < 190000) mmContratoPME_(props, t0); } catch (e) { Logger.log('Contrato PME: ' + e); }   // v263
-    try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }   // v212
-    try { if (Date.now() - t0 < 235000) reguaPipeRun_(props, t0); } catch (e) { props.setProperty('REGUA_PR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); Logger.log('Régua PipeRun: ' + e); }   // v281: card = contrato (valor e etapa)
+
+    try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }
+    try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }
+    try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }
+    try { if (Date.now() - t0 < 190000) mmContratoPME_(props, t0); } catch (e) { Logger.log('Contrato PME: ' + e); }
+    try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }
+    try { if (Date.now() - t0 < 235000) reguaPipeRun_(props, t0); } catch (e) { props.setProperty('REGUA_PR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); Logger.log('Régua PipeRun: ' + e); }
     try { wppProcessar_(props, t0); } catch (e) { Logger.log('WhatsApp (Evolution): ' + e); }
-    try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }   // v201
+    try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }
     try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
     try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
-    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 260000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }   // v121
+    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 260000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000 && Date.now() - t0 < 200000) painelEquipes_(); } catch (e) { Logger.log('Painel por equipe: ' + e); }
-    try { if (Date.now() - t0 < 215000) foraManualAtualizar_(props); } catch (e) { Logger.log('Fora do projeto (manual): ' + e); }   // v138
+    try { if (Date.now() - t0 < 215000) foraManualAtualizar_(props); } catch (e) { Logger.log('Fora do projeto (manual): ' + e); }
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 210000) ativaAtualizar_(props, 40); if (props.getProperty('RETRAB_PLANILHA') && Date.now() - Number(props.getProperty('PAINEL_NAOHAP_TS') || 0) >= 60 * 60000) { painelNaoHapvida_(); props.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } } catch (e) { Logger.log('Desempenho Não Hapvida: ' + e); }
-    // v97: virou o mês → salva o desempenho do mês que fechou numa aba fixa (1x)
+
     try { const mesPassado = Utilities.formatDate(addDias_(meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01')), -1), CFG.TZ, 'yyyy-MM');
       if (CFG.SALVAR_PAINEL_MES === true && props.getProperty('FUNIL_ULTIMA_FOTO') && props.getProperty('PAINEL_MES_SALVO') !== mesPassado && Date.now() - t0 < 220000) { salvarPainelMes_(mesPassado); props.setProperty('PAINEL_MES_SALVO', mesPassado); } }
     catch (e) { Logger.log('Desempenho do mês: ' + e); }
-    // conferência do PipeRun que não terminou às 6h: continua em lotes até ler 100% dos cards
+
     try { if (contaLivre_(props) && props.getProperty('PIPERUN_CONF_CURSOR') && Date.now() - t0 < 150000) conferirPipeRun_(true, 60, true); } catch (e) { Logger.log('Conferência PipeRun (continuação): ' + e); }
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 180000 && Date.now() - Number(props.getProperty('ASI_ULTIMA') || 0) >= CFG.ASI_INTERVALO_MIN * 60000 - 60000) valoresDoOrcamento_(); }
     catch (e) { props.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
-    try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }   // v111: conta de reforço (pessoal) usa o resto da rodada inteira na fila atrasada
+    try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
     catch (e) { props.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
@@ -581,7 +442,7 @@ function rodar() {
       props.setProperty('ULTIMO_ERRO_TS', String(Date.now()));
       props.setProperty('FALHAS_SEGUIDAS', String(Number(props.getProperty('FALHAS_SEGUIDAS') || 0) + 1));
     }
-    // vigia: recria o agendamento da auditoria se alguém apagou (1x por hora)
+
     if (Date.now() - Number(props.getProperty('CHECAGEM_GATILHOS') || 0) > 3600000) {
       try { criarGatilhos_(); props.setProperty('CHECAGEM_GATILHOS', String(Date.now())); } catch (e) {}
     }
@@ -592,9 +453,9 @@ function rodar() {
       throw erro;
     }
   } finally {
-    try { if (souContaEmail_()) drenarEmails_(false); } catch (e) {}   // v112: o que a própria rodada gerou sai já
+    try { if (souContaEmail_()) drenarEmails_(false); } catch (e) {}
     try { runtimeHoje_(props0, Date.now() - t0); } catch (e) {}
-    try { SpreadsheetApp.flush(); } catch (e) {}          // v104: grava tudo antes de liberar a vez para a próxima execução
+    try { SpreadsheetApp.flush(); } catch (e) {}
     lock.releaseLock();
   }
 }
@@ -617,7 +478,7 @@ function repararDuplicados_(props) {
     log.push({ ts: Date.now(), id, cardOriginal: String(o[7] || ''), cardsRepetidos: resto.map(i => String(regs[i][7] || '')).filter(c => c && c !== String(o[7])), filaEscolheu: String(o[9] || '') });
   });
   if (ids.length) props.setProperty('DUPLICADOS_LOG', JSON.stringify(log.slice(-50)));
-  // 1x: volta o dono que a fila tinha escolhido nos 2 cards trocados sem autorização em 06/11
+
   if (props.getProperty('DESFAZ_DONO_0611') !== '1') {
     let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
     const volta = [['65570814', 'Victor Brito Marino'], ['65570815', 'Isabela Alves']];
@@ -661,9 +522,9 @@ function abordagemNovoLeadAgora_(props) {
   let n = 0;
   lerFotoFunil_().forEach(f => {
     const id = String(f[0]); if (n >= 40 || feitos[id] || String(f[6]) !== 'Aberta' || !ehNovoLead_(f[3])) return;
-    if (notaJor[id]) { feitos[id] = 'asi'; return; }                                   // já tem a abordagem do ASI: não precisa da reserva
+    if (notaJor[id]) { feitos[id] = 'asi'; return; }
     const L0 = pl[leadDoDeal[id]]; if (!L0 || !(L0.recebido instanceof Date)) return;
-    const idade = Date.now() - L0.recebido.getTime(); if (idade < 15 * 60000 || idade > 7 * 86400000) return;   // dá 15 min p/ a do ASI chegar; só leads da última semana
+    const idade = Date.now() - L0.recebido.getTime(); if (idade < 15 * 60000 || idade > 7 * 86400000) return;
     const L = pl[leadDoDeal[id]]; if (!L) { feitos[id] = 'sem lead'; return; }
     try { pr_('post', '/notes', { deal_id: Number(id), text: abordagemInicial_(L, nomeV(String(f[4] || ''))) }); feitos[id] = 1; n++; } catch (e) { Logger.log('Abordagem inicial ' + id + ': ' + e); }
   });
@@ -671,8 +532,6 @@ function abordagemNovoLeadAgora_(props) {
   props.setProperty('ABORD_INI_FEITOS', JSON.stringify(feitos));
   return n;
 }
-
-
 
 /** Painel de saúde numa aba oculta — permite auditar de fora só lendo a planilha. */
 function gravarStatus_() {
@@ -707,20 +566,20 @@ function gravarStatus_() {
     ['Assistente de Vendas (valores)', (() => { try { return asiResumo_(); } catch (e) { return 'erro: ' + e.message; } })()],
     ['Jornada no ASI (abordagem no card)', (() => { try { return jornadaResumo_(); } catch (e) { return 'erro: ' + e.message; } })()],
     ['Conta que roda a automação', props.getProperty('CONTA_DONA') || '(definida na próxima instalação)'],
-    ['Contas no revezamento (cota de cada uma)', contasResumo_(props)],   // v162
-    ['Relatório semanal Hapvida (segunda, semana anterior)', props.getProperty('REL_SEMANAL_RESUMO') || 'primeiro envio: segunda que vem, a partir das 8h'],   // v185
-    ['WhatsApp (Evolution) → leads SMS na fila 2', props.getProperty('WPP_TOKEN') ? (props.getProperty('WPP_RES') || 'configurado · aguardando a 1ª mensagem') + (props.getProperty('WPP_RESPONDER') === '0' ? ' · resposta automática DESLIGADA' : '') : 'não configurado (menu 📲 WhatsApp)'],   // v201
-    ['Kolmeya (respostas de SMS) → mesma regra do WhatsApp', props.getProperty('KOLMEYA_TOKEN') ? (props.getProperty('KOLMEYA_RES') || 'configurado · aguardando a 1ª busca') : 'não configurado (menu 📩 Kolmeya)'],   // v207
-    ['Retrabalho Hapvida → Gileade (mais recentes, sem esperar 40 dias)', (() => { const G = trocaGileadeCfg_(); if (G.ligado !== true) return 'fechada (menu: ▶ ABRIR retrabalho Hapvida do GUILHERME)'; let h = null; try { h = JSON.parse(props.getProperty('TROCA_HOJE_GIL') || 'null'); } catch (e) {} const hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); return `aberta · ${G.porDia}/dia útil para ${(G.vendedores || []).join(', ')} · hoje: ` + (h && h.dia === hoje ? (Object.keys(h.por).map(v => v.split(' ')[0] + ' ' + h.por[v]).join(', ') || '0') + (h.pulados ? ` · ${h.pulados} pulado(s)` : '') + (h.erros ? ` · ${h.erros} erro(s)` : '') : 'ainda não enviou (a partir das 9h)'); })()],   // v188
-    ['Outra promotoria (fica perdido)', props.getProperty('OUTRA_PERDER_RESUMO') || 'aguardando a próxima rodada'],   // v183
-    ['Standby (fica em aberto)', props.getProperty('STANDBY_REABRIR_RES') || 'ainda não rodou'],   // v170
-    ['Perdidos → etapa do motivo (Sem retorno / Sem interesse / Fora de preço)', props.getProperty('PERD_MOVER_RESUMO') || 'aguardando a classificação'],   // v182
-    ['Motivo dos perdidos (relatório Hapvida)', props.getProperty('PERD_MOT_RESUMO') || 'aguardando a próxima rodada'],   // v181
-    ['Pedidos do menu', ((asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length ? `${(asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length} aguardando a próxima rodada · ` : '') + ((asiJson_(props.getProperty('PEDIDOS_RES') || '[]') || []).slice().reverse().join(' | ') || 'nenhum')],   // v164
-    ['Responsável trocado no PipeRun → planilha', props.getProperty('DONO_PR_RES') || 'nenhuma diferença encontrada ainda (confere os Novo lead a cada 10 min; menu 🔄 confere todos os abertos)'],   // v207
+    ['Contas no revezamento (cota de cada uma)', contasResumo_(props)],
+    ['Relatório semanal Hapvida (segunda, semana anterior)', props.getProperty('REL_SEMANAL_RESUMO') || 'primeiro envio: segunda que vem, a partir das 8h'],
+    ['WhatsApp (Evolution) → leads SMS na fila 2', props.getProperty('WPP_TOKEN') ? (props.getProperty('WPP_RES') || 'configurado · aguardando a 1ª mensagem') + (props.getProperty('WPP_RESPONDER') === '0' ? ' · resposta automática DESLIGADA' : '') : 'não configurado (menu 📲 WhatsApp)'],
+    ['Kolmeya (respostas de SMS) → mesma regra do WhatsApp', props.getProperty('KOLMEYA_TOKEN') ? (props.getProperty('KOLMEYA_RES') || 'configurado · aguardando a 1ª busca') : 'não configurado (menu 📩 Kolmeya)'],
+    ['Retrabalho Hapvida → Gileade (mais recentes, sem esperar 40 dias)', (() => { const G = trocaGileadeCfg_(); if (G.ligado !== true) return 'fechada (menu: ▶ ABRIR retrabalho Hapvida do GUILHERME)'; let h = null; try { h = JSON.parse(props.getProperty('TROCA_HOJE_GIL') || 'null'); } catch (e) {} const hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); return `aberta · ${G.porDia}/dia útil para ${(G.vendedores || []).join(', ')} · hoje: ` + (h && h.dia === hoje ? (Object.keys(h.por).map(v => v.split(' ')[0] + ' ' + h.por[v]).join(', ') || '0') + (h.pulados ? ` · ${h.pulados} pulado(s)` : '') + (h.erros ? ` · ${h.erros} erro(s)` : '') : 'ainda não enviou (a partir das 9h)'); })()],
+    ['Outra promotoria (fica perdido)', props.getProperty('OUTRA_PERDER_RESUMO') || 'aguardando a próxima rodada'],
+    ['Standby (fica em aberto)', props.getProperty('STANDBY_REABRIR_RES') || 'ainda não rodou'],
+    ['Perdidos → etapa do motivo (Sem retorno / Sem interesse / Fora de preço)', props.getProperty('PERD_MOVER_RESUMO') || 'aguardando a classificação'],
+    ['Motivo dos perdidos (relatório Hapvida)', props.getProperty('PERD_MOT_RESUMO') || 'aguardando a próxima rodada'],
+    ['Pedidos do menu', ((asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length ? `${(asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length} aguardando a próxima rodada · ` : '') + ((asiJson_(props.getProperty('PEDIDOS_RES') || '[]') || []).slice().reverse().join(' | ') || 'nenhum')],
+    ['Responsável trocado no PipeRun → planilha', props.getProperty('DONO_PR_RES') || 'nenhuma diferença encontrada ainda (confere os Novo lead a cada 10 min; menu 🔄 confere todos os abertos)'],
     ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
-    ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],   /* v270 */
-    ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],   // v156
+    ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],
+    ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],
     ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (() => { try { const x = mmFaltando_().noMM; return x.length ? ' · ⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): ' + x.join(', ') : ' · nenhuma proposta no MoviMenta sem pasta'; } catch (e) { return ''; } })() + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
     ['E-mails (cota de envio)', (() => { try { return `restam ${MailApp.getRemainingDailyQuota()} destinatários hoje nesta conta · log de cada envio na aba oculta "_emails"`; } catch (e) { return 'erro: ' + e.message; } })()],
     ['Chamadas externas hoje (cota)', `${uf24_(props)} nas últimas 24h de ${ufLimite_(props)} (${ufHoje_(props)} desde 00h) · ${limitesAltos_(props) ? '✅ LIMITES DO WORKSPACE PAGO LIBERADOS desde ' + props.getProperty('LIMITES_ALTOS_DESDE') : 'conta ainda com limite de conta nova'}${freio_(props) ? ' · 🛑 FREIO (80%): só entrada de leads, fila e criação de card' : economia_(props) ? ' · 🐢 MODO ECONOMIA (funil 15 min, jornada 45 min, PME pausado)' : ' · velocidade normal'}` + (cotaRecusada_(props) ? ' · Google recusando chamadas agora: jornada/funil/ASI/Drive tentam de novo a cada 1h, entrada de leads segue' : '')],
@@ -733,17 +592,15 @@ function gravarStatus_() {
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
     ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],
-    ['Ordem do Kalyl (fila + Novo lead igual)', props.getProperty('ORDEM_RES') || '—'],   // v218   // v212/v213
-    ['Atualização automática (GitHub → Apps Script → TVs)', autoAtualizarResumo_()],   // v212
+    ['Ordem do Kalyl (fila + Novo lead igual)', props.getProperty('ORDEM_RES') || '—'],
+    ['Atualização automática (GitHub → Apps Script → TVs)', autoAtualizarResumo_()],
   ];
-  st.getRange(1, 1, __L.length, 2).setNumberFormat('@').setValues(__L);   // v156: tamanho automático
+  st.getRange(1, 1, __L.length, 2).setNumberFormat('@').setValues(__L);
 }
 
 /** Entre 23h e 6h (Brasília) nenhum e-mail sai; o fluxo de leads continua normalmente. */
 // ===================== v185: RELATÓRIO SEMANAL DE RETORNO DOS LEADS (Ettore / Hapvida) =====================
-// Toda segunda (a partir das 8h): leads que chegaram na semana anterior, de SEGUNDA a SEXTA, sem feriados, com a qualificação de AGORA:
-// 1 Sem retorno · 2 Declinado (sem interesse) · 3 Declinado comercial (valor/abrangência) · 4 Em negociação · 5 Implantação · 6 Fechado
-// (+ "Fechado com outra promotoria" à parte). Vai para Ettore, Jhon e Kalyl, com a planilha (.xlsx) anexa e a explicação de cada status.
+
 const REL_SEM_DESC = { '1': 'Sem retorno', '2': 'Declinado (sem interesse)', '3': 'Declinado Comercial (valor/abrangência)', '4': 'Em negociação', '5': 'Implantação', '6': 'Fechado', 'OP': 'Fechado com outra promotoria' };
 const REL_SEM_EXPL = {
   '1': 'Ainda sem conversa com o cliente: lead novo, tentativa de contato em andamento ou perdido porque o cliente não respondeu (telefone inválido, não atende, não retorna).',
@@ -759,7 +616,7 @@ function feriadosBR_(ano) {
   const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30,
     i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433), mes = Math.floor((h + l - 7 * m + 90) / 25), dia = (h + l - 7 * m + 33 * mes + 19) % 32;
   const pascoa = new Date(Date.UTC(ano, mes - 1, dia)), desl = n => { const x = new Date(pascoa.getTime() + n * 86400000); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); };
-  [-48, -47, -2, 60].forEach(n => f.push(desl(n)));   // Carnaval (seg e ter), Sexta-feira Santa, Corpus Christi
+  [-48, -47, -2, 60].forEach(n => f.push(desl(n)));
   return f.concat(CFG.FERIADOS_EXTRA || []);
 }
 function relSemDiaUtil_(ymd) { const d = new Date(ymd + 'T12:00:00-03:00'), w = Number(Utilities.formatDate(d, CFG.TZ, 'u')); return w >= 1 && w <= 5 && feriadosBR_(Number(ymd.slice(0, 4))).indexOf(ymd) < 0; }
@@ -840,7 +697,7 @@ function relSemanalVerificar_() {
   if (CFG.CONTA_EMAIL && contaAtual_() !== String(CFG.CONTA_EMAIL).toLowerCase()) return;
   const props = PropertiesService.getScriptProperties(), chave = relSemPeriodo_(agora).ini;
   if (props.getProperty('REL_SEMANAL_ULTIMO') === chave) return;
-  props.setProperty('REL_SEMANAL_ULTIMO', chave);   // marca antes: se a rodada cortar, não manda 2x
+  props.setProperty('REL_SEMANAL_ULTIMO', chave);
   try { const r = relSemEnviar_(false, agora); props.setProperty('REL_SEMANAL_RESUMO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: enviado (${r.leads} leads de ${r.periodo.ini.split('-').reverse().join('/')} a ${r.periodo.fim.split('-').reverse().join('/')})`); }
   catch (e) { props.deleteProperty('REL_SEMANAL_ULTIMO'); props.setProperty('REL_SEMANAL_RESUMO', 'erro: ' + String(e.message || e).slice(0, 150) + ' — tenta de novo na próxima rodada'); throw e; }
 }
@@ -861,7 +718,7 @@ function janelaAviso_() {
 function criarGatilhos_() {
   const existentes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
   if (!existentes.includes('rodar')) ScriptApp.newTrigger('rodar').timeBased().everyMinutes(CFG.INTERVALO_MIN).create();
-  // v207: o gatilho rápido do WhatsApp era criado de novo a cada hora (chegou a 8). Agora: cria só se faltar e apaga os repetidos (fica 1).
+
   let wr = 0; ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'wppRapido_') { wr++; if (wr > 1) try { ScriptApp.deleteTrigger(t); } catch (e) {} } });
   if (!wr) ScriptApp.newTrigger('wppRapido_').timeBased().everyMinutes(1).create();
   if (!existentes.includes('auditoriaDiaria')) ScriptApp.newTrigger('auditoriaDiaria').timeBased().atHour(CFG.HORA_AUDITORIA).nearMinute(0).everyDays(1).inTimezone(CFG.TZ).create();
@@ -871,7 +728,7 @@ function criarGatilhos_() {
 /** A cada 3h: mesma auditoria (sem a conferência pesada do PipeRun). Só manda e-mail se achar problema. */
 function auditoriaPeriodica() {
   const h = Number(Utilities.formatDate(new Date(), CFG.TZ, 'HH'));
-  if (h === CFG.HORA_AUDITORIA || h === CFG.HORA_AUDITORIA - 1) return;   // perto das 6h quem roda é a auditoria diária
+  if (h === CFG.HORA_AUDITORIA || h === CFG.HORA_AUDITORIA - 1) return;
   return auditoriaDiaria('periodica');
 }
 
@@ -888,8 +745,8 @@ function desinstalar() {
  * Corrige sozinha só o que é seguro; nunca apaga linha da equipe.
  */
 function auditoriaDiaria(modo) {
-  const manual = modo === true;                       // menu "Rodar auditoria agora"
-  const periodica = modo === 'periodica';             // a cada 3h (o gatilho das 6h passa um objeto de evento)
+  const manual = modo === true;
+  const periodica = modo === 'periodica';
   const props = PropertiesService.getScriptProperties();
   const problemas = [];
   const add = (titulo, detalhe, corrigido, acao) => problemas.push({ titulo, detalhe, corrigido: !!corrigido, acao: acao || '' });
@@ -898,18 +755,16 @@ function auditoriaDiaria(modo) {
     add('Auditoria não conseguiu rodar', 'A automação ficou ocupada por mais de 2 minutos.', false, 'Normalmente se resolve sozinho; se repetir amanhã, me avise.');
     return finalizarAuditoria_(problemas, manual, periodica);
   }
-  CFG.TEMPO_MAX_BUSCA_SEG = 90;     // auditoria faz várias etapas: busca mais curta p/ caber nos 6 min do Google
+  CFG.TEMPO_MAX_BUSCA_SEG = 90;
   try {
     const ss = SpreadsheetApp.getActive();
     const agora = Date.now();
 
-    // 1. Credenciais
     if (!props.getProperty('PLANIUM_USUARIO') || !props.getProperty('PLANIUM_SENHA')) {
       add('Login do Planium não configurado', 'Sem login/senha a automação não consegue buscar leads.', false, 'Menu ⚙️ Leads GNDI → 1. Configurar acesso.');
       return finalizarAuditoria_(problemas, manual, periodica);
     }
 
-    // 2. Gatilhos (rodada de 5 min e a própria auditoria)
     const gat = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
     const faltando = ['rodar', 'auditoriaDiaria', 'auditoriaPeriodica'].filter(g => !gat.includes(g));
     if (faltando.length) {
@@ -917,7 +772,6 @@ function auditoriaDiaria(modo) {
       catch (e) { add('Agendamento desligado', 'Gatilho(s) ausente(s): ' + faltando.join(', ') + '. Erro ao recriar: ' + e.message, false, 'Menu ⚙️ Leads GNDI → 3. Instalar automação.'); }
     }
 
-    // 3. Login no portal
     try { obterToken_(true); }
     catch (e) {
       add('Login no Planium falhou', e.message, false,
@@ -925,7 +779,6 @@ function auditoriaDiaria(modo) {
       return finalizarAuditoria_(problemas, manual, periodica);
     }
 
-    // 4. Rodadas de 5 min funcionando?
     const ultOk = Number(props.getProperty('ULTIMA_RODADA_OK') || 0);
     if (agora - ultOk > 30 * 60000) {
       const quando = ultOk ? Utilities.formatDate(new Date(ultOk), CFG.TZ, "dd/MM 'às' HH:mm") : 'nunca';
@@ -935,7 +788,6 @@ function auditoriaDiaria(modo) {
       catch (e) { add('Atualização da planilha está parada', `Última rodada OK: ${quando}. Erro atual: ${e.message}`, false, 'Me envie esta mensagem para eu ajustar.'); }
     }
 
-    // 5. Aba de memória
     const reg = ss.getSheetByName(CFG.ABA_REG);
     if (!reg) {
       add('Aba "_registros" foi apagada', 'É a memória da automação. Sem ela, os leads seriam reimportados em duplicidade.', false,
@@ -944,16 +796,15 @@ function auditoriaDiaria(modo) {
     }
     if (!reg.isSheetHidden()) { reg.hideSheet(); add('Aba "_registros" estava visível', 'Alguém reexibiu a aba de memória.', true, 'Ocultada de novo.'); }
 
-    // 6. Portal × planilha: todo lead das últimas 48h do portal precisa estar registrado
     const regIds = {}; lerRegistros_(reg).forEach(r => { regIds[String(r[0])] = 1; });
     const portal48 = buscarRecentes_(obterToken_(false), agora - 48 * 3600000);
     const ausentes = portal48.filter(l => !regIds[String(l.id)]);
     if (ausentes.length) {
       try {
-        sincronizar_(true, ausentes);              // os de até 12h também geram aviso para a equipe
+        sincronizar_(true, ausentes);
         const regIds2 = {}; lerRegistros_(ss.getSheetByName(CFG.ABA_REG)).forEach(r => { regIds2[String(r[0])] = 1; });
         const aindaFaltam = ausentes.filter(l => !regIds2[String(l.id)]);
-        // lead criado nos últimos 20 min ainda não passou por uma rodada (a cada 5 min): é captura normal, não falha
+
         const atrasados = ausentes.filter(l => agora - new Date(l.createdAt).getTime() > 20 * 60000);
         if (atrasados.length || aindaFaltam.length)
           add('Leads do portal que não estavam na planilha', `${atrasados.length || ausentes.length} lead(s) das últimas 48h não tinham sido capturados (IDs: ${(atrasados.length ? atrasados : ausentes).slice(0, 10).map(l => l.id).join(', ')}).`,
@@ -961,7 +812,6 @@ function auditoriaDiaria(modo) {
       } catch (e) { add('Leads do portal que não estavam na planilha', `${ausentes.length} lead(s) ausentes. Erro ao importar: ${e.message}`, false, 'Me envie esta mensagem.'); }
     }
 
-    // 7. Abas de mês: cabeçalho, duplicados e linhas apagadas
     const telsPlanilha = {};
     abasMes_().forEach(aba => {
       const mapa = mapaColunas_(aba);
@@ -984,12 +834,11 @@ function auditoriaDiaria(modo) {
     if (apagadas.length) add('Leads apagados da planilha', `${apagadas.length} lead(s) dos últimos 7 dias estão registrados mas não aparecem em nenhuma aba (IDs: ${apagadas.slice(0, 10).map(r => r[0]).join(', ')}${apagadas.length > 10 ? '…' : ''}).`, false,
       'Se foi intencional, ignore. Se não, restaure pelo histórico de versões da planilha.');
 
-    // 8. Avisos de lead novo travados na fila
     const pend = lerPendentes_();
     const ultAviso = Number(props.getProperty('ULTIMO_AVISO_TS') || 0);
-    const loteMadrugada = Number(Utilities.formatDate(new Date(), CFG.TZ, 'HHmm')) < CFG.SILENCIO_FIM * 100 + 40;   // até 6h40: fila da madrugada é normal
+    const loteMadrugada = Number(Utilities.formatDate(new Date(), CFG.TZ, 'HHmm')) < CFG.SILENCIO_FIM * 100 + 40;
     if (pend.length && !silencio_() && loteMadrugada) {
-      const ok = enviarAviso_(pend.map(d => ({ dados: d })), ss.getUrl(), false, null, new Date());   // lote das 6h (esperado, não é problema)
+      const ok = enviarAviso_(pend.map(d => ({ dados: d })), ss.getUrl(), false, null, new Date());
       if (ok) { salvarPendentes_([]); props.setProperty('ULTIMO_AVISO_TS', String(Date.now())); }
     } else if (pend.length && !silencio_() && agora - ultAviso > 30 * 60000) {
       const ok = enviarAviso_(pend.map(d => ({ dados: d })), ss.getUrl(), false, null, new Date());
@@ -997,7 +846,6 @@ function auditoriaDiaria(modo) {
       add('Avisos de lead novo não enviados', `${pend.length} lead(s) aguardavam na fila há mais de 30 min.`, ok, ok ? 'Aviso enviado agora.' : 'Cota de e-mail do Google esgotada; sai assim que a cota renovar.');
     }
 
-    // 9. Relatórios atrasados
     const anteontem = diaStr_(addDias_(hojeStr_(), -2));
     const ultRel = props.getProperty('RELATORIO_ULTIMO_DIA') || '';
     if (ultRel && ultRel < anteontem) {
@@ -1005,7 +853,7 @@ function auditoriaDiaria(modo) {
       if (ok) props.setProperty('RELATORIO_ULTIMO_DIA', anteontem);
       add('Relatório diário atrasado', `Último relatório enviado: ${ultRel.split('-').reverse().join('/')}.`, ok, ok ? `Relatório de ${anteontem.split('-').reverse().join('/')} enviado agora; o de ontem sai às 7h.` : 'Não consegui enviar (cota de e-mail).');
     }
-    // 9a. e-mails das 7h do funil (completo, pendências do Valdecir e desempenho interno): depois das 8h já deveriam ter saído
+
     if (props.getProperty('FUNIL_INICIO') && Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') >= '08:00') {
       const ontemF = diaStr_(addDias_(hojeStr_(), -1));
       const falta = [['RELATORIO_FUNIL_ULTIMO_DIA', 'Movimentações do funil'], ['RELATORIO_COBRANCA_ULTIMO_DIA', 'Pendências da equipe (Valdecir)'], ['RELATORIO_INTERNO_ULTIMO_DIA', 'Desempenho da equipe (interno)']]
@@ -1026,7 +874,6 @@ function auditoriaDiaria(modo) {
       add('Fechamento mensal não enviado', `Fechamento de ${nomeAbaMes_(addDias_(iniMes, -1))} estava pendente.`, ok, ok ? 'Enviado agora.' : 'Não consegui enviar (cota de e-mail).');
     }
 
-    // 9a. Fila de distribuição
     const fila = resumoFila_();
     if (fila.diferenca > 1) add('Fila de distribuição desequilibrada', 'Leads distribuídos pela fila: ' + CFG.VENDEDORAS.map(v => `${v} ${fila.porVendedora[v]}`).join(', ') + '.', false, 'Não deveria acontecer; me envie esta mensagem.');
     if (fila.apagadas.length) add('Vendedora apagada na planilha', `${fila.apagadas.length} lead(s) já distribuídos pela fila estão com a coluna Vendedora vazia: ` +
@@ -1038,7 +885,6 @@ function auditoriaDiaria(modo) {
       catch (e) { add('Leads sem vendedora', `${fila.semVendedora} lead(s) sem vendedora. Erro: ${e.message}`, false, 'Me envie esta mensagem.'); }
     }
 
-    // 9b. PipeRun
     if (props.getProperty('PIPERUN_TOKEN')) {
       const errTs = Number(props.getProperty('PIPERUN_ERRO_TS') || 0);
       const err = props.getProperty('PIPERUN_ERRO');
@@ -1067,7 +913,7 @@ function auditoriaDiaria(modo) {
           if (c.donoDiferente.length) add('Responsável diferente entre planilha e PipeRun', c.donoDiferente.slice(0, 10).join('; ') + (c.donoDiferente.length > 10 ? ` … e mais ${c.donoDiferente.length - 10}` : ''), false, 'Alguém trocou a responsável direto no PipeRun. A planilha manda: troque lá ou na coluna Vendedora.');
         } catch (e) { add('Conferência do PipeRun falhou', e.message, false, 'Tenta de novo amanhã; se persistir, me envie esta mensagem.'); }
       }
-      if (orig && periodica) {   // a conferência terminou depois das 6h: avisa o que achou no resto dos cards
+      if (orig && periodica) {
         try { const c = JSON.parse(props.getProperty('PIPERUN_CONFERENCIA') || 'null');
           if (c && !c.incompleta && agora - c.ts < 4 * 3600000) {
             if (c.naoEncontradas) add('Oportunidades não encontradas no PipeRun', `${c.naoEncontradas} oportunidade(s) criadas pela automação não existem mais no PipeRun (ex.: ${(c.exNaoEnc || []).join(', ')}).`, false, 'Provavelmente foram apagadas no PipeRun. Se foi engano, me avise.');
@@ -1078,7 +924,6 @@ function auditoriaDiaria(modo) {
         add('Origem "' + CFG.PIPERUN_PROJETO + '" não existe no PipeRun', 'As oportunidades estão entrando sem origem (o título continua com "' + CFG.PIPERUN_PROJETO + '").', false, 'Crie a origem "' + CFG.PIPERUN_PROJETO + '" no PipeRun (Configurações → Origens). A automação aplica sozinha nos novos e nos antigos.');
     }
 
-    // 9c. Assistente de Vendas (valores dos orçamentos)
     if (props.getProperty('ASI_EMAIL')) {
       const okTs = Number(props.getProperty('ASI_OK_TS') || 0), aErr = props.getProperty('ASI_ERRO');
       if (aErr && Number(props.getProperty('ASI_ERRO_TS') || 0) > okTs && agora - okTs > 3 * 3600000)
@@ -1090,7 +935,6 @@ function auditoriaDiaria(modo) {
         add('Histórico de orçamentos ausente', `A aba oculta "${ABA_ORC_HIST}" não existe — o relatório das 7h sai sem orçamentos.`, false, 'Ela é recriada na próxima leitura (30 min). Se não voltar, me envie esta mensagem.');
     }
 
-    // 9d. Escala programada (aba "Escala da fila")
     try {
       const abaE = SpreadsheetApp.getActive().getSheetByName(ABA_ESCALA);
       if (abaE && abaE.getLastRow() > 1) {
@@ -1104,7 +948,7 @@ function auditoriaDiaria(modo) {
         if (sobre.length) add('Escalas sobrepostas', `Períodos que se cruzam na aba "${ABA_ESCALA}": ${sobre.join('; ')}. No trecho em comum vale a linha de cima.`, false, 'Ajuste o Fim de uma ou o Início da outra para não se cruzarem.');
         const fora = [], recup = {}; (asiJson_(props.getProperty('RECUP_IDS') || '[]') || []).forEach(x => { recup[String(x)] = 1; });
         lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG)).forEach(r => {
-          if (r[3] !== 'Verdadeiro' || !r[9] || recup[String(r[0])]) return;   // recuperado: foi para quem estava de plantão na hora da inclusão
+          if (r[3] !== 'Verdadeiro' || !r[9] || recup[String(r[0])]) return;
           const e = escalaDe_(esc, r[1]); if (!e) return;
           if (String(r[10]) !== e.chave && String(r[10]) !== 'pj:' + e.chave) fora.push(`${r[0]} → ${String(r[9]).split(' ')[0]}`);
         });
@@ -1113,7 +957,6 @@ function auditoriaDiaria(modo) {
       }
     } catch (e) { add('Conferência da escala falhou', e.message, false, 'Me envie esta mensagem.'); }
 
-    // 9e. Ficha do lead nos cards novos
     try {
       const regA = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
       if (props.getProperty('FICHA_V1') === '1' && regA && regA.getLastRow() > 1 && props.getProperty('PIPERUN_TOKEN')) {
@@ -1124,11 +967,9 @@ function auditoriaDiaria(modo) {
       }
     } catch (e) {}
 
-    // 10. Cota de e-mail
     const cota = MailApp.getRemainingDailyQuota();
     if (cota < (props.getProperty('CONTA_LIMITADA') === 'S' ? 15 : 200)) add('Cota de e-mail do Google baixa', `Restam ${cota} envios hoje.`, false, 'Se acontecer todo dia, instale a automação numa conta Google Workspace (1.500/dia).');
 
-    // 11. Histórico ainda importando há mais de 1 dia
     let est = {}; try { est = JSON.parse(props.getProperty('BUSCA_ESTADO') || '{}'); } catch (e) {}
     const incompletas = Object.keys(est).filter(k => !est[k].completa);
     const instalado = Number(props.getProperty('INSTALADO_EM') || 0);
@@ -1165,9 +1006,9 @@ function finalizarAuditoria_(problemas, manual, periodica) {
   const corrigidos = problemas.filter(p => p.corrigido).length;
   const pendentes = problemas.length - corrigidos;
   let enviar = manual || (!periodica && (problemas.length || CFG.AUDITORIA_AVISAR_SEMPRE));
-  if (periodica && silencio_()) { return { problemas, corrigidos }; }   // 23h–6h: corrige o que der, sem e-mail (a auditoria das 6h relata)
+  if (periodica && silencio_()) { return { problemas, corrigidos }; }
   if (periodica && problemas.length) {
-    // não repete o mesmo aviso a cada 3h: mesmo(s) problema(s) pendente(s) já avisado(s) nas últimas 12h → silêncio
+
     const props = PropertiesService.getScriptProperties();
     const assinatura = problemas.filter(p => !p.corrigido).map(p => p.titulo).sort().join('|');
     let ult = {}; try { ult = JSON.parse(props.getProperty('AUDITORIA_3H_ULTIMO') || '{}'); } catch (e) {}
@@ -1204,11 +1045,8 @@ function finalizarAuditoria_(problemas, manual, periodica) {
   return { problemas, corrigidos };
 }
 
-
 // ===================== CONTADOR DE CHAMADAS (cota UrlFetch do Google: 100 mil/dia no Workspace) =====================
-// Só conta e avisa — não pausa nada. Ao passar de UF_ALERTA no dia, manda 1 e-mail para o Kalyl (hora de trocar de conta).
-// v110: cada conta que roda a automação tem a SUA cota no Google → contador e freio separados por conta
-// (a principal mantém as chaves antigas; outra conta, ex. a pessoal, usa chaves com sufixo próprio)
+
 var __SUF = null;
 function sufConta_() {
   if (__SUF !== null) return __SUF;
@@ -1231,7 +1069,7 @@ function outraContaMelhor_(props) {
     let h = {}; try { h = JSON.parse(props.getProperty('UF_HORAS' + m[e].suf) || '{}'); } catch (x) {}
     const n = Object.keys(h).filter(k => k > corte).reduce((a, k) => a + (Number(h[k]) || 0), 0), rt = Number(props.getProperty('RUNTIME' + m[e].suf + '_' + dia) || 0) / 60000;
     const cr = Number(props.getProperty('COTA_ESGOTADA_TS' + m[e].suf) || 0);
-    const eu24 = uf24_(props);   /* v282 (Kalyl 04/12: "dividir os limites"): cede a vez sempre que outra conta viva gastou bem menos (10% do limite a menos) — a carga fica dividida entre as 3 contas, não só no freio */
+    const eu24 = uf24_(props);
     return (n < lim * 0.55 || n < eu24 - lim * 0.1) && n < lim * 0.75 && (m[e].suf === '' || rt < (CFG.REFORCO_MAX_MIN || 75) - 5) && !(cr && Date.now() - cr < 24 * 3600000) && (economia_(props) || n < eu24 - lim * 0.1); });
 }
 function contasResumo_(props) {
@@ -1260,9 +1098,9 @@ function ufFechar_(props) {
   const hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   let g = {}; try { g = JSON.parse(props.getProperty('UF_DIA' + sufConta_()) || '{}'); } catch (e) {}
   if (g.dia !== hoje) g = { dia: hoje, n: 0, conta: Session.getEffectiveUser().getEmail() || '' };
-  // v98: contagem das ÚLTIMAS 24h (é assim que o Google conta), em blocos de 1h
+
   let h = {}; try { h = JSON.parse(props.getProperty('UF_HORAS' + sufConta_()) || '{}'); } catch (e) {}
-  if (!props.getProperty('UF_HORAS' + sufConta_()) && g.dia === hoje) h[Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') + ' 00'] = Number(g.n) || 0;   // 1ª vez: o que já foi gasto hoje
+  if (!props.getProperty('UF_HORAS' + sufConta_()) && g.dia === hoje) h[Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') + ' 00'] = Number(g.n) || 0;
   const hk = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH'); h[hk] = (Number(h[hk]) || 0) + __UF;
   const corte = Utilities.formatDate(new Date(Date.now() - 24 * 3600000), CFG.TZ, 'yyyy-MM-dd HH');
   Object.keys(h).forEach(k => { if (k < corte) delete h[k]; });
@@ -1289,7 +1127,7 @@ function limitesAltos_(props) {
   if (__LIM_ALTO) props.setProperty('LIMITES_ALTOS_DESDE', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm'));
   return __LIM_ALTO;
 }
-function economia_(props) {   // v98: pela janela de 24h (não mais pelo dia do calendário)
+function economia_(props) {
   return uf24_(props) >= ufLimite_(props) * 0.55 || Date.now() - Number(props.getProperty('COTA_ESGOTADA_TS' + sufConta_()) || 0) < 24 * 3600000;
 }
 function ufHoje_(props) { try { const g = JSON.parse(props.getProperty('UF_DIA' + sufConta_()) || '{}'); return g.dia === Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') ? Number(g.n) || 0 : 0; } catch (e) { return 0; } }
@@ -1325,7 +1163,7 @@ function unidadeDe_(nome) {
     if (vs.indexOf(t) >= 0) return u;
     if (vs.some(v => { const w = v.split(/\s+/); return w[0] === tok[0] && (tok.length === 1 || w.slice(1).some(x => tok.slice(1).indexOf(x) >= 0)); })) return u;
   }
-  try {   // nome do PipeRun diferente do da planilha: usa o mapeamento vendedora → usuário
+  try {
     const m = JSON.parse(PropertiesService.getScriptProperties().getProperty('PIPERUN_VENDEDORAS') || '{}');
     const v = Object.keys(m).find(k => semAcento_(m[k].nome) === t);
     if (v) return us.find(u => vendUnidade_(u).indexOf(v) >= 0) || us[0] || null;
@@ -1373,7 +1211,7 @@ function abaEscala_() {
   let aba = ss.getSheetByName(ABA_ESCALA);
   if (aba) return aba;
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('ESCALA_CRIADA') === '1' || !(CFG.ESCALA_INICIAL || []).length) return null;   // apagada pela equipe / nada programado: sem escala
+  if (props.getProperty('ESCALA_CRIADA') === '1' || !(CFG.ESCALA_INICIAL || []).length) return null;
   aba = ss.insertSheet(ABA_ESCALA, ss.getSheets().length);
   aba.getRange(1, 1, 1, 5).setValues([['Início', 'Fim', 'Vendedoras (separe por vírgula)', 'Situação (automática)', 'Leads distribuídos']])
     .setFontWeight('bold').setBackground('#1F3864').setFontColor('#FFFFFF');
@@ -1398,7 +1236,7 @@ function lerEscala_() {
 }
 function escalaDe_(escala, quando) {
   let t = quando instanceof Date ? quando.getTime() : new Date(quando).getTime();
-  const m = !(quando instanceof Date) && String(quando || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);   // texto dd/MM/yyyy HH:mm
+  const m = !(quando instanceof Date) && String(quando || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
   if (m) t = new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`).getTime();
   if (isNaN(t)) return null;
   return escala.find(e => e.ini.getTime() <= t && t < e.fim.getTime()) || null;
@@ -1414,7 +1252,7 @@ function atualizarSituacaoEscala_(escala, regs) {
     const sit = agora < e.ini.getTime() ? `⏰ agendada (começa ${fmt(e.ini)})` : agora < e.fim.getTime() ? `▶️ em andamento (até ${fmt(e.fim)})` : '✅ concluída';
     aba.getRange(e.linha, 4, 1, 2).setValues([[sit, e.vendedoras.map(v => `${v.split(' ')[0]} ${cont[v]}`).join(' · ')]]);
     if (agora >= e.ini.getTime() && props.getProperty('ESCALA_INICIOU_' + e.chave) !== '1') {
-      // escala começou: o modo exclusivo vale só para lead que chegou antes do início
+
       if (props.getProperty('VENDEDORA_EXCLUSIVA') && !props.getProperty('EXCLUSIVA_FIM')) props.setProperty('EXCLUSIVA_FIM', String(e.ini.getTime()));
       props.setProperty('ESCALA_INICIOU_' + e.chave, '1');
     }
@@ -1433,9 +1271,9 @@ function prioridadeDe_(t) {
  *   quem bateu o limite sai; time sem ninguém disponível sai.
  */
 function escolherPrioridade_(p, c, fora) {
-  fora = fora || [];   // v149: período especial "só para X" vale mesmo com a fila de X fechada (é escolha explícita); nos times, quem está com a fila fechada não recebe
+  fora = fora || [];
   const menor = g => g.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0) || CFG.FILA_ORDEM.indexOf(a) - CFG.FILA_ORDEM.indexOf(b))[0] || '';
-  if (p.so) { const fech = filaFechadosAtivos_(); return menor(p.so.filter(v => fech.indexOf(v) < 0)); }   // v178: fila fechada PELO MENU trava tudo, até no plantão (todas fechadas → fila normal)
+  if (p.so) { const fech = filaFechadosAtivos_(); return menor(p.so.filter(v => fech.indexOf(v) < 0)); }
   const times = (p.times || []).map(t => {
     const membros = CFG[t.chave] || [];
     return { membros, livres: membros.filter(v => fora.indexOf(v) < 0).filter(v => t.limite == null || (c[v] || 0) < t.limite), total: membros.reduce((s, v) => s + (c[v] || 0), 0) };
@@ -1454,10 +1292,9 @@ function prioridadeResumo_() {
   return `PERÍODO ESPECIAL até ${ate} (alternando times; ` + p.times.map(t => (CFG[t.chave] || []).map(v => `${v.split(' ')[0]} ${c[v] || 0}${t.limite != null ? '/' + t.limite : ''}`).join(', ')).join(' | ') + ') · ';
 }
 /** Fila única de agora (sem quem está fora) e a chave dela no _registros: mudou a composição → contagem recomeça do zero. */
-// v149: ABRIR / FECHAR a fila de um(a) vendedor(a) pelo menu (sem precisar mexer no código). Fica guardado em FILA_FECHADOS
-// com o período (desde/até), igual ao CFG.FORA_DA_FILA: quem está com a fila fechada não recebe lead novo (PF nem PJ).
+
 function filaFechadosLer_() { try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('FILA_FECHADOS') || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
-function filaFechadosAtivos_(t) { t = t || Date.now(); return filaFechadosLer_().filter(x => (!x.ate || t < new Date(x.ate).getTime()) && (!x.desde || t >= new Date(x.desde).getTime())).map(x => x.nome); }   // v178
+function filaFechadosAtivos_(t) { t = t || Date.now(); return filaFechadosLer_().filter(x => (!x.ate || t < new Date(x.ate).getTime()) && (!x.desde || t >= new Date(x.desde).getTime())).map(x => x.nome); }
 function foraDaFilaLista_() { return (CFG.FORA_DA_FILA || []).map(x => typeof x === 'string' ? { nome: x } : x).concat(filaFechadosLer_()); }
 function foraDaFila_(t) {
   t = t || Date.now(); const vistos = {};
@@ -1469,12 +1306,12 @@ function filaAtiva_(t) {
   return { grupo, chave: 'fila2' + (fora.length ? '~sem ' + fora.map(v => v.split(' ')[0]).join(',') : '') };
 }
 function filaGravarFechados_(lista) {
-  const lim = Date.now() - 3 * 86400000;   // período encerrado há mais de 3 dias não precisa mais ficar guardado
+  const lim = Date.now() - 3 * 86400000;
   PropertiesService.getScriptProperties().setProperty('FILA_FECHADOS', JSON.stringify(lista.filter(x => !x.ate || new Date(x.ate).getTime() > lim)));
 }
 /** Fecha (abrir=false) ou abre (abrir=true) a fila de cada nome. Retorna { feitos: [...], ignorados: [...] }. */
 function filaAbrirFechar_(nomes, abrir, forcar) {
-  const lock = { releaseLock() {} };   // v164: abrir/fechar fila NÃO espera a rodada (só grava a regra; vale na hora)
+  const lock = { releaseLock() {} };
   try {
     const lista = filaFechadosLer_(), agora = new Date().toISOString(), feitos = [], ignorados = [];
     nomes.forEach(n => {
@@ -1504,7 +1341,7 @@ function filaVendedorMenu_(abrir) {
   if (!nomes.length) return ui.alert('Nenhum número válido.');
   filaAbrirFechar_.__ultimas = [];
   let res; try { res = filaAbrirFechar_(nomes, abrir); } catch (e) { return ui.alert('❌ ' + e.message); }
-  // v207 (Kalyl 21/11): fechar TODO MUNDO agora é possível, com confirmação (fim de semana só com a Escala da fila)
+
   const ult = (filaAbrirFechar_.__ultimas || []).slice();
   if (!abrir && ult.length) {
     let esc = null; try { esc = escalaDe_(lerEscala_(), new Date()); } catch (e) {}
@@ -1525,24 +1362,24 @@ function filaFecharVendedorMenu() { filaVendedorMenu_(false); }
 function filaAbrirVendedorMenu() { filaVendedorMenu_(true); }
 
 function distribuirFila_() {
-  filaVaziaEspera_.n = 0; try { PropertiesService.getScriptProperties().deleteProperty('FILA_VAZIA'); } catch (e) {}   // v207
+  filaVaziaEspera_.n = 0; try { PropertiesService.getScriptProperties().deleteProperty('FILA_VAZIA'); } catch (e) {}
   const ss = SpreadsheetApp.getActive();
   const reg = ss.getSheetByName(CFG.ABA_REG);
   if (!reg) return 0;
   const regs = lerRegistros_(reg);
   const linhaReg = {}; let atribuidos = 0;
   let escala = []; try { escala = lerEscala_(); atualizarSituacaoEscala_(escala, regs); } catch (e) { Logger.log('Escala: ' + e); }
-  const contEscala = {};   // chave do período → {vendedora: qtd}
+  const contEscala = {};
   regs.forEach(r => { if (r[3] === 'Verdadeiro' && /^(escala:|pj:|fila2|prio:)/.test(String(r[10]))) { const c = contEscala[r[10]] = contEscala[r[10]] || {}; c[r[9]] = (c[r[9]] || 0) + 1; } });
   const desdeUnica = filaUnicaDesde_();
   const menorContagem = (grupo, c) => grupo.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0) || grupo.indexOf(a) - grupo.indexOf(b))[0];
   regs.forEach((r, i) => {
     if (r[3] !== 'Verdadeiro') return;
     linhaReg[String(r[0])] = { linha: i + 2, naFila: !!r[9] };
-    if (r[9] && !isNaN(Number(r[10])) && String(r[10]) !== '') atribuidos++;   // só a fila normal conta a vez
+    if (r[9] && !isNaN(Number(r[10])) && String(r[10]) !== '') atribuidos++;
   });
   let feitos = 0;
-  abasMes_().forEach(aba => {                         // abas em ordem cronológica, linhas de cima para baixo
+  abasMes_().forEach(aba => {
     const mapa = mapaColunas_(aba); const ult = aba.getLastRow();
     if (ult < 2 || !mapa['ID'] || !mapa['Vendedora']) return;
     const ids = aba.getRange(2, mapa['ID'], ult - 1, 1).getValues();
@@ -1550,23 +1387,23 @@ function distribuirFila_() {
     const receb = mapa['Recebido em'] ? aba.getRange(2, mapa['Recebido em'], ult - 1, 1).getValues() : [];
     const contrat = mapa['Contratação'] ? aba.getRange(2, mapa['Contratação'], ult - 1, 1).getValues() : [];
     ids.forEach((r, i) => {
-      // padroniza para o nome completo do PipeRun (ex.: "Elaine" → "Elaine Aparecida Martinez")
+
       const atual = String(vends[i][0] || '').trim();
       const oficial = nomeVendedora_(atual);
       if (atual && oficial !== atual && CFG.VENDEDORAS.includes(oficial)) { aba.getRange(i + 2, mapa['Vendedora']).setValue(oficial); vends[i][0] = oficial; }
       const id = String(r[0] || ''); const info = linhaReg[id];
       if (!info || info.naFila || String(vends[i][0] || '').trim()) return;
-      // lead antigo que só agora entrou no fluxo (ex.: recuperado): vale a regra de AGORA (vendedoras de plantão)
+
       const rec0 = receb[i] && receb[i][0] instanceof Date ? receb[i][0] : null;
       const quando = rec0 && Date.now() - rec0.getTime() > 6 * 3600000 ? new Date() : rec0;
       const per = escala.length && (quando || receb[i]) ? escalaDe_(escala, quando || receb[i][0]) : null;
       const exclusivaPJ = vendedoraExclusiva_(quando);
       const pjDesde = Number(PropertiesService.getScriptProperties().getProperty('PJ_DESDE') || 0);
       const recebT = quando ? quando.getTime() : Date.now();
-      const unica = recebT >= desdeUnica;              // a partir de 29/10 00h: fila única Mogi + Consolação
+      const unica = recebT >= desdeUnica;
       const fAtiva = filaAtiva_(recebT);
       const prio = !per && !exclusivaPJ ? prioridadeDe_(recebT) : null;
-      if (prio) {                                      // dia de prioridade: PF e PJ juntos, com peso e limite
+      if (prio) {
         const c = contEscala[prio.chave] = contEscala[prio.chave] || {};
         const v = escolherPrioridade_(prio, c, foraDaFila_(recebT));
         if (v) {
@@ -1577,9 +1414,9 @@ function distribuirFila_() {
         }
       }
       if (contrat[i] && ehPJ_(contrat[i][0]) && !(exclusivaPJ && !per) && (!pjDesde || recebT >= pjDesde)) {
-        // PJ: rodízio próprio (entre as vendedoras da escala, se houver; senão a fila do período) — não consome a vez da fila PF
+
         const grupo = per ? per.vendedoras : unica ? fAtiva.grupo : CFG.VENDEDORAS_MOGI, chave = 'pj:' + (per ? per.chave : unica ? fAtiva.chave : 'fila');
-        if (!grupo.length) { filaVaziaEspera_(); return; }   // v207: fila fechada para todos e sem escala → espera
+        if (!grupo.length) { filaVaziaEspera_(); return; }
         const c = contEscala[chave] = contEscala[chave] || {};
         const v = grupo.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0) || grupo.indexOf(a) - grupo.indexOf(b))[0];
         c[v] = (c[v] || 0) + 1;
@@ -1587,7 +1424,7 @@ function distribuirFila_() {
         reg.getRange(info.linha, 10, 1, 2).setValues([[v, chave]]);
         info.naFila = true; feitos++; return;
       }
-      if (per) {                                       // escala programada: rodízio só entre as vendedoras do período (não consome a vez da fila)
+      if (per) {
         const c = contEscala[per.chave] = contEscala[per.chave] || {};
         const v = per.vendedoras.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0) || per.vendedoras.indexOf(a) - per.vendedoras.indexOf(b))[0];
         c[v] = (c[v] || 0) + 1;
@@ -1596,13 +1433,13 @@ function distribuirFila_() {
         info.naFila = true; feitos++; return;
       }
       const exclusiva = vendedoraExclusiva_(quando);
-      if (exclusiva) {                                 // modo exclusivo: tudo para ela, sem consumir a vez da fila
+      if (exclusiva) {
         aba.getRange(i + 2, mapa['Vendedora']).setValue(exclusiva);
         reg.getRange(info.linha, 10, 1, 2).setValues([[exclusiva, 'exclusiva']]);
         info.naFila = true; feitos++; return;
       }
-      if (unica) {                                     // fila única (9): um para cada, na ordem de CFG.FILA_ORDEM, começando do zero para todas
-        if (!fAtiva.grupo.length) { filaVaziaEspera_(); return; }   // v207: fila fechada para todos e sem escala → espera (abre alguém e ele(a) recebe)
+      if (unica) {
+        if (!fAtiva.grupo.length) { filaVaziaEspera_(); return; }
         const c = contEscala[fAtiva.chave] = contEscala[fAtiva.chave] || {};
         const v = menorContagem(fAtiva.grupo, c); c[v] = (c[v] || 0) + 1;
         aba.getRange(i + 2, mapa['Vendedora']).setValue(v);
@@ -1632,9 +1469,9 @@ function resumoFila_() {
     if (String(r[10]).indexOf('escala:') === 0) { escalados++; return; }
     if (String(r[10]).indexOf('pj:') === 0) { pjs++; if (r[9] in pjPor) pjPor[r[9]]++; return; }
     if (String(r[10]) === filaAtiva_().chave) { totalUnica++; if (r[9] in porUnica) porUnica[r[9]]++; return; }
-    if (/^(fila2|prio:)/.test(String(r[10]))) { escalados++; return; }   // período especial / fila com outra composição: não entra no equilíbrio
+    if (/^(fila2|prio:)/.test(String(r[10]))) { escalados++; return; }
     total++; if (r[9] in porAntiga) porAntiga[r[9]]++; });
-  // vale a fila do período atual: até 28/10 as 4 de Mogi; a partir de 29/10 00h a fila única (contagem começa do zero)
+
   const grupoAtual = unica ? filaAtiva_().grupo : CFG.VENDEDORAS_MOGI, porVendedora = unica ? porUnica : porAntiga;
   const vals = grupoAtual.map(v => porVendedora[v]);
   let semVendedora = 0; const apagadas = [];
@@ -1655,45 +1492,12 @@ function resumoFila_() {
 function vendedoraExclusiva_(quando) {
   const props = PropertiesService.getScriptProperties();
   const p = props.getProperty('VENDEDORA_EXCLUSIVA');
-  const fim = Number(props.getProperty('EXCLUSIVA_FIM') || 0);   // encerrado por uma escala programada
+  const fim = Number(props.getProperty('EXCLUSIVA_FIM') || 0);
   const t = quando ? new Date(quando).getTime() : Date.now();
   if (fim && !(t < fim)) return '';
   return p === null ? '' : p;
 }
 
-/**
- * Tira de uma vendedora os leads que estão em NOVO LEAD no PipeRun (contato não iniciado) e distribui
- * entre as outras, do mais antigo ao mais novo, em rodízio. Muda a coluna Vendedora da planilha;
- * a rodada seguinte atualiza o responsável no PipeRun.
- */
-function redistribuirNovoLead_(origem, destinos) {
-  const foto = lerFotoFunil_();
-  if (!foto.length) throw new Error('O funil ainda não foi lido (aguarde 5 min e tente de novo).');
-  const props = PropertiesService.getScriptProperties();
-  let etapas = {}; try { etapas = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-  const ids = Object.keys(etapas);
-  const ordemMin = Math.min.apply(null, ids.map(k => etapas[k].ordem).concat([Infinity]));
-  const primeira = String(ids.find(k => etapas[k].ordem === ordemMin) || props.getProperty('PIPERUN_STAGE'));
-  const emNovoLead = {}; foto.forEach(r => { if (String(r[2]) === primeira && String(r[6]) === 'Aberta') emNovoLead[String(r[0])] = 1; });
-  const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
-  const leadDoDeal = {}; lerRegistros_(reg).forEach(r => { if (r[7]) leadDoDeal[String(r[0])] = String(r[7]); });
-  const alvo = [];
-  abasMes_().forEach(aba => {
-    const mapa = mapaColunas_(aba); const ult = aba.getLastRow();
-    if (ult < 2 || !mapa['ID'] || !mapa['Vendedora']) return;
-    const vals = aba.getRange(2, 1, ult - 1, mapa._larg).getValues();
-    vals.forEach((r, i) => {
-      const id = String(r[mapa['ID'] - 1] || '');
-      if (nomeVendedora_(r[mapa['Vendedora'] - 1]) !== origem) return;
-      if (!emNovoLead[leadDoDeal[id]]) return;
-      alvo.push({ aba, linha: i + 2, col: mapa['Vendedora'], quando: r[mapa['Recebido em'] - 1] });
-    });
-  });
-  alvo.sort((a, b) => new Date(a.quando) - new Date(b.quando));
-  const cont = {}; destinos.forEach(d => { cont[d] = 0; });
-  alvo.forEach((a, k) => { const d = destinos[k % destinos.length]; a.aba.getRange(a.linha, a.col).setValue(d); cont[d]++; });
-  return { total: alvo.length, porVendedora: cont };
-}
 
 /**
  * Iguala os leads parados em NOVO LEAD (sem contato) entre as vendedoras: quem tem acima da média passa os MAIS ANTIGOS
@@ -1723,7 +1527,7 @@ function equalizarNovoLead_(vendedoras) {
   const antes = {}; vendedoras.forEach(v => { antes[v] = por[v].length; });
   const total = vendedoras.reduce((t, v) => t + por[v].length, 0), base = Math.floor(total / vendedoras.length);
   let sobra = total - base * vendedoras.length;
-  // quem fica com 1 a mais (quando não divide exato): quem já tem mais, para mexer o mínimo
+
   const meta = {}; vendedoras.slice().sort((a, b) => por[b].length - por[a].length).forEach(v => { meta[v] = base + (sobra > 0 ? 1 : 0); if (sobra > 0) sobra--; });
   const passar = [];
   vendedoras.forEach(v => { por[v].sort((a, b) => new Date(a.quando) - new Date(b.quando)); const n = por[v].length - meta[v]; if (n > 0) passar.push.apply(passar, por[v].slice(0, n)); });
@@ -1737,7 +1541,6 @@ function equalizarNovoLead_(vendedoras) {
   const depois = {}; vendedoras.forEach(v => { depois[v] = meta[v]; });
   return { total, movidos: passar.length, antes, depois, recebeu: movidos };
 }
-
 
 /** Menu: mostra a conta que roda a automação e se a conta aberta agora tem os agendamentos (para não ficar ligada em duas). */
 function contaRodandoMenu() {
@@ -1792,7 +1595,7 @@ function funilConsolacaoMenu() {
 }
 
 function equalizarExec_() {
-  // iguala dentro de cada time (Mogi entre si, Consolação entre si): o card não muda de funil
+
   const r = { total: 0, movidos: 0, recebeu: {}, antes: {}, depois: {} };
   (CFG.UNIDADES || [{ chave: 'VENDEDORAS' }]).forEach(u => { const x = equalizarNovoLead_(vendUnidade_(u));
     r.total += x.total; r.movidos += x.movidos; ['recebeu', 'antes', 'depois'].forEach(k => Object.assign(r[k], x[k] || {})); });
@@ -1809,9 +1612,6 @@ function equalizarMenu() {
 }
 
 // ===================== ASSISTENTE DE VENDAS (orçamentos Hapvida → valor no PipeRun) =====================
-// Lê o histórico de orçamentos do Assistente de Vendas (login da Roseli), escolhe o orçamento válido de
-// cada cliente (o mais avançado que não foi cancelado) e coloca o valor mensal no card do PipeRun
-// SOMENTE quando o card está com R$ 0,00. Não move etapa e nunca sobrescreve valor preenchido.
 
 const ABA_ORC = '_orcamentos';
 
@@ -1981,8 +1781,8 @@ function asiContratos_(props) {
   const todos = []; let cursor = null;
   for (let pag = 0; pag < 30; pag++) {
     let p = asiPagina_(acao, jar, props.getProperty('ASI_PROMOTER'), cursor);
-    if (!p) { jar = asiLogin_(props); p = asiPagina_(acao, jar, props.getProperty('ASI_PROMOTER'), cursor); }       // sessão vencida
-    if (!p) { acao = asiAcharAcao_(props, jar); p = asiPagina_(acao, jar, props.getProperty('ASI_PROMOTER'), cursor); }   // sistema atualizado
+    if (!p) { jar = asiLogin_(props); p = asiPagina_(acao, jar, props.getProperty('ASI_PROMOTER'), cursor); }
+    if (!p) { acao = asiAcharAcao_(props, jar); p = asiPagina_(acao, jar, props.getProperty('ASI_PROMOTER'), cursor); }
     if (!p) throw new Error('O Assistente de Vendas não devolveu os orçamentos. Me envie esta mensagem.');
     todos.push.apply(todos, p.contracts);
     if (!p.next_cursor || !p.contracts.length) break;
@@ -2042,13 +1842,11 @@ function linhasCotHist_() {
 }
 
 // ===================== JORNADA NO ASI → ABORDAGEM NO CARD =====================
-// Para cada lead PF, consulta no Assistente de Vendas onde o cliente parou (cotação / contratação)
-// e coloca no card do PipeRun uma nota com a abordagem pronta, no nome da vendedora e do cliente.
-// Só grava de novo quando a etapa muda. Na aba oculta ficam só a etapa e os NOMES dos campos (sem CPF, documentos ou saúde).
+
 const ABA_JORNADA = '_jornada';
 const JORNADA_CAB = ['Oportunidade', 'Chave tel.', 'Etapa ASI', 'Onde parou', 'Já preenchido', 'Falta', 'Assinatura', 'Consultado em', 'Nota em', 'Checklist', 'Vendedora da nota'];
 const JORNADA_MARCA = '💬 Abordagem sugerida (jornada no ASI)';
-const JORNADA_CAMPOS = [   // ordem das perguntas da cotação
+const JORNADA_CAMPOS = [
   ['tipo', 'para quem é o plano', ['Q004_PLAN_TYPE_LEVEL']],
   ['idade', 'idade', ['Q005_AGE']],
   ['cidade', 'cidade', ['Q006_UF_CITY', 'INTERNAL_ESTADO_CIDADE']],
@@ -2069,8 +1867,7 @@ function tsData_(v) {
   return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], (+m[4] || 0) + 3, +m[5] || 0)).getTime() : 0;
 }
 /** Cota diária do Google (urlfetch) esgotada hoje? Enquanto estiver, só a entrada de leads tenta rodar. */
-// cota de chamadas esgotada: pausa as partes não essenciais por 1h e tenta de novo (a cota do Google renova ao longo do dia;
-// se ainda estiver esgotada, pausa mais 1h). A entrada de leads nunca pausa.
+
 function cotaRecusada_(props) {
   const ts = Number(props.getProperty('COTA_ESGOTADA_TS' + sufConta_()) || 0);
   return !!ts && Date.now() - ts < 60 * 60000;
@@ -2100,14 +1897,13 @@ function jornadaEtapa_(budget, structured, contrato) {
   (budget.answer || []).forEach(a => { if (a && a.question && (a.answers || []).join('').trim()) resp[a.question] = a.answers; });
   JORNADA_CAMPOS.forEach(([k, rot, qs]) => { if (qs.some(q => resp[q])) out.tem.push(rot); });
   if (resp.Q009_DEPENDENTS_COUNT_AGE) out.tem.splice(2, 0, 'idade dos dependentes');
-  // plano mais barato entre os que ele viu/escolheu
-  // plano: só os que o cliente escolheu/viu na cotação (os mesmos da tela "Planos de interesse"), o mais em conta
+
   const ok = p => p.nome && p.total > 0, ord = (a, b) => a.total - b.total;
   let pl = ((asiJson_(structured) || {}).plans || []).map(p => ({ nome: String(p.name || '').replace(/\s+/g, ' ').trim(), total: Number((p.pricing || {}).total) || 0 })).filter(ok).sort(ord);
   if (!pl.length) pl = (budget.plans || []).map(p => ({ nome: String(p.name || p.plan_name || '').replace(/\s+/g, ' ').trim(), total: Number(((p.budget || {}).total)) || 0 })).filter(ok).sort(ord);
   out.plano = pl[0] || null;
   if (contrato) {
-    // v92: contratação iniciada = plano ESCOLHIDO; o valor é o do orçamento do contrato (o mesmo do boleto), não o mais barato visto
+
     const cb = Number((contrato.currentBudget || {}).total) || 0;
     if (cb > 0) {
       const sp = contrato.selectedPlan || {}, todos = ((asiJson_(structured) || {}).plans || []);
@@ -2141,13 +1937,12 @@ function jornadaEtapa_(budget, structured, contrato) {
 /** Saudação pelo horário de Brasília: Boa tarde das 12h às 19h; Bom dia no resto (à noite vale para a manhã seguinte). */
 function saudacao_(d) {
   const h = Number(Utilities.formatDate(d || new Date(), CFG.TZ, 'HH'));
-  // das 19h às 12h é "Bom dia": o que é gerado à noite a vendedora manda na manhã seguinte
+
   return h >= 12 && h < 19 ? 'Boa tarde' : 'Bom dia';
 }
 const JORNADA_PEDE = { 'para quem é o plano': 'para quem é o plano', 'idade': 'sua idade', 'cidade': 'sua cidade', 'ocupação': 'sua ocupação',
   'se já tem plano de saúde': 'se já tem plano hoje', 'e-mail': 'seu e-mail', 'cobertura e acomodação': 'o tipo de cobertura e acomodação que prefere',
   'coparticipação': 'se prefere com ou sem coparticipação', 'odonto': 'se quer incluir odonto', 'escolha do plano': 'qual plano prefere' };
-const JORNADA_JA = { 'para quem é o plano': 'para quem é o plano', 'idade': 'a idade', 'idade dos dependentes': 'a idade dos dependentes', 'cidade': 'a cidade' };
 const JORNADA_DOC = { 'dados pessoais e CPF de cada pessoa': ['seus dados pessoais e CPF', 'os dados pessoais e o CPF de cada pessoa'], 'documento com foto': ['documento com foto', 'o documento com foto'],
   'declaração de saúde': ['declaração de saúde', 'a declaração de saúde'], 'endereço': ['endereço', 'o endereço'], 'comprovante de residência': ['comprovante de residência', 'o comprovante de residência'] };
 
@@ -2266,16 +2061,16 @@ function jornadaClientes_(lote, segMax) {
   const n = aba.getLastRow(), est = {};
   const ordem = [];
   (n > 1 ? aba.getRange(2, 1, n - 1, JORNADA_CAB.length).getValues() : []).forEach(r => { if (r[0]) { est[String(r[0])] = r.map(String); ordem.push(String(r[0])); } });
-  if (props.getProperty('JORNADA_EST_V1') !== '1') {   // 1x: quem já tem preço calculado no ASI volta para a fila agora, para receber o valor estimado
+  if (props.getProperty('JORNADA_EST_V1') !== '1') {
     Object.keys(est).forEach(k => { if (/Só falta escolher o plano|Cotação incompleta/.test(est[k][2]) && / # \d/.test(est[k][6])) est[k][7] = ''; });
     props.setProperty('JORNADA_EST_V1', '1');
   }
-  if (props.getProperty('JORNADA_VEND_V1') !== '1') {   // 1x: cards passados para o Guilherme em 28/10 ganharam a nota com o nome antigo → refaz
+  if (props.getProperty('JORNADA_VEND_V1') !== '1') {
     let mv = null; try { mv = JSON.parse(props.getProperty('MOVER_2810_GUILHERME_ESTADO') || 'null'); } catch (e) {}
     ((mv && mv.feitos) || []).forEach(id => { if (est[id]) { est[id][10] = 'nome antigo'; est[id][7] = ''; } });
     props.setProperty('JORNADA_VEND_V1', '1');
   }
-  if (CFG.VALOR_TABELA_CIDADE && props.getProperty('JORNADA_EST_V2') !== '1') {   // 1x: quem não tem preço no ASI volta para a fila para receber o preço pela tabela da cidade
+  if (CFG.VALOR_TABELA_CIDADE && props.getProperty('JORNADA_EST_V2') !== '1') {
     Object.keys(est).forEach(k => { if (/Só falta escolher o plano|Cotação incompleta|Sem cotação/.test(est[k][2]) && !/ # \d/.test(est[k][6])) est[k][7] = ''; });
     props.setProperty('JORNADA_EST_V2', '1');
   }
@@ -2286,17 +2081,17 @@ function jornadaClientes_(lote, segMax) {
     const f = foto[deal]; if (f && /perdid/i.test(String(f[6]))) return;
     let tel = soNumeros_(r[2] || L.tel); if (tel.length >= 12 && tel.startsWith('55')) tel = tel.slice(2); if (tel.length < 10) return;
     const e = est[deal];
-    // responsável de AGORA: planilha (muda na hora da troca) → foto do funil → registro; mudou → refaz já (fura a espera)
+
     const vendAgora = String(L.vendedora || (f && f[4]) || r[8] || r[9] || '').split(' ')[0];
     const trocou = !!(e && e[10] && vendAgora && semAcento_(e[10]) !== semAcento_(vendAgora));
     const ult = trocou ? 0 : (e && e[7] ? new Date(e[7]).getTime() : 0);
-    const emContrato = e && (/Contratação iniciada|Pronto para finalizar/.test(String(e[2])) || /em contrato/i.test(semAcento_(String((f && f[3]) || ''))));   // DS sai rápido: quem está na contratação é olhado a cada 30 min
+    const emContrato = e && (/Contratação iniciada|Pronto para finalizar/.test(String(e[2])) || /em contrato/i.test(semAcento_(String((f && f[3]) || ''))));
     if (ult && Date.now() - ult < (emContrato ? 0.5 : CFG.JORNADA_RECHECA_H) * 3600000) return;
-    const etapaPR = String((f && f[3]) || ''), fechado = /implantad/i.test(semAcento_(etapaPR));   // v90: Em contrato agora fica GANHA mas a jornada continua (DS, boleto, Drive)
-    if (fechado && e && Date.now() - ult < 24 * 3600000) return;   // implantado: só DS/cadastro, 1x por dia
+    const etapaPR = String((f && f[3]) || ''), fechado = /implantad/i.test(semAcento_(etapaPR));
+    if (fechado && e && Date.now() - ult < 24 * 3600000) return;
     cand.push({ deal, tel, ult, L, criado: r[1], pessoa: String(r[6] || ''), etapaPR, fechado, vend: vendAgora });
   });
-  // prioridade: lead que nunca foi consultado, do MAIS NOVO para o mais antigo (contato novo já entra com tudo); depois as revisões, a mais antiga primeiro
+
   cand.forEach(c => { c.ts = tsData_(c.L.recebido) || tsData_(c.criado) || 0; });
   cand.sort((a, b) => (a.ult ? 1 : 0) - (b.ult ? 1 : 0) || (!a.ult ? b.ts - a.ts : a.ult - b.ult));
   const fila = cand.slice(0, lote);
@@ -2304,10 +2099,10 @@ function jornadaClientes_(lote, segMax) {
   if (!jar || Date.now() - Number(props.getProperty('ASI_COOKIE_TS') || 0) > 12 * 3600000) jar = asiLogin_(props);
   let acao = props.getProperty('ASI_ACAO_CONTRATO') || asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO');
   const res = { consultados: 0, notas: 0, porEtapa: {} }; let pararPR = ''; const fetch0 = __FETCHS;
-  // VALOR: cotação concluída (ou além) → grava 1x o plano mais barato escolhido, se o card estiver R$ 0,00 e a automação ainda não gravou
+
   let autoVal = {}; try { autoVal = valoresAutomaticos_(asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {}); } catch (e) { Logger.log('Valores automáticos: ' + e); }
   const etapasComValor = ['Cotação concluída', 'Contratação iniciada', 'Pronto para finalizar', 'Orçamento emitido'];
-  const etapasEstimativa = ['Só falta escolher o plano', 'Cotação incompleta'];   // ainda sem plano escolhido: grava o mais barato que o ASI já calculou (estimativa)
+  const etapasEstimativa = ['Só falta escolher o plano', 'Cotação incompleta'];
   const agoraTxt = () => Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm');
   const salvar = () => { if (ordem.length) aba.getRange(2, 1, ordem.length, JORNADA_CAB.length).setNumberFormat('@').setValues(ordem.map(k => est[k])); };
   try {
@@ -2319,7 +2114,7 @@ function jornadaClientes_(lote, segMax) {
     if (rs.some(ruim)) { jar = asiLogin_(props); rs = buscar(); }
     if (rs.some(ruim)) throw new Error('O Assistente recusou a consulta da jornada (HTTP ' + rs.find(ruim).getResponseCode() + '). Nada foi postado.');
     if (rs.some(x => [200, 404].indexOf(x.getResponseCode()) < 0 && x.getResponseCode() < 500)) throw new Error('Resposta inesperada do Assistente na jornada (HTTP ' + rs.find(x => [200, 404].indexOf(x.getResponseCode()) < 0).getResponseCode() + '). Nada foi postado.');
-    // erro 5xx num cliente: tenta de novo só esse, uma vez; se continuar, ele fica para a próxima leva (não grava nada dele)
+
     const r5 = rs.map((x, k) => x.getResponseCode() >= 500 ? k : -1).filter(k => k >= 0);
     if (r5.length) { Utilities.sleep(1500); const de = ufFetchAll_(r5.map(k => ({ url: CFG.ASI_URL + '/api/user-by-phone?phone=' + grupo[k].tel + '&productType=PF', muteHttpExceptions: true, followRedirects: false, headers: { Cookie: asiCookieTxt_(jar), Accept: 'application/json' } }))); r5.forEach((k, m) => { rs[k] = de[m]; }); }
     const falhou = {}; rs.forEach((x, k) => { if (x.getResponseCode() >= 500) falhou[k] = x.getResponseCode(); });
@@ -2332,19 +2127,19 @@ function jornadaClientes_(lote, segMax) {
       headers: { 'Next-Action': acao, Accept: 'text/x-component', Origin: CFG.ASI_URL, Cookie: asiCookieTxt_(jar) } })));
     const lerC = x => rscLinha_(x.getContentText(), 1);
     let cs = comBudget.length ? contratar().map(lerC) : []; __FETCHS += comBudget.length;
-    if (cs.length && cs.every(c => !c || (c.ok === undefined && !c.notFound))) {   // código da busca mudou
+    if (cs.length && cs.every(c => !c || (c.ok === undefined && !c.notFound))) {
       acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cs = contratar().map(lerC);
     }
     const contratoDe = {}; comBudget.forEach((k, m) => { const c = cs[m]; if (c && c.ok && c.data) contratoDe[k] = c.data; });
     try { implGuardar_(props, Object.keys(contratoDe).map(k => ({ c: contratoDe[k], tel: grupo[k].tel, budgetId: dados[k].budget.id }))); } catch (e) { Logger.log('Implantação (fila): ' + e); }
     grupo.forEach((c, k) => {
-      if (falhou[k]) return;   // fica para a próxima leva
+      if (falhou[k]) return;
       const d = dados[k] || {};
-      // cotação muito anterior ao lead (telefone reaproveitado / outra pessoa): não usa
+
       const recebido = tsData_(c.L.recebido) || tsData_(c.criado), bAt = d.budget ? (asiData_(d.budget.updated_at || d.budget.created_at) || new Date(0)).getTime() : 0;
       if (d.budget && recebido && bAt && bAt < recebido - 30 * 86400000) { d.budget = null; d.structured = null; delete contratoDe[k]; }
       const j = jornadaEtapa_(d.budget || null, d.structured, contratoDe[k] || null);
-      if (j.etapa === 'Orçamento emitido' && contratoDe[k] && contratoDe[k].hapvidaNuOrcamento) { const hs = hapStatus_()[String(contratoDe[k].hapvidaNuOrcamento).trim()]; if (hs) { j.hap = hs; j.onde = 'proposta na Hapvida: ' + hs.nome; } }   // v115: cenários 15–20
+      if (j.etapa === 'Orçamento emitido' && contratoDe[k] && contratoDe[k].hapvidaNuOrcamento) { const hs = hapStatus_()[String(contratoDe[k].hapvidaNuOrcamento).trim()]; if (hs) { j.hap = hs; j.onde = 'proposta na Hapvida: ' + hs.nome; } }
       try { if (!(CFG.PROPOSTA_PME || {})[c.deal]) guardarVidas_(c.deal, vidasDoAsi_(contratoDe[k] || null, d.budget || null)); } catch (e) {}
       const cli = String(c.L.nome || ((d.lead || {}).name) || '').replace(/\s+/g, ' ').trim();
       const msg = jornadaMensagem_(j, c.vend, cli, c.L.cidade, new Date());
@@ -2352,7 +2147,7 @@ function jornadaClientes_(lote, segMax) {
       const prim = x => semAcento_(x).split(/\s+/)[0] || '';
       const extra = { cli, quando: Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm'), nomeAsi: d.budget && nomeAsi && cli && prim(nomeAsi) !== prim(cli) ? nomeAsi : '' };
       const podeValor = etapasComValor.indexOf(j.etapa) >= 0, estimado = etapasEstimativa.indexOf(j.etapa) >= 0;
-      // ainda sem preço no ASI: pede a tabela da cidade e fica com o menor dentro do que o card pede (estimativa)
+
       let precoEst = null;
       if (CFG.VALOR_TABELA_CIDADE && !pararPR && !c.fechado && !podeValor && !(j.plano && j.plano.total > 0) && !autoVal[c.deal] && !(foto[c.deal] && Number(foto[c.deal][5]) > 0)) {
         try { precoEst = precoEstimado_(props, jar, d.budget || null, c.L); } catch (err) { Logger.log('Preço estimado ' + c.deal + ': ' + err); }
@@ -2364,7 +2159,7 @@ function jornadaClientes_(lote, segMax) {
           try {
             const dj = pr_('get', '/deals/' + c.deal), dd = (dj && dj.data) || dj || {};
             const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
-            if (valorDeal_(dd) > 0) autoVal[c.deal] = { v: valorDeal_(dd), quando: 'digitado' };   // a vendedora já digitou: não mexe
+            if (valorDeal_(dd) > 0) autoVal[c.deal] = { v: valorDeal_(dd), quando: 'digitado' };
             else if (!/perdid/i.test(situacaoDeal_(dd))) {
               const est = estimado || !!precoEst;
               pr_('put', '/deals/' + c.deal, { value: planoValor.total }); marcarValorAuto_(c.deal, planoValor.total, quando + (est ? '|est' : ''));
@@ -2373,23 +2168,22 @@ function jornadaClientes_(lote, segMax) {
           } catch (err) { Logger.log('Valor da cotação ' + c.deal + ': ' + err); if (/429|token/.test(String(err))) pararPR = String(err.message || err); }
         }
       } else if (!pararPR && !c.fechado && podeValor && j.plano && j.plano.total > 0 && autoVal[c.deal] && autoVal[c.deal].est) {
-        // a estimativa vira o valor do plano escolhido (1x) — só se a vendedora não mexeu no valor
+
         try {
           const a = autoVal[c.deal], dj = pr_('get', '/deals/' + c.deal), dd = (dj && dj.data) || dj || {};
           const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
           if (Math.abs(valorDeal_(dd) - a.v) < 0.01 && Math.abs(a.v - j.plano.total) >= 0.01 && !/perdid/i.test(situacaoDeal_(dd))) { pr_('put', '/deals/' + c.deal, { value: j.plano.total }); res.valores = (res.valores || 0) + 1; marcarValorAuto_(c.deal, j.plano.total, quando); }
-          else marcarValorAuto_(c.deal, Math.abs(valorDeal_(dd) - a.v) < 0.01 ? a.v : valorDeal_(dd), quando);   // vendedora mudou (ou já era esse): fica o que está
+          else marcarValorAuto_(c.deal, Math.abs(valorDeal_(dd) - a.v) < 0.01 ? a.v : valorDeal_(dd), quando);
           autoVal[c.deal] = { v: j.plano.total, quando, est: false };
         } catch (err) { Logger.log('Valor escolhido ' + c.deal + ': ' + err); if (/429|token/.test(String(err))) pararPR = String(err.message || err); }
       }
-      // v92: plano escolhido no contrato / boleto emitido → o card fica com ESSE valor.
-      // Orçamento emitido (boleto) vale sobre qualquer valor; contratação iniciada troca só o que a automação colocou (ou R$ 0,00).
+
       if (!pararPR && j.plano && j.plano.real && !(CFG.PROPOSTA_PME || {})[c.deal] && !(foto[c.deal] && Math.abs((Number(foto[c.deal][5]) || 0) - j.plano.total) < 0.01)) {
         try {
           const dj = pr_('get', '/deals/' + c.deal), dd = (dj && dj.data && (dj.data.data || dj.data)) || dj || {};
           const atual = valorDeal_(dd), a = autoVal[c.deal], boleto = j.etapa === 'Orçamento emitido';
           const daAutomacao = !!(a && Math.abs(atual - a.v) < 0.01);
-          const fP = foto[c.deal], positivo = !!(fP && (PAINEL_POSITIVAS.indexOf(painelEtapa_(fP[3])) >= 0 || /ganh/i.test(String(fP[6]))));   // v101: venda (Ag. doc / Em contrato / Implantado / Ganha) → valor do sistema sempre
+          const fP = foto[c.deal], positivo = !!(fP && (PAINEL_POSITIVAS.indexOf(painelEtapa_(fP[3])) >= 0 || /ganh/i.test(String(fP[6]))));
           if (Math.abs(atual - j.plano.total) >= 0.01 && (atual === 0 || daAutomacao || boleto || positivo)) {
             pr_('put', '/deals/' + c.deal, { value: j.plano.total });
             const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
@@ -2403,8 +2197,8 @@ function jornadaClientes_(lote, segMax) {
       if (contratoDe[k]) { try { if (dsVerificar_(c, contratoDe[k], cli, j.plano)) res.ds = (res.ds || 0) + 1; } catch (err) { Logger.log('DS ' + c.deal + ': ' + err); } }
       const assin = [j.etapa, j.onde, j.falta.join('|'), j.plano ? j.plano.total : ''].join(' # ');
       const e = est[c.deal]; let notaEm = e ? e[8] : '';
-      if (pararPR) return;   // PipeRun pediu pausa: este cliente fica para a próxima leva
-      const trocouVend = !!(e && e[10] && c.vend && semAcento_(e[10]) !== semAcento_(c.vend));   // responsável mudou: abordagem e checklist com o nome novo
+      if (pararPR) return;
+      const trocouVend = !!(e && e[10] && c.vend && semAcento_(e[10]) !== semAcento_(c.vend));
       let vendNota = e ? String(e[10] || '') : '';
       if (!c.fechado && (!e || String(e[6]) !== assin || trocouVend)) {
         const entrou = (j.etapa === 'Contratação iniciada' || j.etapa === 'Pronto para finalizar') && (!e || String(e[2]) !== j.etapa);
@@ -2412,7 +2206,7 @@ function jornadaClientes_(lote, segMax) {
         try { pr_('post', '/notes', { deal_id: Number(c.deal), text: jornadaNota_(j, msg, extra) }); notaEm = agoraTxt(); res.notas++; vendNota = c.vend; }
         catch (err) { Logger.log('Nota da jornada ' + c.deal + ': ' + err); if (/429|token/.test(String(err))) { pararPR = String(err.message || err); } }
       }
-      // checklist de solicitação: em todo card; nota nova só quando a lista do que falta muda
+
       let ckAssin = e ? String(e[9] || '') : '';
       if (!pararPR && !c.fechado) {
         try {
@@ -2426,7 +2220,7 @@ function jornadaClientes_(lote, segMax) {
           }
         } catch (err) { Logger.log('Checklist ' + c.deal + ': ' + err); if (/429|token/.test(String(err))) pararPR = String(err.message || err); }
       }
-      if (!vendNota && notaEm) vendNota = c.vend;          // linhas antigas: passa a lembrar quem estava no card
+      if (!vendNota && notaEm) vendNota = c.vend;
       const linha = [c.deal, telChave_(c.tel), j.etapa, j.onde, listaPt_(j.tem), listaPt_(j.falta), notaEm ? assin : (e ? e[6] : ''), agoraTxt(), notaEm, ckAssin, vendNota];
       if (!est[c.deal]) ordem.push(c.deal);
       est[c.deal] = linha; res.consultados++; res.porEtapa[j.etapa] = (res.porEtapa[j.etapa] || 0) + 1;
@@ -2453,14 +2247,11 @@ function jornadaResumo_() {
   return JORNADA_ETAPAS.filter(e => c[e]).map(e => `${e} ${c[e]}`).join(' · ') + (u5 ? ` · instabilidade do ASI: ${u5}` : '') + ` · chamadas hoje: ${gasto}/${CFG.JORNADA_FETCH_MAX}` + (cotaEsgotada_(PropertiesService.getScriptProperties()) ? ' · COTA DO GOOGLE ESGOTADA HOJE (só entrada de leads)' : '') + (p ? ` · última leva ${Utilities.formatDate(new Date(p.ts), CFG.TZ, 'dd/MM HH:mm')}: ${p.consultados} consultados, ${p.notas} nota(s)${p.valores ? ', ' + p.valores + ' valor(es) gravado(s)' + (p.estimados ? ' (' + p.estimados + ' pela tabela da cidade)' : '') : ''}${p.crm ? ', ' + p.crm + ' cadastro(s) atualizado(s)' : ''}${p.atividades ? ', ' + p.atividades + ' atividade(s)' : ''}${p.ds ? ', ' + p.ds + ' DS' : ''}, ${p.pendentes} na fila` : '') + (erro ? ` · ERRO: ${erro}` : '');
 }
 
-
 // ===================== PASTA DE IMPLANTAÇÃO NO DRIVE (PF: ASI em Aguardando pagamento / Processado) =====================
-// Para cada orçamento que chega em 3 (Aguardando pagamento), 8, 9 (Processado) ou 12: cria no Drive uma pasta com o nome do
-// cliente e coloca TUDO para cadastro em outro sistema: ficha completa (PDF), planilha "Dados para cadastro" (campo | valor)
-// e todos os documentos anexados no ASI, renomeados. Documento que faltar entra depois, sozinho. Link da pasta vai no card.
+
 const ABA_IMPL = '_implantacao';
 const IMPL_CAB = ['Nº orçamento', 'Cliente', 'Pasta (ID)', 'Status ASI', 'Arquivos salvos', 'Impressão digital', 'Atualizado em', 'Oportunidade', 'Pendências', 'Nota no card', 'Correção aplicada'];
-// aba VISÍVEL de controle: uma linha por cliente; as colunas "corrigir aqui" mandam na unidade e no card (a automação refaz a pasta)
+
 const ABA_IMPL_CTRL = 'Implantações (Drive)';
 const IMPL_CTRL_CAB = ['Cliente', 'Nº orçamento', 'Status ASI', 'Vendedora (card)', 'Unidade (automática)', 'Unidade — corrigir aqui', 'Nº do card PipeRun — corrigir aqui', 'Documentos', 'Pendências', 'Pasta no Drive', 'Atualizado em'];
 function implCtrlAba_() {
@@ -2485,8 +2276,7 @@ function implCtrlLer_() {
 }
 const IMPL_ESTADO_CIVIL = { 1: 'CASADO', 2: 'SOLTEIRO', 3: 'VIÚVO', 4: 'DESQUITADO', 5: 'SEPARADO', 6: 'OUTROS' };
 const IMPL_PAPEL = { R: 'Responsável financeiro', T: 'Titular', D: 'Dependente' };
-// v166: status no NOME da pasta do cliente (pedido do Kalyl 12/11): Processado/Autorizado = IMPLANTADO; Aguardando pagamento,
-// Assinado pelo cliente e Auditoria = AGUARDANDO PAGAMENTO; venda de outra promotoria = OUTRA PROMOTORIA (fora das contas).
+
 const IMPL_PREFIXOS = ['✅ IMPLANTADO', '⏳ AGUARDANDO PAGAMENTO', '📝 EM ANDAMENTO', '⛔ OUTRA PROMOTORIA'];
 function implPrefixo_(cod, outra) { return outra ? IMPL_PREFIXOS[3] : (cod === 9 || cod === 8) ? IMPL_PREFIXOS[0] : (cod === 3 || cod === 12 || cod === 5) ? IMPL_PREFIXOS[1] : IMPL_PREFIXOS[2]; }
 function implSemPrefixo_(nome) { let n = String(nome || ''); IMPL_PREFIXOS.forEach(p => { if (n.indexOf(p + ' — ') === 0) n = n.slice((p + ' — ').length); }); return n; }
@@ -2499,7 +2289,7 @@ function implRenomearStatus_(props, max) {
     const nu = String(r[0] || '').trim(), id = String(r[2] || ''); if (!nu || !id || n >= (max || 80)) return;
     const pre = implPrefixo_(hapCod_(r[3]), !!outra[nu]), marca = pre + (outra[nu] ? '|nao-cadastrar' : ''); if (feito[nu] === marca) return;
     try { const f = DriveApp.getFolderById(id); const novo = implNome_(pre + ' — ' + implSemPrefixo_(f.getName())).slice(0, 120); if (f.getName() !== novo) f.setName(novo);
-      if (outra[nu]) { if (!pastas) pastas = implRaiz_(props); if (!pastas) return; f.moveTo(pastas.naoCad); }   // v167: outra promotoria → pasta "NÃO CADASTRAR" dentro do projeto
+      if (outra[nu]) { if (!pastas) pastas = implRaiz_(props); if (!pastas) return; f.moveTo(pastas.naoCad); }
       feito[nu] = marca; n++; } catch (e) { Logger.log('Renomear pasta ' + nu + ': ' + e); }
   });
   props.setProperty('IMPL_PREFIXO', JSON.stringify(feito));
@@ -2519,7 +2309,7 @@ function implPessoas_(contrato) {
 /** Pasta raiz (criada 1x e compartilhada com o Kalyl) e subpasta PF. */
 function implRaiz_(props) {
   let raiz = null; let id = props.getProperty('IMPL_RAIZ');
-  // v116: a pasta oficial é fixa (a conta de reforço chegou a criar outra em 07/11) — volta sempre para ela
+
   if (CFG.IMPLANTACAO.raizId && id !== CFG.IMPLANTACAO.raizId) {
     try { const ofi = DriveApp.getFolderById(CFG.IMPLANTACAO.raizId); if (!ofi.isTrashed()) { props.setProperty('IMPL_RAIZ', CFG.IMPLANTACAO.raizId); id = CFG.IMPLANTACAO.raizId; } } catch (e) { Logger.log('Pasta oficial de implantação: ' + e); }
   }
@@ -2532,7 +2322,7 @@ function implRaiz_(props) {
     const kalyl = (destinatarios_('EMAIL_ERRO') || '').split(',')[0];
     if (kalyl) try { raiz.addEditor(kalyl); } catch (e) { Logger.log('Compartilhar pasta: ' + e); }
   }
-  // compartilhada com todas as contas que podem rodar a automação (troca de conta não perde a pasta) — confere 1x por dia
+
   const hoje = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   if (props.getProperty('IMPL_SHARE_DIA') !== hoje) {
     try { const ja = {}; raiz.getEditors().forEach(u => { ja[String(u.getEmail()).toLowerCase()] = 1; }); try { ja[String(raiz.getOwner().getEmail()).toLowerCase()] = 1; } catch (e) {}
@@ -2540,7 +2330,7 @@ function implRaiz_(props) {
     props.setProperty('IMPL_SHARE_DIA', hoje);
   }
   const sub = nome => { const it = raiz.getFoldersByName(nome); return it.hasNext() ? it.next() : raiz.createFolder(nome); };
-  return { raiz, pf: sub('PF — Pessoa Física'), pme: sub('PME — Empresas'), naoCad: sub('NÃO CADASTRAR — outra promotoria') };   // v167
+  return { raiz, pf: sub('PF — Pessoa Física'), pme: sub('PME — Empresas'), naoCad: sub('NÃO CADASTRAR — outra promotoria') };
 }
 /** Linhas "campo | valor" para copiar no outro sistema. */
 function implLinhas_(x) {
@@ -2587,7 +2377,7 @@ function implDocs_(c, cli) {
   implPessoas_(c).forEach((p, i) => {
     const n = String(i + 1).padStart(2, '0'), quem = `${n} - ${IMPL_PAPEL[p.type] || 'Pessoa'} - ${implNome_(p.name)}`, sig = implSigla_(p.documentType);
     [['frontDocumentFile', sig + ' frente'], ['backDocumentFile', sig + ' verso'], ['cpfDocumentFile', 'CPF']].forEach(([k, rot]) => {
-      if (k === 'cpfDocumentFile' && !p[k] && /cpf/i.test(String(p.documentType || ''))) return;   // documento já tem o CPF
+      if (k === 'cpfDocumentFile' && !p[k] && /cpf/i.test(String(p.documentType || ''))) return;
       out.push({ arquivo: p[k] ? `${quem} - ${rot}.${ext(p[k])}` : '', url: p[k] || '', falta: `${rot} de ${String(p.name || '').split(' ')[0]}` });
     });
   });
@@ -2618,7 +2408,7 @@ function cardIdx_() {
       const nu = String(r[3] || '').trim(); if (nu && !X.porOrc[nu]) X.porOrc[nu] = { card, fonte: 'orçamento no ASI' };
       const k = telChave_(r[2]); if (k) X.porTel[k] = { card, fonte: 'telefone do orçamento' }; }); } catch (e) {}
   try { const m = mapaTelDeal_(); Object.keys(m).forEach(k => { if (m[k] && m[k].deal && !X.porTel[k]) X.porTel[k] = { card: String(m[k].deal), fonte: 'telefone do lead' }; }); } catch (e) {}
-  X.contato = {};   /* v278: card → e-mail e celular do lead (planilha de leads) e celular do card */
+  X.contato = {};
   try { const pl = leadsDaPlanilha_(); lerRegistros_(ss.getSheetByName(CFG.ABA_REG)).forEach(r => { const card = String(r[7] || '').trim(), L = pl[String(r[0])]; if (!card || !L) return;
       const c = X.contato[card] = X.contato[card] || {}; if (!c.email && /@/.test(String(L.email || ''))) c.email = String(L.email).trim(); const t = soNumeros_(L.tel || L.telFmt || r[2]); if (!c.tel && t.length >= 10) c.tel = t; }); } catch (e) {}
   Object.keys(X.foto).forEach(id => { const c = X.contato[id] = X.contato[id] || {}; if (!c.tel) { const d = String(X.foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).find(x => x.length >= 10 && x.length <= 13); if (d) c.tel = d; } });
@@ -2639,15 +2429,15 @@ function cardDoCliente_(nu, tel, nome) {
  *  MoviMenta refeita. Não apaga linha nem status: o que já está no MoviMenta (MM_API_ST) não é enviado de novo (sem duplicidade). */
 function forcarTudo_(props) {
   if (props.getProperty('FORCAR_TUDO_V') === String(VERSAO_CODIGO) && props.getProperty('FORCAR_TUDO') !== '1') return;
-  ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO', 'PAINEL_EQ_TS', 'TV_CACHE_TS', 'REGUA_PR_ULTIMA', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS', 'IMPL_DATAS_ULTIMA', 'MM_BASE_TS', 'IMPL_PREFIXO_TS', 'OUTRA_PERDER_TS'].forEach(k => props.deleteProperty(k));   /* v308: + base do MoviMenta, pastas no Drive (outra promotoria → NÃO CADASTRAR) e outra promotoria → perdido */
-  props.setProperty('MM_FORCAR', '1'); props.setProperty('FORA_FORCAR', '1');   /* v299: + fora do projeto, Não Hapvida e datas de implantação refeitos já */ props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
-  props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': v' + VERSAO_CODIGO + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
+  ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO', 'PAINEL_EQ_TS', 'TV_CACHE_TS', 'REGUA_PR_ULTIMA', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS', 'IMPL_DATAS_ULTIMA', 'MM_BASE_TS', 'IMPL_PREFIXO_TS', 'OUTRA_PERDER_TS'].forEach(k => props.deleteProperty(k));
+  props.setProperty('MM_FORCAR', '1'); props.setProperty('FORA_FORCAR', '1');     props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
+  props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + versaoTxt_(VERSAO_CODIGO) + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
 }
 var __ASI_RELOGOU = false, __MM_PME = null, __MM_LEITURAS = 0;
 function implantacoesAsi_(props, contratos, dealDoTel) {
   const C = CFG.IMPLANTACAO, alvo = {};
-  let jaTem = {}; try { const a0 = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (a0 && a0.getLastRow() > 1) a0.getRange(2, 1, a0.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) jaTem[String(r[0])] = 1; }); } catch (e) {}   // v242
-  contratos.forEach(c => { const st = asiStatus_(c), nu = String(c.hapvida_nu_orcamento || ''); if (nu && (C.statusAsi.indexOf(st.codigo) >= 0 || (jaTem[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(st.codigo) >= 0))) alvo[nu] = { c, st }; });   // v242: já tem pasta e cancelou → atualiza o status
+  let jaTem = {}; try { const a0 = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (a0 && a0.getLastRow() > 1) a0.getRange(2, 1, a0.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) jaTem[String(r[0])] = 1; }); } catch (e) {}
+  contratos.forEach(c => { const st = asiStatus_(c), nu = String(c.hapvida_nu_orcamento || ''); if (nu && (C.statusAsi.indexOf(st.codigo) >= 0 || (jaTem[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(st.codigo) >= 0))) alvo[nu] = { c, st }; });
   const nus = Object.keys(alvo); if (!nus.length) return 0;
   const aba = abaOculta_(ABA_IMPL, IMPL_CAB);
   if (aba.getMaxColumns() < IMPL_CAB.length) aba.insertColumnsAfter(aba.getMaxColumns(), IMPL_CAB.length - aba.getMaxColumns());
@@ -2655,21 +2445,21 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
   const ctrl = implCtrlLer_(), corr = nu => ctrl[nu] ? (ctrl[nu].uni || '') + '|' + (ctrl[nu].card || '') : '|';
   const n = aba.getLastRow(), est = {};
   (n > 1 ? aba.getRange(2, 1, n - 1, IMPL_CAB.length).getValues() : []).forEach((r, i) => { if (r[0]) est[String(r[0])] = { linha: i + 2, r: r.map(String) }; });
-  // pendentes: nunca feitos, ou com documento faltando (olha de novo a cada 2h), ou status mudou
-  if (props.getProperty('IMPL_UNIDADE_V1') !== '1') {   // 1x: pastas já criadas ganham a unidade (pasta, ficha e planilha)
+
+  if (props.getProperty('IMPL_UNIDADE_V1') !== '1') {
     Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_UNIDADE_V1', '1');
   }
-  if (props.getProperty('IMPL_V2') !== '1') {   // 1x: todas na pasta da conta atual (compartilhada com as 3 contas) + aba de controle
+  if (props.getProperty('IMPL_V2') !== '1') {
     Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  const urgL = implUrg_(), noMM0 = mmFaltando_().noMM, prio = nu => (noMM0.indexOf(nu) >= 0 ? 4 : 0) + (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);   /* v264: Processado/Autorizado sem pasta vem logo depois dos urgentes */
-  const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {   // v243: urgentes primeiro
+  const urgL = implUrg_(), noMM0 = mmFaltando_().noMM, prio = nu => (noMM0.indexOf(nu) >= 0 ? 4 : 0) + (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);
+  const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {
     if (urgL.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
-    if ((e.r[10] || '|') !== corr(nu)) return true;   // correção feita na aba de controle
+    if ((e.r[10] || '|') !== corr(nu)) return true;
     return e.r[8] && Date.now() - new Date(e.r[6]).getTime() > 2 * 3600000; }).slice(0, C.porRodada);
   if (!fila.length) return 0;
   let jar = asiJson_(props.getProperty('ASI_COOKIE') || 'null');
@@ -2683,7 +2473,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     if (Date.now() - t0 > 60000) return;
     const { c: item, st } = alvo[nu];
     const tel = (() => { let t = soNumeros_(item.phone); if (t.length >= 12 && t.startsWith('55')) t = t.slice(2); return t; })();
-    // budget + contrato completo (por telefone; confere o nº do orçamento)
+
     const r1 = ufFetch_(CFG.ASI_URL + '/api/user-by-phone?phone=' + tel + '&productType=PF', { muteHttpExceptions: true, followRedirects: false, headers: { Cookie: asiCookieTxt_(jar), Accept: 'application/json' } });
     const d = r1.getResponseCode() === 200 ? (asiJson_(r1.getContentText()) || {}) : {};
     let budgetId = item.budget_id || (d.budget && d.budget.id);
@@ -2691,25 +2481,25 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     let ultHttp = 0;
     const pedir = () => { const x = ufFetch_(CFG.ASI_URL + '/asi/painel', { method: 'post', muteHttpExceptions: true, followRedirects: false, contentType: 'text/plain;charset=UTF-8', payload: JSON.stringify([budgetId]),
       headers: { 'Next-Action': acao, Accept: 'text/x-component', Origin: CFG.ASI_URL, Cookie: asiCookieTxt_(jar) } }); ultHttp = x.getResponseCode(); return x; };
-    const lerC = x => { const t = x.getContentText(), a = rscLinha_(t, 1); return a && (a.ok !== undefined || a.notFound) ? a : (rscLinha_(t, null, '"ok"') || rscLinha_(t, null, '"notFound"') || a); };   /* v280: a resposta pode vir em outra linha do RSC */
+    const lerC = x => { const t = x.getContentText(), a = rscLinha_(t, 1); return a && (a.ok !== undefined || a.notFound) ? a : (rscLinha_(t, null, '"ok"') || rscLinha_(t, null, '"notFound"') || a); };
     let cj = lerC(pedir());
     if (!cj || (cj.ok === undefined && !cj.notFound)) { acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); }
-    if (!(cj && cj.ok && cj.data) && !__ASI_RELOGOU) { __ASI_RELOGOU = true; try { jar = asiLogin_(props); acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); } catch (x) { Logger.log('ASI relogin (pasta): ' + x); } }   /* v273: 04/12 as 6 PF do dia ficaram sem pasta com "ASI não devolveu o contrato" (sessão do ASI vencida) → entra de novo 1x e tenta */
+    if (!(cj && cj.ok && cj.data) && !__ASI_RELOGOU) { __ASI_RELOGOU = true; try { jar = asiLogin_(props); acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); } catch (x) { Logger.log('ASI relogin (pasta): ' + x); } }
     const alt = d.budget && d.budget.id && String(d.budget.id) !== String(budgetId) ? d.budget.id : '';
-    if (!(cj && cj.ok && cj.data) && alt) { budgetId = alt; cj = lerC(pedir()); }   /* v280: tenta também o orçamento que o ASI dá pelo telefone */
+    if (!(cj && cj.ok && cj.data) && alt) { budgetId = alt; cj = lerC(pedir()); }
     const c = cj && cj.ok && cj.data;
-    if (!c) { const diag = 'HTTP ' + ultHttp + (!cj ? ', resposta ilegível' : cj.notFound ? ', o ASI diz que não existe contrato para o orçamento' : cj.ok === false ? ', recusado: ' + String(cj.error || cj.message || '').replace(/\d{4,}/g, '#').slice(0, 60) : ', sem dados'); implPulou_(props, nu, 'ASI não devolveu o contrato (' + diag + ')'); return; }   /* v280: motivo exato no _status */
-    if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) { implPulou_(props, nu, 'o ASI devolveu outro orçamento (' + c.hapvidaNuOrcamento + ')'); return; }   // telefone com outro orçamento mais novo: não mistura
+    if (!c) { const diag = 'HTTP ' + ultHttp + (!cj ? ', resposta ilegível' : cj.notFound ? ', o ASI diz que não existe contrato para o orçamento' : cj.ok === false ? ', recusado: ' + String(cj.error || cj.message || '').replace(/\d{4,}/g, '#').slice(0, 60) : ', sem dados'); implPulou_(props, nu, 'ASI não devolveu o contrato (' + diag + ')'); return; }
+    if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) { implPulou_(props, nu, 'o ASI devolveu outro orçamento (' + c.hapvidaNuOrcamento + ')'); return; }
     const pes = implPessoas_(c), tit = pes[0] || {};
     const cli = String(tit.name || item.holder_name || 'Cliente').trim();
     const cx = ctrl[nu] || {};
     let deal = cx.card || dealDoTel[telChave_(item.phone)] || '';
-    if (!deal) {   // telefone diferente do lead: procura o card pelo nome do titular (nome + sobrenome iguais)
+    if (!deal) {
       const alvoN = semAcento_(tit.name || item.holder_name).split(/\s+/).filter(w => w.length > 2);
       const achados = Object.keys(foto).filter(id => { const n = semAcento_(String(foto[id][1]).split(' | ')[0]).split(/\s+/); return alvoN.length >= 2 && n[0] === alvoN[0] && n.slice(1).some(w => alvoN.slice(1).indexOf(w) >= 0); });
       if (achados.length === 1) deal = achados[0];
     }
-    if (!deal) deal = cardDoCliente_(nu, item.phone, tit.name || item.holder_name).card;   /* v276: busca em todas as fontes */
+    if (!deal) deal = cardDoCliente_(nu, item.phone, tit.name || item.holder_name).card;
     const vend = deal && foto[deal] ? String(foto[deal][4] || '') : '';
     const uni = vend ? unidadeDe_(vend) : null;
     const registroAuto = uni ? (uni.registro || uni.nome) : 'Unidade não identificada';
@@ -2717,15 +2507,15 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     let plano = ''; try { const pls = (asiJson_(d.structured) || {}).plans || []; const t = Number((c.currentBudget || {}).total) || 0;
       const pl = pls.find(p => Math.abs((Number((p.pricing || {}).total) || 0) - t) < 0.02); plano = pl ? String(pl.name).replace(/\s+/g, ' ').trim() : ''; } catch (e) {}
     if (!plano) plano = 'Plano ' + ((c.selectedPlan || {}).PlanCode || '');
-    // pasta do cliente
+
     const e = est[nu]; let pasta = null;
     if (e && e.r[2]) try { pasta = DriveApp.getFolderById(e.r[2]); if (pasta.isTrashed()) pasta = null; } catch (x) { pasta = null; }
     const pastaUni = implOutraNus_()[nu] ? pastas.naoCad : (() => { const nomeU = implNome_(registro); const itU = pastas.pf.getFoldersByName(nomeU); return itU.hasNext() ? itU.next() : pastas.pf.createFolder(nomeU); })();
-    const nomePasta = implNome_(`${implPrefixo_(hapCod_(st && (st.codigo != null ? st.codigo : st.nome)), !!implOutraNus_()[nu])} — ${cli} — Orç ${nu} — ${registro}`).slice(0, 120);   // v166: status no nome
+    const nomePasta = implNome_(`${implPrefixo_(hapCod_(st && (st.codigo != null ? st.codigo : st.nome)), !!implOutraNus_()[nu])} — ${cli} — Orç ${nu} — ${registro}`).slice(0, 120);
     if (!pasta) pasta = pastaUni.createFolder(nomePasta);
     else { try { if (pasta.getName() !== nomePasta) pasta.setName(nomePasta); pasta.moveTo(pastaUni); } catch (x) { Logger.log('Mover pasta ' + nu + ': ' + x); } }
     const ja = {}; const it = pasta.getFiles(); while (it.hasNext()) { const f = it.next(); ja[f.getName()] = f; }
-    // documentos
+
     const docs = implDocs_(c, cli), faltam = [], erros = [];
     docs.forEach(x => {
       if (!x.url) { faltam.push(x.falta); return; }
@@ -2733,12 +2523,12 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       try { const b = implBaixar_(jar, x.url).setName(x.arquivo); ja[x.arquivo] = pasta.createFile(b); }
       catch (err) { faltam.push(x.falta + ' (não baixou: ' + String(err.message || err).slice(0, 40) + ')'); erros.push(x.arquivo); }
     });
-    // dados (planilha) + ficha (PDF): refaz só quando algo mudou
+
     const x = { c, cli, status: `${st.codigo} – ${st.nome}`, plano, vend, deal, registro };
     const linhas = implLinhas_(x), pessoasDS = dsResumo_(c);
     const assin = sha256_(JSON.stringify([linhas, pessoasDS.map(p => p.itens), faltam])).slice(0, 24);
     const nFicha = `00 - Ficha completa - ${implNome_(cli)} - ${implNome_(registro)}.pdf`, nDados = `00 - Dados para cadastro - ${implNome_(cli)} - ${implNome_(registro)}`;
-    Object.keys(ja).forEach(nm => {   // nome antigo (antes da unidade / unidade mudou): ficha vai para a lixeira (refeita), planilha é renomeada
+    Object.keys(ja).forEach(nm => {
       if (/^00 - Ficha completa - /.test(nm) && nm !== nFicha) { ja[nm].setTrashed(true); delete ja[nm]; }
       else if (/^00 - Dados para cadastro - /.test(nm) && nm !== nDados && !ja[nDados]) { try { ja[nm].setName(nDados); } catch (z) {} ja[nDados] = ja[nm]; delete ja[nm]; }
     });
@@ -2756,7 +2546,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       vals.forEach((v, k) => { if (/^■ /.test(v[0])) sh.getRange(k + 1, 1, 1, 2).setFontWeight('bold').setBackground('#DBE4FF'); });
       sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 420); sh.setFrozenRows(1);
     }
-    // nota no card (1x; e de novo quando os documentos completarem)
+
     let nota = e ? e.r[9] : '';
     const situ = faltam.length ? 'pendente' : 'completa';
     if (deal && nota !== situ) {
@@ -2765,9 +2555,9 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
         (faltam.length ? `<br><b>⚠️ Falta no ASI:</b> ${esc_(faltam.join('; '))} — assim que anexar, entra na pasta sozinho.` : '') }); nota = situ; }
       catch (err) { Logger.log('Nota da pasta ' + deal + ': ' + err); }
     }
-    try { movimentaDadosPF_(nu, { plano, valor: (c.currentBudget || {}).total, vidas: pes.filter(p => p.type !== 'R').length || pes.length, dados: ja[nDados] ? ja[nDados].getUrl() : '' }); } catch (e) { Logger.log('MoviMenta dados ' + nu + ': ' + e); }   // v212
+    try { movimentaDadosPF_(nu, { plano, valor: (c.currentBudget || {}).total, vidas: pes.filter(p => p.type !== 'R').length || pes.length, dados: ja[nDados] ? ja[nDados].getUrl() : '' }); } catch (e) { Logger.log('MoviMenta dados ' + nu + ': ' + e); }
     const linha = [nu, cli, pasta.getId(), st.nome, docs.filter(d => d.url && ja[d.arquivo]).length + ' de ' + docs.length, assin, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), deal, faltam.join('; '), nota, corr(nu)];
-    try {   // aba visível de controle
+    try {
       const ca = implCtrlAba_(), lc = ctrl[nu] ? ctrl[nu].linha : Math.max(ca.getLastRow() + 1, 2);
       garantirLinhas_(ca, lc);
       ca.getRange(lc, 1, 1, 5).setNumberFormat('@').setValues([[cli, nu, `${st.codigo} – ${st.nome}`, vend || '(sem card)', registroAuto]]);
@@ -2790,7 +2580,7 @@ function implGuardar_(props, lista) {
   let mudou = false;
   lista.forEach(({ c, tel, budgetId }) => {
     const st = c && c.hapvidaBudgetStatus, cod = st ? Number(st['codigo-status-orcamento']) : 0, nu = String((c && c.hapvidaNuOrcamento) || '');
-    if (!nu || (C.statusAsi.indexOf(cod) < 0 && !(m[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0))) return;   // v242: já na fila e cancelou → atualiza
+    if (!nu || (C.statusAsi.indexOf(cod) < 0 && !(m[nu] && (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0))) return;
     const item = { hapvida_nu_orcamento: nu, phone: tel, budget_id: budgetId || '', holder_name: '', hapvida_budget_status: JSON.stringify(st) };
     if (JSON.stringify(m[nu]) !== JSON.stringify(item)) { m[nu] = item; mudou = true; }
   });
@@ -2809,11 +2599,11 @@ function implSemear_(props) {
   props.setProperty('IMPL_ITENS', JSON.stringify(m)); props.setProperty('IMPL_SEMEADO_V1', '1');
 }
 /** Pastas de implantação a partir da fila da jornada (a cada 30 min). */
-// v243 (Kalyl 02/12): propostas que precisam subir JÁ para o Drive e o MoviMenta (o financeiro vai cadastrar)
-const IMPL_URGENTE = ['4840424', '4838057', '4836446', '4840415'];   /* v262: Gabriella Silva — Processada no ASI sem pasta (Kalyl 03/12) */
+
+const IMPL_URGENTE = ['4840424', '4838057', '4836446', '4840415'];
 /** v266: urgentes = lista fixa + TODA linha "Falta cadastrar" da aba MoviMenta sem status e sem pasta no Drive (a automação acha sozinha). */
 function mmFaltando_() {
-  const r = { semPasta: [], comPasta: [], noMM: [] };   /* v279: noMM = já está no MoviMenta e ainda sem pasta no Drive → 1ª prioridade de pasta */
+  const r = { semPasta: [], comPasta: [], noMM: [] };
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); let st = {}; try { st = JSON.parse(PropertiesService.getScriptProperties().getProperty('MM_API_ST') || '{}'); } catch (e) {}
     movimentaLerPorCab_(a).forEach(o => { const nu = String(o['Nº proposta'] || '').trim(), stMM = String(o['Status no MoviMenta (hoje)'] || '').trim() || String(st[nu] || '');
       if (nu && stMM && !/cancel/i.test(stMM + ' ' + String(o['SITUAÇÃO'] || '')) && !MM_CANCELADA_INFORMADA[nu] && !String(o['Pasta no Drive'] || '').trim() && o['Tipo'] !== 'PME') r.noMM.push(nu);
@@ -2825,8 +2615,8 @@ let __IMPL_URG = null;
 function implUrg_() {
   if (__IMPL_URG) return __IMPL_URG;
   const props = PropertiesService.getScriptProperties(); let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
-  const f = mmFaltando_(), auto = f.semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || Date.now() - tent[nu].ts > 30 * 60000));   /* tenta de novo a cada 30 min, sem limite */
-  const noMM = f.noMM.filter(nu => !tent[nu] || Date.now() - tent[nu].ts > 10 * 60000);   /* v279: já no MoviMenta sem pasta → na frente de tudo, de novo a cada 10 min */
+  const f = mmFaltando_(), auto = f.semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || Date.now() - tent[nu].ts > 30 * 60000));
+  const noMM = f.noMM.filter(nu => !tent[nu] || Date.now() - tent[nu].ts > 10 * 60000);
   __IMPL_URG = noMM.concat(IMPL_URGENTE.filter(nu => noMM.indexOf(nu) < 0), auto.filter(nu => noMM.indexOf(nu) < 0)); return __IMPL_URG;
 }
 function implAutoTentou_(props) {
@@ -2850,17 +2640,17 @@ function implUrgentePendente_() {
 function implantacoesDaJornada_(props) {
   implSemear_(props);
   let m = {}; try { m = JSON.parse(props.getProperty('IMPL_ITENS') || '{}'); } catch (e) {}
-  try {   // v243: urgente que a jornada ainda não guardou → pega da aba _orcamentos (nº, telefone e status do ASI)
+  try {
     const ao = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), falta = implUrg_().filter(nu => !m[nu]);
     if (falta.length && ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 5).getValues().forEach(r => {
       const nu = String(r[3] || '').trim(), cod = parseInt(String(r[4]), 10); if (falta.indexOf(nu) < 0 || m[nu] || isNaN(cod)) return;
       m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[2] || ''), budget_id: '', holder_name: String(r[1] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[4]).replace(/^\d+\s*[–-]\s*/, '') }) };
     });
   } catch (e) {}
-  try {   /* v262: urgente que nem a jornada nem a _orcamentos têm → pega do histórico _orc_hist (id do orçamento, telefone, status, nº) */
-    const ah = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);   /* v263: TODO orçamento Processado/Autorizado (desde 01/10) sem pasta entra, não só os urgentes */
+  try {
+    const ah = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);
     if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 9).getValues().forEach(r => {
-      const nu = String(r[7] || '').trim(), cod = parseInt(String(r[4]), 10); if (nu && m[nu] && !m[nu].budget_id && r[0]) m[nu].budget_id = String(r[0]);   /* v266: ID do orçamento certo (sem ele, o telefone devolve o orçamento mais novo e a proposta era pulada) */
+      const nu = String(r[7] || '').trim(), cod = parseInt(String(r[4]), 10); if (nu && m[nu] && !m[nu].budget_id && r[0]) m[nu].budget_id = String(r[0]);
       if (!nu || m[nu] || isNaN(cod) || (CFG.ASI_STATUS_CANCELADOS || []).indexOf(cod) >= 0) return;
       if (implUrg_().indexOf(nu) < 0 && !(HAP_CONFIRMADO.indexOf(cod) >= 0 && String(r[1] || '') >= '2026-10-01')) return;
       m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[3] || ''), budget_id: String(r[0] || ''), holder_name: String(r[8] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[5] || '') }) };
@@ -2871,8 +2661,8 @@ function implantacoesDaJornada_(props) {
   const mapaT = mapaTelDeal_(), dT = {}; Object.keys(mapaT).forEach(t => { dT[t] = mapaT[t].deal; });
   props.setProperty('IMPL_ULTIMA', String(Date.now()));
   const n = implantacoesAsi_(props, itens, dT);
-  try { implAutoTentou_(props); } catch (e) {}   /* v266 */
-  if (urg0 && !implUrgentePendente_()) props.setProperty('MM_FORCAR', '1');   // v243: urgentes com pasta → aba MoviMenta já na próxima rodada
+  try { implAutoTentou_(props); } catch (e) {}
+  if (urg0 && !implUrgentePendente_()) props.setProperty('MM_FORCAR', '1');
   return n;
 }
 /** Menu (1x depois de subir o código): autoriza o Drive e cria a pasta raiz. */
@@ -2884,22 +2674,15 @@ function autorizarDrive() {
   return p.raiz.getUrl();
 }
 
-
 // ===================== DESEMPENHO POR EQUIPE E VENDEDOR (aba visível, atualizada a cada 1h — sem chamadas externas) =====================
-const ABA_PAINEL_EQ = 'Desempenho — Projeto Hapvida';   // v128: era 'Desempenho por equipe' (renomeada sozinha); o que não é Hapvida fica em 'Desempenho — Não Hapvida'
+const ABA_PAINEL_EQ = 'Desempenho — Projeto Hapvida';
 const PAINEL_ETAPAS = ['Novo lead', 'Tratativa iniciada', 'Negociação com estudo', 'Follow up', 'Ponto de atenção', 'Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'];
-const PAINEL_POSITIVAS = ['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'];   // v156: Standby = venda fechada (vigência futura)
+const PAINEL_POSITIVAS = ['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'];
 /** v136: % com 1 casa (ex.: 12,5%); sem leads → '—'. */
 function pctC_(a, b) { return b ? (Math.round(a / b * 1000) / 10).toString().replace('.', ',') + '%' : '—'; }
-function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenção'; if (ehNovoLead_(nome)) return 'Novo lead'; if (/pos.?venda|pago/.test(semAcento_(nome))) return 'Implantado'; return etapaChave_(nome) || 'Tratativa iniciada'; }   // v117: Pós vendas/Pago = já implantado (antes caía em Tratativa)
+function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenção'; if (ehNovoLead_(nome)) return 'Novo lead'; if (/pos.?venda|pago/.test(semAcento_(nome))) return 'Implantado'; return etapaChave_(nome) || 'Tratativa iniciada'; }
 // ===================== v281: RÉGUA ÚNICA DO PROJETO HAPVIDA (Kalyl 04/12) =====================
-// "Desempenho", "Painel de Implantação", TV e MoviMenta contam as vendas do projeto pela MESMA régua:
-//  • valor e vidas = os da PROPOSTA (contrato do ASI/Planium, o mesmo que vai para o MoviMenta) — o card só diz quem vendeu;
-//  • etapa = a do ASI/Planium (Processado/Autorizado/Implantada = Implantado; Aguardando pagamento/Assinado = Ag. pagamento; resto aberto = Em contrato;
-//    cancelada/recusada = não conta). Standby = só o card na etapa Standby;
-//  • implantado conta no mês em que FOI IMPLANTADO (v294; antes vigência);  • pendente SEM AÇÃO há 7 dias (nem status na Hapvida nem movimento do card) sai das contas;
-//  • 2 propostas no mesmo card = 2 contratos (somam) e ficam sinalizadas;  • cada lugar mantém o seu período (Painel/Desempenho = mês civil, TV = ciclo).
-// Fonte: a aba MoviMenta (todas as propostas do ASI e do Planium). Vendas fora do projeto não entram aqui (seguem só na TV).
+
 var __REGUA = null, __PL_CRIADA = {};
 /** v291 (Kalyl 04/12): proposta achada no ASI/Planium mas SEM equipe identificada → a aba pede "definir qual é a equipe" e ela só conta quando o Kalyl disser de quem é. Nº → vendedora. */
 const MM_VEND_INFORMADA = {};
@@ -2914,57 +2697,56 @@ function reguaIdx_() {
   if (__REGUA) return __REGUA;
   const R = { card: {}, multi: [], parados: [], semCard: [], porVend: {} }, ss = SpreadsheetApp.getActive(), props = PropertiesService.getScriptProperties();
   const num = x => { const n = typeof x === 'number' ? x : Number(String(x == null ? '' : x).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
-  // nº da proposta → card (pasta PF, Planium, orçamento, telefone, nome)
+
   const cardNu = {};
   try { const a = ss.getSheetByName(ABA_IMPL); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => { const c = String(r[7] || '').replace(/\.0+$/, '').trim(); if (r[0] && /^\d+$/.test(c)) cardNu[String(r[0]).trim()] = c; }); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = String(r[11] || r[10] || '').replace(/\.0+$/, '').trim(); if (/^\d+$/.test(c)) { if (r[1]) cardNu[String(r[1]).trim()] = c; if (r[0]) cardNu[String(r[0]).trim()] = c; } }); } catch (e) {}
-  // última movimentação de cada card (para "7 dias sem ação")
+
   const ultMov = {}; try { lerMovimentos_().forEach(m => { const d = m[0] instanceof Date ? m[0] : new Date(m[0]), id = String(m[1]).replace(/\.0+$/, ''); if (!isNaN(d) && (!ultMov[id] || d > ultMov[id])) ultMov[id] = d; }); } catch (e) {}
   let plCriada = {}; try { plCriada = JSON.parse(props.getProperty('PLANIUM_CRIADA') || '{}'); } catch (e) {}
-  const criada = {}; try { const ah = ss.getSheetByName(ABA_ORC_HIST); if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 8).getValues().forEach(r => { const nu = String(r[7] || '').trim(), d = r[1] instanceof Date ? r[1] : reguaData_(r[1]); if (nu && d && (!criada[nu] || d < criada[nu])) criada[nu] = d; }); } catch (e) {}   /* v290: data em que a proposta foi inserida no ASI */
+  const criada = {}; try { const ah = ss.getSheetByName(ABA_ORC_HIST); if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 8).getValues().forEach(r => { const nu = String(r[7] || '').trim(), d = r[1] instanceof Date ? r[1] : reguaData_(r[1]); if (nu && d && (!criada[nu] || d < criada[nu])) criada[nu] = d; }); } catch (e) {}
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
   movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => {
-    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v305: outra promotoria fora da TV */   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
+    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
-    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), parado: false };   /* v291: data = CRIAÇÃO da proposta no ASI (_orc_hist) / Planium */
-    if (et === 'Em contrato') {   // pendente: última ação = mudança de status na Hapvida (guardada aqui) ou movimento do card
+    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), parado: false };
+    if (et === 'Em contrato') {
       const ant = acao[nu]; let ts = ant && ant[0] === sitHap ? ant[1] : agora;
       if (!ant) { const dp = reguaData_(o['Data da proposta']); ts = dp ? dp.getTime() : agora; }
       acaoNova[nu] = [sitHap, ts];
       const ult = Math.max(ts, card && ultMov[card] ? ultMov[card].getTime() : 0);
-      if (p.tipo !== 'PME' && agora - ult > D7) { p.parado = true; R.parados.push(nu); }   /* v304 (Kalyl 04/12): "parada há mais de 7 dias" só vale para PF — PME nunca sai das contas por isso */
+      if (p.tipo !== 'PME' && agora - ult > D7) { p.parado = true; R.parados.push(nu); }
     }
-    if (!card) { const vi = MM_VEND_INFORMADA[nu]; if (vi) (R.porVend[vi] = R.porVend[vi] || []).push(p); else if (p.et !== 'Cancelada') R.semCard.push(nu); return; }   /* v291: sem equipe → pendente até o Kalyl dizer */
+    if (!card) { const vi = MM_VEND_INFORMADA[nu]; if (vi) (R.porVend[vi] = R.porVend[vi] || []).push(p); else if (p.et !== 'Cancelada') R.semCard.push(nu); return; }
     (R.card[card] = R.card[card] || { props: [] }).props.push(p);
   });
   try { props.setProperty('REGUA_ACAO', JSON.stringify(acaoNova)); } catch (e) {}
   Object.keys(R.card).forEach(id => { const x = R.card[id], vivas = x.props.filter(p => p.et !== 'Cancelada');
     const imp = vivas.filter(p => p.et === 'Implantado'), pend = vivas.filter(p => p.et === 'Em contrato' && !p.parado);
     let usa = imp.length ? imp : pend.length ? pend : [];
-    { const porV = {}; usa.forEach(p => { (porV[Math.round(p.val * 100)] = porV[Math.round(p.val * 100)] || []).push(p); });   /* v286: mesmo card + mesmo valor = repetida (conta 1x), salvo se as duas foram implantadas (2 contratos, ex.: Humanamente) */
+    { const porV = {}; usa.forEach(p => { (porV[Math.round(p.val * 100)] = porV[Math.round(p.val * 100)] || []).push(p); });
       usa = [].concat.apply([], Object.keys(porV).map(k => porV[k].length > 1 && porV[k].some(p => p.et !== 'Implantado') ? [porV[k][0]] : porV[k])); }
     x.et = imp.length ? 'Implantado' : pend.length ? 'Em contrato' : vivas.length ? 'Parado' : 'Cancelada';
     x.pag = !imp.length && pend.some(p => p.pag); x.n = usa.length;
     x.val = Math.round(usa.reduce((s, p) => s + p.val, 0) * 100) / 100; x.vid = usa.reduce((s, p) => s + p.vid, 0);
     x.vig = imp.map(p => p.vig).filter(Boolean).sort((a, b) => b - a)[0] || null;
     x.usa = usa;
-    if (usa.length > 1) R.multi.push(id + ': ' + usa.map(p => p.nu).join(' + ')); });   /* v286: só o que conta como 2+ contratos */
+    if (usa.length > 1) R.multi.push(id + ': ' + usa.map(p => p.nu).join(' + ')); });
   return (__REGUA = R);
 }
 /** Etapa REAL do card (a do ASI/Planium manda). Devolve uma etapa do painel, 'Perdido' (proposta cancelada) ou 'Parado' (7 dias sem ação). */
 function reguaEtapa_(f) {
   const id = String(f[0]), cardEt = painelEtapa_(f[3]), x = reguaIdx_().card[id];
-  if (cardEt === 'Standby' && !(x && x.et === 'Implantado' && x.vig && x.vig.getTime() <= Date.now())) return 'Standby';   // Standby = só o card na etapa Standby
+  if (cardEt === 'Standby' && !(x && x.et === 'Implantado' && x.vig && x.vig.getTime() <= Date.now())) return 'Standby';
   if (x) { if (x.et === 'Cancelada') return PAINEL_POSITIVAS.indexOf(cardEt) >= 0 ? 'Perdido' : cardEt; return x.et; }
-  if ((cardEt === 'Em contrato' || cardEt === 'Aguardando documentação') && f[8]) { const d = f[8] instanceof Date ? f[8] : retrabData_(f[8]);   // sem proposta: 7 dias parado na etapa sai das contas
+  if ((cardEt === 'Em contrato' || cardEt === 'Aguardando documentação') && f[8]) { const d = f[8] instanceof Date ? f[8] : retrabData_(f[8]);
     if (d && Date.now() - d.getTime() > 7 * 86400000 && cardEt === 'Em contrato') return 'Parado'; }
   return cardEt;
 }
 function reguaVal_(f) { const x = reguaIdx_().card[String(f[0])]; return x && x.val > 0 ? x.val : (Number(f[5]) || 0); }
 function reguaVid_(id) { const x = reguaIdx_().card[String(id)]; return x && x.vid > 0 ? x.vid : vidasMapa_()(id); }
-function reguaVig_(id) { const x = reguaIdx_().card[String(id)]; return x && x.et === 'Implantado' ? x.vig : null; }
 function reguaPagCard_(id) { const x = reguaIdx_().card[String(id)]; return !!(x && x.pag); }
 /** Correção no PipeRun (autorizada pelo Kalyl 04/12): valor do card = valor do contrato; etapa do card = a do ASI/Planium (só para a frente:
  *  proposta implantada → Implantado; proposta aberta e card antes de Em contrato → Em contrato). Não mexe em Standby, perdido, dono nem cria card. Nota no card. */
@@ -2997,12 +2779,12 @@ function reguaPipeRun_(props, t0) {
 }
 /** Monta os números (função pura sobre planilha + foto do funil + movimentos). */
 function painelDados_(agora, mes) { __MOVS_ON = true; __MOVS = null; try { return painelDadosCalc_(agora, mes); } finally { __MOVS_ON = false; __MOVS = null; } }
-function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/cards que CHEGARAM naquele mês (foto do mês fechado)
-  agora = agora || new Date();   // dia de referência (o e-mail das 7h usa o dia anterior)
+function painelDadosCalc_(agora, mes) {
+  agora = agora || new Date();
   const props = PropertiesService.getScriptProperties();
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const vendDoPR = {}; Object.keys(mapaV).forEach(v => { vendDoPR[semAcento_(mapaV[v].nome)] = v; });
-  const vendCalc = CFG.VENDEDORAS.concat(desligadosTela_(agora));   // v296
+  const vendCalc = CFG.VENDEDORAS.concat(desligadosTela_(agora));
   const nomeV = n => vendDoPR[semAcento_(n)] || (vendCalc.find(v => semAcento_(v) === semAcento_(n))) || '';
   const pl = leadsDaPlanilha_();
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), regs = reg ? lerRegistros_(reg) : [];
@@ -3010,48 +2792,48 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   const hoje = diaStr_(agora), dRef = meioDia_(hoje), dow = diaSemana_(dRef);
   const semIni = diaStr_(addDias_(dRef, -dow)), mesIni = hoje.slice(0, 8) + '01';
   const V = {}; vendCalc.forEach(v => { V[v] = { canc: [0, 0], cancC: [0, 0], ag5: [0, 0], ag5Lista: [], ecPag: [0, 0], ecVig: [0, 0], dia: 0, sem: 0, mes: 0, et: {}, perd: [0, 0], pos: [0, 0], total: 0, tempos: [], vidas: 0, impC: [0, 0, 0], impT: [0, 0, 0], posC: [0, 0, 0], fat: [0, 0, 0], vAg: 0, vEc: 0, leadsC: 0, leadsT: 0, convT: 0 }; PAINEL_ETAPAS.forEach(e => { V[v].et[e] = [0, 0]; }); });
-  // leads recebidos (vendedora atual na planilha, pela data de chegada)
+
   const cicloLeads = cicloImpl_(agora).chave, TM = trocaMapas_();
-  const outraTel = {}; try { const ao = SpreadsheetApp.getActive().getSheetByName(ABA_OUTRA); if (ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') outraTel[String(r[0])] = 1; }); } catch (e) {}   // v146: lead que fechou com outra promotoria sai de TODAS as contas (inclusive leads recebidos)
-  // v128: lead trocado de equipe conta 1x só, para quem recebeu primeiro
-  const telVisto = {};   // v147: lead duplicado (mesmo telefone que já chegou antes) conta 1x só — o 1º que chegou
+  const outraTel = {}; try { const ao = SpreadsheetApp.getActive().getSheetByName(ABA_OUTRA); if (ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') outraTel[String(r[0])] = 1; }); } catch (e) {}
+
+  const telVisto = {};
   Object.keys(pl).filter(id => pl[id].recebido instanceof Date).sort((a, b) => pl[a].recebido - pl[b].recebido).forEach(id => { const L = pl[id], k = telChave_(L.tel || L.telFmt); if (k) { if (telVisto[k]) pl[id].__dup = true; else telVisto[k] = 1; } });
-  Object.keys(pl).forEach(id => { const L = pl[id], v = TM.leadOrig[id] || L.vendedora; if (!V[v] || !(L.recebido instanceof Date) || L.__dup || outraTel[telChave_(L.tel || L.telFmt)]) return; const d = diaStr_(L.recebido); if (cicloImpl_(L.recebido).chave === cicloLeads) V[v].leadsC++; V[v].leadsT++;   // v136: leads do ciclo e do projeto todo
+  Object.keys(pl).forEach(id => { const L = pl[id], v = TM.leadOrig[id] || L.vendedora; if (!V[v] || !(L.recebido instanceof Date) || L.__dup || outraTel[telChave_(L.tel || L.telFmt)]) return; const d = diaStr_(L.recebido); if (cicloImpl_(L.recebido).chave === cicloLeads) V[v].leadsC++; V[v].leadsT++;
     if (mes) { if (d.slice(0, 7) === mes) V[v].mes++; return; }
     if (d === hoje) V[v].dia++; if (d >= semIni && d <= hoje) V[v].sem++; if (d >= mesIni && d <= hoje) V[v].mes++; });
-  const doMes = id => !mes || (META_MES_FORCADO[id] ? META_MES_FORCADO[id] === mes : (chegada[id] && diaStr_(chegada[id]).slice(0, 7) === mes));   // v233: venda de outubro contada em novembro
-  // cards agora (dona atual no PipeRun)
-  const foto = lerFotoFunil_(), dono = {}, HSD = hapStatusPorDeal_(), CANC = cancelamentos_();   // v171
-  // v187: igual ao Painel de Implantação — card em Em contrato/Standby que a HAPVIDA já implantou (ASI Processado/Autorizado ou Planium "Proposta Implantada") conta como IMPLANTADO, na data da Hapvida
+  const doMes = id => !mes || (META_MES_FORCADO[id] ? META_MES_FORCADO[id] === mes : (chegada[id] && diaStr_(chegada[id]).slice(0, 7) === mes));
+
+  const foto = lerFotoFunil_(), dono = {}, HSD = hapStatusPorDeal_(), CANC = cancelamentos_();
+
   const HAPD = implDatasHapvida_(), PLD = planiumDatasPorCard_();
-  const etR = f => { const e = reguaEtapa_(f), id = String(f[0]); if (e === 'Parado') return 'Follow up'; if (reguaIdx_().card[id]) return e; return (e === 'Em contrato' || e === 'Standby') && ([8, 9].indexOf(HSD[id]) >= 0 || PLD[id]) ? 'Implantado' : e; };   /* v281: régua única — a etapa do ASI/Planium manda; 7 dias sem ação sai das contas */
-  const cicloAg0 = cicloImpl_(agora).chave, doCiclo = id => !!mes || (chegada[id] && cicloImpl_(chegada[id]).chave === cicloAg0);   /* v281 (Kalyl 04/12): pendente conta só se o lead chegou no período (TV = ciclo) */
+  const etR = f => { const e = reguaEtapa_(f), id = String(f[0]); if (e === 'Parado') return 'Follow up'; if (reguaIdx_().card[id]) return e; return (e === 'Em contrato' || e === 'Standby') && ([8, 9].indexOf(HSD[id]) >= 0 || PLD[id]) ? 'Implantado' : e; };
+  const cicloAg0 = cicloImpl_(agora).chave, doCiclo = id => !!mes || (chegada[id] && cicloImpl_(chegada[id]).chave === cicloAg0);
   foto.forEach(f => {
     const v = nomeV(f[4]); if (!V[v] || !doMes(String(f[0]))) return; dono[String(f[0])] = v;
     const x = V[v], val = reguaVal_(f), sit = String(f[6] || ''), et0 = etR(f), et = et0 === 'Perdido' ? 'Follow up' : et0;
-    if (!TM.cardNovo[String(f[0])]) x.total++;                                      // v128: card novo da troca não é card recebido (o lead já foi contado)
-    if (/perdid/i.test(sit) || /perdid/.test(semAcento_(f[3])) || et0 === 'Perdido') { x.perd[0]++; x.perd[1] += val;   // perdida em qualquer etapa (até Implantado) não conta como positiva (v171: etapa PERDIDO também, mesmo antes de virar 'Perdida')
+    if (!TM.cardNovo[String(f[0])]) x.total++;
+    if (/perdid/i.test(sit) || /perdid/.test(semAcento_(f[3])) || et0 === 'Perdido') { x.perd[0]++; x.perd[1] += val;
       const cc = CANC[String(f[0])]; if (cc) { x.canc[0]++; x.canc[1] += val; if (cicloImpl_(cc.ts).chave === cicloLeads) { x.cancC[0]++; x.cancC[1] += val; } } return; }
-    if (['Aguardando documentação', 'Em contrato', 'Standby'].indexOf(et) >= 0 && !doCiclo(String(f[0]))) return;   /* v281: pendente de lead de outro período não conta */
+    if (['Aguardando documentação', 'Em contrato', 'Standby'].indexOf(et) >= 0 && !doCiclo(String(f[0]))) return;
     x.et[et][0]++; x.et[et][1] += val;
-    if (et === 'Em contrato' || et === 'Implantado') x.convT++;   // v157: conversão/meta atual = só Em contrato + Implantado (Standby entra na projeção)   // v136: conversão do projeto = Em contrato + Implantado (agora) ÷ todos os leads
+    if (et === 'Em contrato' || et === 'Implantado') x.convT++;
     if (et === 'Aguardando documentação') { const ds = f[8] instanceof Date ? f[8] : retrabData_(f[8]); const dias = ds ? Math.floor((agora.getTime() - ds.getTime()) / 86400000) : 0;
-      if (dias > 5) { x.ag5[0]++; x.ag5[1] += val; x.ag5Lista.push({ id: String(f[0]), cli: primeiroNome_(String(f[1] || '').split('|')[0]), dias }); } }   // v134: parado há +5 dias em Ag. doc
+      if (dias > 5) { x.ag5[0]++; x.ag5[1] += val; x.ag5Lista.push({ id: String(f[0]), cli: primeiroNome_(String(f[1] || '').split('|')[0]), dias }); } }
     if (et === 'Em contrato') { const hs = HSD[String(f[0])];
-      if (hs === 3 || hs === 12) { x.ecPag[0]++; x.ecPag[1] += val; } else if (hs === 8 || hs === 9) { x.ecVig[0]++; x.ecVig[1] += val; } }   // v134: Em contrato pelo status interno da Hapvida
-    if (et === 'Aguardando documentação') x.vAg += reguaVid_(f[0]); else if (et === 'Em contrato') x.vEc += reguaVid_(f[0]); else if (et === 'Standby') x.vSb = (x.vSb || 0) + reguaVid_(f[0]); else if (et === 'Implantado') x.vImp = (x.vImp || 0) + reguaVid_(f[0]);   // v108 · v195: + vidas em Implantado: previsibilidade (vidas que vão p/ Implantado)
-    if (PAINEL_POSITIVAS.indexOf(et) >= 0 || /ganh/i.test(sit)) { x.pos[0]++; x.pos[1] += val; x.vidas += reguaVid_(f[0]); }   // etapa positiva OU marcada como ganha (sem contar 2x)
+      if (hs === 3 || hs === 12) { x.ecPag[0]++; x.ecPag[1] += val; } else if (hs === 8 || hs === 9) { x.ecVig[0]++; x.ecVig[1] += val; } }
+    if (et === 'Aguardando documentação') x.vAg += reguaVid_(f[0]); else if (et === 'Em contrato') x.vEc += reguaVid_(f[0]); else if (et === 'Standby') x.vSb = (x.vSb || 0) + reguaVid_(f[0]); else if (et === 'Implantado') x.vImp = (x.vImp || 0) + reguaVid_(f[0]);
+    if (PAINEL_POSITIVAS.indexOf(et) >= 0 || /ganh/i.test(sit)) { x.pos[0]++; x.pos[1] += val; x.vidas += reguaVid_(f[0]); }
   });
-  // tempo até sair de Novo lead (1ª saída registrada), em horas úteis
+
   const saiu = {};
   lerMovimentos_().forEach(m => { const id = String(m[1]); if (!saiu[id] && (ehNovoLead_(m[3]) || /^\(entrou no funil\)$/.test(String(m[3])))) saiu[id] = new Date(m[0]); });
   Object.keys(saiu).forEach(id => { const v = dono[id], c = chegada[id]; if (!v || !c || saiu[id] < c || TM.cardNovo[id]) return; V[v].tempos.push(horasUteis_(c, saiu[id])); });
-  // v107: IMPLANTADOS por ciclo (06 de um mês → 05 do seguinte; o 1º ciclo vai do início do projeto até 05/12/2026) e desde o início
-  const entrou = {};                                       // card → 1ª vez que entrou em Implantado
+
+  const entrou = {};
   const dataMov = x => x instanceof Date ? x : (() => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`) : null; })();
   lerMovimentos_().forEach(m => { if (etapaChave_(m[4]) !== 'Implantado') return; const d = dataMov(m[0]), id = String(m[1]); if (d && !isNaN(d) && (!entrou[id] || d < entrou[id])) entrou[id] = d; });
   const cicloAgora = cicloImpl_(agora), hist = {};
-  // v108: POSITIVOS do mês = 1ª vez que o card entrou em Ag. documentação / Em contrato / Implantado (ou ficou Ganha), mesmo ciclo (fecha dia 05)
+
   const entrouPos = {};
   lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]); if (PAINEL_POSITIVAS.indexOf(k) < 0 && !/^ganha$/i.test(String(m[4]))) return; const d = dataMov(m[0]), id = String(m[1]); if (d && !isNaN(d) && (!entrouPos[id] || d < entrouPos[id])) entrouPos[id] = d; });
   foto.forEach(f => {
@@ -3061,41 +2843,38 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
     const c = cicloImpl_(d), val = reguaVal_(f), vid = reguaVid_(f[0]);
     (hist[c.chave] = hist[c.chave] || { rotulo: c.rotulo, q: 0, v: 0, vidas: 0 });
     hist[c.chave].pq = (hist[c.chave].pq || 0) + 1; hist[c.chave].pv = (hist[c.chave].pv || 0) + val; hist[c.chave].pvid = (hist[c.chave].pvid || 0) + vid;
-    { const etP = etR(f); if (etP === 'Aguardando documentação') hist[c.chave].pvAg = (hist[c.chave].pvAg || 0) + vid; else if (etP === 'Em contrato') hist[c.chave].pvEc = (hist[c.chave].pvEc || 0) + vid; else if (etP === 'Standby') hist[c.chave].pvSb = (hist[c.chave].pvSb || 0) + vid; }   // v148: vidas positivas abertas por etapa
+    { const etP = etR(f); if (etP === 'Aguardando documentação') hist[c.chave].pvAg = (hist[c.chave].pvAg || 0) + vid; else if (etP === 'Em contrato') hist[c.chave].pvEc = (hist[c.chave].pvEc || 0) + vid; else if (etP === 'Standby') hist[c.chave].pvSb = (hist[c.chave].pvSb || 0) + vid; }
     const v = nomeV(f[4]); if (!V[v] || c.chave !== cicloAgora.chave) return;
     V[v].posC[0]++; V[v].posC[1] += val; V[v].posC[2] += vid;
   });
-  // v122: META = cards que ENTRARAM em Em contrato ou Implantado dentro do mês (data da movimentação) e continuam lá (não perdidos)
+
   const entrouEI = {};
   lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]); if (k !== 'Em contrato' && k !== 'Implantado' && !/pos.?venda|pago/.test(semAcento_(m[4]))) return; const d = dataMov(m[0]), id = String(m[1]); if (d && !isNaN(d) && (!entrouEI[id] || d < entrouEI[id])) entrouEI[id] = d; });
   foto.forEach(f => {
     const id = String(f[0]); if (/perdid/i.test(String(f[6] || ''))) return;
-    const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;   // v157: meta ATUAL (real)
-    const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;   /* v297 (Kalyl 04/12): VOLTA como era (v289) — meta pelo CARD no PipeRun (data em que entrou em Em contrato/Implantado), desfaz v290/v291 */
+    const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;
+    const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
     const v = nomeV(f[4]); if (!V[v]) return;
     const val = reguaVal_(f), vid = reguaVid_(f[0]);
     V[v].fat[0]++; V[v].fat[1] += val; V[v].fat[2] += vid;
   });
   foto.forEach(f => {
     const id = String(f[0]), sit = String(f[6] || ''), nomeEt = semAcento_(String(f[3] || ''));
-    if (/perdid/i.test(sit) || etR(f) === 'Perdido' || (!/implant|pos.?venda|pago/.test(nomeEt) && etR(f) !== 'Implantado') || (reguaIdx_().card[id] && etR(f) !== 'Implantado')) return;   /* v281: com proposta, só conta se a Hapvida implantou */   // v187: + implantado na Hapvida       // só quem ESTÁ em Implantado (ou depois) e não foi perdido
-    const d = HAPD[id] || PLD[id] || entrou[id] || dataMov(f[8]); if (!d || isNaN(d)) return;   /* v294 (Kalyl 04/12, corrigindo a v281): implantado conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência */   // v187: data da Hapvida primeiro (igual ao Painel de Implantação)
+    if (/perdid/i.test(sit) || etR(f) === 'Perdido' || (!/implant|pos.?venda|pago/.test(nomeEt) && etR(f) !== 'Implantado') || (reguaIdx_().card[id] && etR(f) !== 'Implantado')) return;
+    const d = HAPD[id] || PLD[id] || entrou[id] || dataMov(f[8]); if (!d || isNaN(d)) return;
     const c = cicloImpl_(d), val = reguaVal_(f), vid = reguaVid_(f[0]);
     (hist[c.chave] = hist[c.chave] || { rotulo: c.rotulo, q: 0, v: 0, vidas: 0 }); hist[c.chave].q = (hist[c.chave].q || 0) + 1; hist[c.chave].v += val; hist[c.chave].vidas += vid;
     const v = nomeV(f[4]); if (!V[v]) return;
     V[v].impT[0]++; V[v].impT[1] += val; V[v].impT[2] += vid;
-    if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }   /* v297: volta como era (v291 desfeita) */
+    if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }
   });
-  if (!mes) try { const B = mmBaseCiclo_(agora); if (B.manda) {   /* v300 (Kalyl 04/12): fechamento de novembro = MoviMenta (Projeto Hapvida = operadoras Hapvida/GNDI/Notre Dame) */
+  if (!mes) try { const B = mmBaseCiclo_(agora); if (B.manda) {
       Object.keys(V).forEach(v => { V[v].fat = [0, 0, 0]; V[v].impC = [0, 0, 0]; });
       Object.keys(B.vend).forEach(v => { if (!V[v]) return; V[v].fat = B.vend[v].hap.slice(); V[v].impC = B.vend[v].hapImp.slice(); }); } } catch (e) { Logger.log('Base MoviMenta (painel): ' + e); }
   return { V, hoje, semIni, mesIni, ciclo: cicloAgora, histImpl: hist };
 }
 // ===================== v155: DATA DE IMPLANTAÇÃO = DATA DA HAPVIDA (ASI) =====================
-// Pedido do Kalyl (11/11): a data que vale para "implantado" é a do sistema da Hapvida, não a movimentação do funil.
-// Para cada card em Implantado/Pós vendas, consulta o ASI pelo telefone e guarda a data em que a proposta da Roseli ficou
-// PROCESSADA (ou Autorizada) — campo updated_at da proposta (Processado é o status final). Sem proposta no ASI (ex.: PME) → data do funil.
-// Aba oculta _impl_datas. Consulta poucas por rodada (cota), só na conta principal; menu busca todas de uma vez.
+
 const ABA_IMPL_DATAS = '_impl_datas';
 const IMPL_DATAS_COLS = ['Card', 'Telefone', 'Nº orçamento', 'Status Hapvida', 'Data Hapvida (Processado)', 'Fonte', 'Conferido em'];
 function implDatasLer_() {
@@ -3110,25 +2889,25 @@ function implDatasAtualizar_(props, t0, forcar, max) {
   if (!props.getProperty('ASI_EMAIL') || cotaRecusada_(props)) return null;
   if (!forcar && (!contaLivre_(props) || Date.now() - Number(props.getProperty('IMPL_DATAS_ULTIMA') || 0) < 30 * 60000)) return null;
   props.setProperty('IMPL_DATAS_ULTIMA', String(Date.now()));
-  let plan = null; try { plan = planiumPropostasAtualizar_(props, forcar, forcar ? 50 : 15); props.deleteProperty('PLANIUM_PROP_ERRO'); } catch (e) { props.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas: ' + e); }   // v156: ASI e Planium juntos, sempre
+  let plan = null; try { plan = planiumPropostasAtualizar_(props, forcar, forcar ? 50 : 15); props.deleteProperty('PLANIUM_PROP_ERRO'); } catch (e) { props.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas: ' + e); }
   const ss = SpreadsheetApp.getActive(), foto = lerFotoFunil_(), ja = implDatasLer_();
   const telDe = {};
   try { const pl = leadsDaPlanilha_(); lerRegistros_(ss.getSheetByName(CFG.ABA_REG)).forEach(r => { if (r[7]) { const L = pl[String(r[0])] || {}; telDe[String(r[7])] = L.tel || L.telFmt || r[2]; } }); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_ORC); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => { if (r[7] && r[2]) telDe[String(r[7])] = r[2]; }); } catch (e) {}
-  // alvo: Implantado/Pós vendas não perdido, sem data do ASI; quem ficou "sem proposta" é conferido de novo a cada 24h
-  const HSDi = hapStatusPorDeal_();   // v171: também os processados na Hapvida que ainda estão em Em contrato/Standby no CRM
+
+  const HSDi = hapStatusPorDeal_();
   const alvos = foto.filter(f => { const id = String(f[0]), pe = painelEtapa_(f[3]); if (/perdid/i.test(String(f[6] || '')) || !(pe === 'Implantado' || ((pe === 'Em contrato' || pe === 'Standby') && [8, 9].indexOf(HSDi[id]) >= 0))) return false;
     const j = ja[id]; return !j || (!/^ASI/.test(j.fonte) && Date.now() - j.conf > 24 * 3600000); });
   const aba = abaOculta_(ABA_IMPL_DATAS, IMPL_DATAS_COLS);
   let n = 0, achadas = 0;
   for (const f of alvos) {
-    if (n >= (max || 10) || Date.now() - t0 > (forcar ? 180000 : 220000)) break;   // v163: menu nunca passa de ~3 min
+    if (n >= (max || 10) || Date.now() - t0 > (forcar ? 180000 : 220000)) break;
     const id = String(f[0]), tel = telDe[id] || '';
     let linha;
     if (!soNumeros_(tel)) linha = [id, '', '', '', '', 'sem telefone — usa a data do funil', new Date()];
     else {
       let cs = null; try { cs = asiContratosTel_(props, tel); n++; } catch (e) { Logger.log('Data implantação ' + id + ': ' + e); if (/429|muitas vezes/i.test(String(e))) break; continue; }
-      if (!cs) break;   // ASI fora: tenta na próxima
+      if (!cs) break;
       const conf = cs.filter(c => HAP_CONFIRMADO.indexOf(asiStatus_(c).codigo) >= 0 && String(c.created_at || '') >= '2026-10-01' && asiEhRoseli_(props, c))
         .sort((a, b) => (asiStatus_(b).codigo === 9) - (asiStatus_(a).codigo === 9) || String(a.updated_at || '').localeCompare(String(b.updated_at || '')));
       const c = conf[0], d = c ? asiData_(c.updated_at || c.finished_at || c.created_at) : null;
@@ -3143,26 +2922,23 @@ function implDatasAtualizar_(props, t0, forcar, max) {
   return { consultas: n, achadas, faltam: Math.max(0, alvos.length - n), planium: plan };
 }
 // ===================== v156: PLANIUM — PROPOSTAS ENVIADAS (portal de vendas) → DATA DE IMPLANTAÇÃO =====================
-// Portal de vendas → Enviadas: propostas da Roseli (hoje as PME). Status "implantada" → a data da linha do tempo "Proposta Implantada"
-// é a data de implantação da Hapvida. Roda junto com a busca do ASI (sempre que o ASI é conferido, o Planium também é).
-// Login: o mesmo do Planium dos leads (PLANIUM_USUARIO/SENHA); se precisar de outro, menu → "Planium (propostas): configurar login".
-// Ligação com o card: e-mail do lead → nome do responsável/titular → coluna "Card — corrigir aqui" (manda em tudo).
+
 const ABA_PLANIUM_PROP = '_planium_propostas';
-const PLANIUM_PROP_COLS = ['ID Planium', 'Nº proposta', 'Contratante', 'Responsável', 'CNPJ/CPF', 'E-mail', 'Vidas', 'Status Planium', 'Vigência', 'Data implantada (Hapvida)', 'Card (automático)', 'Card — corrigir aqui', 'Atualizado em', 'Pasta no Drive'];   // v168: + pasta
+const PLANIUM_PROP_COLS = ['ID Planium', 'Nº proposta', 'Contratante', 'Responsável', 'CNPJ/CPF', 'E-mail', 'Vidas', 'Status Planium', 'Vigência', 'Data implantada (Hapvida)', 'Card (automático)', 'Card — corrigir aqui', 'Atualizado em', 'Pasta no Drive'];
 const PLANIUM_SVC = 'https://v25-svc.planium.io/prod2/svc';
 function planiumSessao_(props, forcar) {
   const s0 = props.getProperty('PLANIUM_PROP_SESSAO'), ts = Number(props.getProperty('PLANIUM_PROP_SESSAO_TS') || 0);
   if (!forcar && s0 && Date.now() - ts < 50 * 60000) return s0;
   const usuario = props.getProperty('PLANIUM_PROP_USUARIO') || props.getProperty('PLANIUM_USUARIO'), senha = props.getProperty('PLANIUM_PROP_SENHA') || props.getProperty('PLANIUM_SENHA');
   if (!usuario || !senha) throw new Error('Sem login do Planium.');
-  const { r, j } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=venda');   // v179
-  if (j.retcode !== 0) throw new Error('Login recusado pelo Planium: ' + (j.message || '').slice(0, 120));   // v211: estava dentro do comentário
+  const { r, j } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=venda');
+  if (j.retcode !== 0) throw new Error('Login recusado pelo Planium: ' + (j.message || '').slice(0, 120));
   const h = r.getAllHeaders(), k = Object.keys(h).find(x => x.toLowerCase() === 'planium-dnv-session'), sess = k && h[k];
   if (!sess) throw new Error('Planium não devolveu a sessão.');
   props.setProperties({ PLANIUM_PROP_SESSAO: sess, PLANIUM_PROP_SESSAO_TS: String(Date.now()) });
   return sess;
 }
-function planiumPost_(props, url, corpo, bruto) {   // v199: bruto = devolve a resposta inteira (o s3.api manda o s3url FORA do 'result')
+function planiumPost_(props, url, corpo, bruto) {
   const ir = sess => ufFetch_(url, { method: 'post', contentType: 'application/json;charset=utf-8', muteHttpExceptions: true, payload: JSON.stringify(corpo),
     headers: { 'Planium-dnv-Session': sess, 'planium-dnv-fqdn': CFG.FQDN, Origin: CFG.ORIGIN, Referer: CFG.ORIGIN + '/web/portalvenda/finalizadas' } });
   let r = ir(planiumSessao_(props)), j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
@@ -3181,7 +2957,7 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
   if (aba.getMaxColumns() < PLANIUM_PROP_COLS.length) aba.insertColumnsAfter(aba.getMaxColumns(), PLANIUM_PROP_COLS.length - aba.getMaxColumns());
   if (String(aba.getRange(1, PLANIUM_PROP_COLS.length).getValue()) !== PLANIUM_PROP_COLS[PLANIUM_PROP_COLS.length - 1]) aba.getRange(1, 1, 1, PLANIUM_PROP_COLS.length).setValues([PLANIUM_PROP_COLS]);
   if (n > 1) aba.getRange(2, 1, n - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { if (r[0] !== '') velho[String(r[0])] = r; });
-  // ligação com o card: e-mail e nome do lead (cards em etapa positiva primeiro)
+
   const ss = SpreadsheetApp.getActive(), pl = leadsDaPlanilha_(), porEmail = {}, porNome = {}, nomeK = x => semAcento_(String(x || '').replace(/^\d+\s+/, '').replace(/\s+\d{11,14}$/, '')).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
   const pk = x => { const t = nomeK(x).split(' ').filter(w => w.length > 2 && ['dos', 'das', 'del'].indexOf(w) < 0); return t.length >= 2 ? t[0] + ' ' + t[t.length - 1] : ''; };
   const pos = {}; lerFotoFunil_().forEach(f => { const e = painelEtapa_(f[3]); if (['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(e) >= 0 && !/perdid/i.test(String(f[6] || ''))) pos[String(f[0])] = f; });
@@ -3191,7 +2967,7 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
   Object.keys(pos).forEach(d => { const nk = pk(String(pos[d][1] || '').split('|')[1] || ''); if (nk && (!porNome[nk] || porNome[nk].b < 2)) porNome[nk] = { d, b: 2 }; });
   let tl = 0, impl = 0; const agora = new Date(), linhas = [], brutos = {};
   lista.forEach(p => {
-    brutos[String(p.propostaID)] = p;   // v199: TODOS os dados da proposta vão para a ficha da pasta
+    brutos[String(p.propostaID)] = p;
     const id = String(p.propostaID), v = velho[id] || [], st = String(p.status || '');
     let titulares = []; try { titulares = typeof p.informacoes_titulares === 'string' ? JSON.parse(p.informacoes_titulares) : (p.informacoes_titulares || []); } catch (e) {}
     const nomes = [p.responsavel_nome, p.titular_nome, p.contratante_nome].concat(titulares.map(t => t && t.nome)).filter(Boolean);
@@ -3204,16 +2980,16 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
         dImpl = ev || planiumDataUtc_(p.datamodificacao); } catch (e) { Logger.log('Planium timeline ' + id + ': ' + e); }
     }
     if (st === 'implantada' && dImpl) impl++;
-    try { const dc = planiumDataUtc_(p.datacriacao || p.data_criacao || p.date_criacao); if (dc && p.oper_propnum) __PL_CRIADA[String(p.oper_propnum)] = Utilities.formatDate(dc, CFG.TZ, 'yyyy-MM-dd'); } catch (e) {}   /* v291: data de criação da proposta no Planium */
+    try { const dc = planiumDataUtc_(p.datacriacao || p.data_criacao || p.date_criacao); if (dc && p.oper_propnum) __PL_CRIADA[String(p.oper_propnum)] = Utilities.formatDate(dc, CFG.TZ, 'yyyy-MM-dd'); } catch (e) {}
     linhas.push([id, String(p.oper_propnum || ''), String(p.contratante_nome || ''), String(p.responsavel_nome || p.titular_nome || ''), String(p.contratante_cnpj || p.contratante_cpf || ''), em,
       Number(p.beneficiarios) || '', st, String(p.date_vigencia || ''), st === 'implantada' && dImpl ? dImpl : '', card, v[11] || '', agora, v[13] || '']);
   });
-  Object.keys(velho).forEach(id => { if (!lista.some(p => String(p.propostaID) === id)) { const r = velho[id].slice(); while (r.length < PLANIUM_PROP_COLS.length) r.push(''); linhas.push(r); } });   // não some com o que saiu da lista
+  Object.keys(velho).forEach(id => { if (!lista.some(p => String(p.propostaID) === id)) { const r = velho[id].slice(); while (r.length < PLANIUM_PROP_COLS.length) r.push(''); linhas.push(r); } });
   if (n > 1) aba.getRange(2, 1, n - 1, PLANIUM_PROP_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, PLANIUM_PROP_COLS.length).setValues(linhas); }
-  try { let m = {}; try { m = JSON.parse(props.getProperty('PLANIUM_CRIADA') || '{}'); } catch (e) {} Object.assign(m, __PL_CRIADA); props.setProperty('PLANIUM_CRIADA', JSON.stringify(m)); } catch (e) {}   /* v291 */
-  try { planiumPastas_(props, brutos); } catch (e) { Logger.log('Pastas PME: ' + e); }   // v168 · v199: + dados completos
-  try { planiumAndamento_(props, lista); } catch (e) { Logger.log('Planium em digitação: ' + e); }   /* v270 */
+  try { let m = {}; try { m = JSON.parse(props.getProperty('PLANIUM_CRIADA') || '{}'); } catch (e) {} Object.assign(m, __PL_CRIADA); props.setProperty('PLANIUM_CRIADA', JSON.stringify(m)); } catch (e) {}
+  try { planiumPastas_(props, brutos); } catch (e) { Logger.log('Pastas PME: ' + e); }
+  try { planiumAndamento_(props, lista); } catch (e) { Logger.log('Planium em digitação: ' + e); }
   props.setProperty('PLANIUM_PROP_RES', `${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}: ${lista.length} proposta(s) enviadas no Planium · ${impl} implantada(s) com data · ${linhas.filter(r => r[7] === 'implantada' && !(r[11] || r[10])).length} implantada(s) sem card ligado`);
   return { propostas: lista.length, implantadas: impl, timelines: tl };
 }
@@ -3230,7 +3006,7 @@ function planiumAndamento_(props, finalizadas) {
       else if (Array.isArray(r.propostas)) vazias.push(cand[k]); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
   }
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
-  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : ''))); return; }   /* v285: lista vazia ≠ erro */
+  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : ''))); return; }
   props.setProperty('PLANIUM_TIPO_ANDAMENTO', tipo);
   const lim = Date.now() - 20 * 86400000, out = [];
   lista.forEach(p => { const id = String(p.propostaID || ''); if (!id || fin[id]) return;
@@ -3241,9 +3017,7 @@ function planiumAndamento_(props, finalizadas) {
   const velhas = out.filter(o => { const m = o.data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m && Date.now() - new Date(m[3] + '-' + m[2] + '-' + m[1] + 'T12:00:00').getTime() > 86400000; }).length;
   props.setProperty('PLANIUM_ANDAMENTO_RES', `${quando}: ${out.length} PME em digitação no Planium (ainda sem nº — sobem no MoviMenta quando forem enviadas)${velhas ? ' · ⚠️ ' + velhas + ' parada(s) há mais de 1 dia: conferir com a vendedora' : ''}`);
 }
-// v168: PASTA NO DRIVE PARA CADA PROPOSTA PME (Planium) — pasta do projeto → "PME — Empresas" → equipe → "✅ IMPLANTADO — EMPRESA — Prop nº — equipe".
-// Dentro: ficha em PDF com os dados da proposta (contratante, responsável, CNPJ, e-mail, vidas, vigência, status, data de implantação, vendedor/card).
-// Status no nome muda sozinho (Em análise → Implantado). Só Drive: não gasta a cota de chamadas.
+
 function planiumPrefixo_(st) { st = semAcento_(st); return /implant/.test(st) ? '✅ IMPLANTADO' : /cancel|recus|devolv/.test(st) ? '❌ CANCELADA' : '⏳ EM ANÁLISE'; }
 /** v199: transforma a proposta do Planium (JSON, com campos que são JSON em texto) em linhas "campo → valor", TODAS, sem pular nenhuma.
  *  Fica de fora só o que é da declaração de saúde (doenças, peso, altura, CID): isso não sai do Planium. */
@@ -3272,10 +3046,10 @@ function planiumPastas_(props, brutos) {
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const rows = a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues(), feito = asiJson_(props.getProperty('PLANIUM_PASTA_ASSIN') || '{}') || {};
   let n = 0; const subU = {};
-  const pdfOk = asiJson_(props.getProperty('PLANIUM_PDF_OK') || '{}') || {}, pdfRes = { conferidos: 0, quebrados: 0, baixados: 0 };   // v209
+  const pdfOk = asiJson_(props.getProperty('PLANIUM_PDF_OK') || '{}') || {}, pdfRes = { conferidos: 0, quebrados: 0, baixados: 0 };
   rows.forEach((r, i) => {
     const id = String(r[0] || ''); if (!id) return;
-    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', cg = CRIAR_CARDS_KALYL.find(c => c.proposta === String(r[1] || '')), uni = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(u => u.nome === cg.unidade) : unidadeDe_(cg.vend)) : vend ? unidadeDe_(vend) : null;   // v236: venda do gestor → pasta da equipe
+    const card = String(r[11] || r[10] || '').trim(), f = foto[card], vend = f ? String(f[4] || '') : '', cg = CRIAR_CARDS_KALYL.find(c => c.proposta === String(r[1] || '')), uni = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(u => u.nome === cg.unidade) : unidadeDe_(cg.vend)) : vend ? unidadeDe_(vend) : null;
     const registro = uni ? (uni.registro || uni.nome) : 'Unidade não identificada', pre = planiumPrefixo_(r[7]);
     const dImpl = r[9] instanceof Date ? Utilities.formatDate(r[9], CFG.TZ, 'dd/MM/yyyy') : String(r[9] || '');
     const bru = (brutos || {})[id], campos = bru ? planiumCampos_(bru) : null;
@@ -3292,14 +3066,14 @@ function planiumPastas_(props, brutos) {
         (campos && campos.length ? `<h3 style="color:#F37021;margin:18px 0 6px;">Todos os dados da proposta no Planium (${campos.length} campos)</h3><table style="border-collapse:collapse;width:100%;font-size:11px;">` + campos.map(x => cel(x[0], x[1])).join('') + '</table>' : '') + '</body></html>';
       const nf = '00 - Ficha da proposta PME.pdf', it = pasta.getFilesByName(nf); while (it.hasNext()) it.next().setTrashed(true);
       pasta.createFile(Utilities.newBlob(html, 'text/html', 'ficha.html').getAs('application/pdf').setName(nf));
-      // v169: PDF do contrato/proposta do Planium (portal de vendas → ícone PDF) — baixa 1x por proposta
+
       let temPdf = pasta.getFilesByName('01 - Contrato (proposta) Planium.pdf').hasNext();
-      // v209 (Kalyl 24/11: "o administrativo não consegue abrir as PME"): confere se o PDF salvo está INTEIRO (termina em %%EOF); quebrado → vai para a lixeira e baixa de novo
+
       if (temPdf && !pdfOk[id]) { pdfRes.conferidos++; const it2 = pasta.getFilesByName('01 - Contrato (proposta) Planium.pdf'); let bom = false;
         while (it2.hasNext()) { const fl = it2.next(); if (planiumPdfInteiro_(fl.getBlob().getBytes())) { bom = true; } else { fl.setTrashed(true); pdfRes.quebrados++; } }
         if (bom) pdfOk[id] = 1; else temPdf = false; }
       if (!temPdf && !cotaRecusada_(props)) { try {
-        const res = planiumPost_(props, PLANIUM_SVC + '/common/s3.api', { action: 'gets3url', tipo: 'proposta', propnum: Number(id) }, true);   // v199: o portal lê response.s3url (fora do result) — era por isso que o PDF não salvava
+        const res = planiumPost_(props, PLANIUM_SVC + '/common/s3.api', { action: 'gets3url', tipo: 'proposta', propnum: Number(id) }, true);
         const url = typeof res === 'string' ? res : (res && (res.s3url || (res.result && (typeof res.result === 'string' ? res.result : res.result.s3url || res.result.url)) || res.url)) || '';
         if (url) { const rr = ufFetch_(url, { muteHttpExceptions: true }), by = rr.getResponseCode() === 200 ? rr.getBlob().getBytes() : [];
           const hd = rr.getAllHeaders() || {}, cl = Number(hd['Content-Length'] || hd['content-length'] || 0);
@@ -3340,17 +3114,11 @@ function implDatasAgora() {
 }
 
 // ===================== v151/v152: PAINEL DE IMPLANTAÇÃO (aba visível) =====================
-// Por equipe → vendedor(a) → total da equipe; no fim o total geral. Cada mês é um bloco de colunas, lado a lado.
-// v152 (pedido do Kalyl 11/11): Outubro e Novembro SEPARADOS (aqui não junta como no resto do sistema): Outubro = 01/10 → 05/11;
-// depois cada mês fecha no dia 05 (sábado → sexta, domingo → segunda) e o próximo começa no dia seguinte.
-// Em cada mês: EM CONTRATO · AGUARDANDO PAGAMENTO · PREVISÃO DE IMPLANTAÇÃO (= os dois somados) · IMPLANTADO (confirmado).
-// Em contrato / Aguardando pagamento / Previsão = o que está pendente AGORA → só aparece no mês VIGENTE (mês fechado mostra só o que implantou nele).
-// Separação: card na etapa Em contrato com proposta da Hapvida em Aguardando pagamento/Assinado (ASI 3 ou 12) → só AGUARDANDO PAGAMENTO;
-// o resto da etapa Em contrato → só EM CONTRATO. Implantado (inclui Pós vendas/Pago) entra no mês em que o card entrou na etapa. Perdido não conta.
+
 const ABA_PAINEL_IMPL = 'Painel de Implantação';
-const IMPL_SEM_CARD = 'PME implantada sem card no PipeRun';   // v210
+const IMPL_SEM_CARD = 'PME implantada sem card no PipeRun';
 function painelImplantacaoMenu() { const n = painelImplantacao_(); try { SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_PAINEL_IMPL + '" atualizada (' + n + ' linhas).'); } catch (e) {} }
-const IMPL_GRUPOS = ['EM CONTRATO', 'AGUARDANDO PAGAMENTO', 'PREVISÃO DE IMPLANTAÇÃO (Em contrato + Ag. pagamento)', 'STANDBY (venda fechada · vigência futura)', 'IMPLANTADO (confirmado)'];   // v156: + Standby
+const IMPL_GRUPOS = ['EM CONTRATO', 'AGUARDANDO PAGAMENTO', 'PREVISÃO DE IMPLANTAÇÃO (Em contrato + Ag. pagamento)', 'STANDBY (venda fechada · vigência futura)', 'IMPLANTADO (confirmado)'];
 /** v154: mês do painel de implantação = mês do CALENDÁRIO (01 → último dia), só neste painel (o resto do sistema segue fechando no dia 05). */
 function cicloImplSep_(d) {
   const ymd = Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd'), y = Number(ymd.slice(0, 4)), m = Number(ymd.slice(5, 7)), p = n => ('0' + n).slice(-2);
@@ -3362,47 +3130,46 @@ function painelImplantacaoDados_() {
   try {
     let mapaV = {}; try { mapaV = JSON.parse(PropertiesService.getScriptProperties().getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
     const vendDoPR = {}; Object.keys(mapaV).forEach(v => { vendDoPR[semAcento_(mapaV[v].nome)] = v; });
-    const nomeV = n => vendDoPR[semAcento_(n)] || (CFG.VENDEDORAS.concat(desligadosTela_(null, true)).find(v => semAcento_(v) === semAcento_(n))) || '';   // v296: histórico do desligado continua no Painel
+    const nomeV = n => vendDoPR[semAcento_(n)] || (CFG.VENDEDORAS.concat(desligadosTela_(null, true)).find(v => semAcento_(v) === semAcento_(n))) || '';
     const dataMov = x => x instanceof Date ? x : (() => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`) : null; })();
     const entrouImp = {};
     lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]), d = dataMov(m[0]), id = String(m[1]); if (!d || isNaN(d)) return;
       if (k === 'Implantado' || /pos.?venda|pago/.test(semAcento_(m[4]))) { if (!entrouImp[id] || d < entrouImp[id]) entrouImp[id] = d; } });
-    const dHap = implDatasHapvida_(), dPlan = planiumDatasPorCard_();   // v155/v156: data da Hapvida (ASI, depois Planium) manda; sem ela, data do funil
+    const dHap = implDatasHapvida_(), dPlan = planiumDatasPorCard_();
     const atual = cicloImplSep_(new Date()), HSD = hapStatusPorDeal_(), vid = vidasMapa_(), out = {}, rot = { '2026-10': cicloImplSep_(new Date('2026-10-15T12:00:00-03:00')).rotulo };
     rot[atual.chave] = atual.rotulo;
     const z = () => IMPL_GRUPOS.map(() => [0, 0, 0]), GI = IMPL_GRUPOS.length - 1;
-    const contou = {}, fotoP = {};   // v210
+    const contou = {}, fotoP = {};
     const chegada = {}; try { lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG)).forEach(r => { if (r[3] === 'Verdadeiro' && r[7]) { const t = new Date(r[5] || r[1]); if (!isNaN(t)) chegada[String(r[7])] = t; } }); } catch (e) {}
-    const doMesAtual = id => chegada[id] && cicloImplSep_(chegada[id]).chave === atual.chave;   /* v281 (Kalyl 04/12): Em contrato / Ag. pagamento / Standby = só os leads que chegaram no mês (igual ao Desempenho) */
+    const doMesAtual = id => chegada[id] && cicloImplSep_(chegada[id]).chave === atual.chave;
     lerFotoFunil_().forEach(f => {
       const id = String(f[0]); fotoP[id] = f; if (/perdid/i.test(String(f[6] || ''))) return;
-      const et = reguaEtapa_(f); if (et !== 'Em contrato' && et !== 'Standby' && et !== 'Implantado') return;   /* v281: etapa do ASI/Planium; cancelada e 7 dias sem ação ficam fora */
+      const et = reguaEtapa_(f); if (et !== 'Em contrato' && et !== 'Standby' && et !== 'Implantado') return;
       contou[id] = 1;
       const v = nomeV(f[4]); if (!v) return;
       const val = reguaVal_(f), vi = reguaVid_(f[0]) || 0, soma = (k, gs) => { const o = (out[k] = out[k] || {}); const x = o[v] = o[v] || z(); gs.forEach(g => { x[g][0]++; x[g][1] += vi; x[g][2] += val; }); };
-      const hapImpl = et !== 'Implantado' && !reguaIdx_().card[id] && ([8, 9].indexOf(HSD[id]) >= 0 || dPlan[id]);   // v171: já implantado na HAPVIDA (ASI Processado/Autorizado ou Planium) mesmo com o card ainda em Em contrato/Standby → conta como implantado
-      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : (dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date()));   /* v294: mês da DATA DE IMPLANTAÇÃO (não a vigência) */ rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
+      const hapImpl = et !== 'Implantado' && !reguaIdx_().card[id] && ([8, 9].indexOf(HSD[id]) >= 0 || dPlan[id]);
+      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : (dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date()));     rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
       else if (!doMesAtual(id)) return;
       else if (et === 'Standby') soma(atual.chave, [3]);
-      else soma(atual.chave, [reguaPagCard_(id) || (!reguaIdx_().card[id] && [3, 12].indexOf(HSD[id]) >= 0) ? 1 : 0, 2]);   // pendente agora → mês vigente (e entra na previsão)
+      else soma(atual.chave, [reguaPagCard_(id) || (!reguaIdx_().card[id] && [3, 12].indexOf(HSD[id]) >= 0) ? 1 : 0, 2]);
     });
-    // v210 (Kalyl 28/11: "o número de implantados da Hapvida não bate"): o que a HAPVIDA já implantou entra no Implantado mesmo que o card não tenha andado.
-    // (a) proposta Processada/Autorizada no ASI (aba _implantacao) com o card ainda em etapa de negociação → conta para a vendedora do card (não mexe no card)
+
     try { const a = SpreadsheetApp.getActive().getSheetByName('_implantacao');
       if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => {
         const id = String(r[7] || ''), f = fotoP[id]; if (!id || !f || contou[id] || /perdid/i.test(String(f[6] || ''))) return;
-        if (!/processad|autorizad/.test(semAcento_(String(r[3] || ''))) || reguaIdx_().card[id]) return;   /* v281: card com proposta já entrou pela régua */
+        if (!/processad|autorizad/.test(semAcento_(String(r[3] || ''))) || reguaIdx_().card[id]) return;
         const v = nomeV(f[4]); if (!v) return; contou[id] = 1;
         const vi = vid(id) || 0, val = Number(f[5]) || 0, d = dHap[id] || (r[6] instanceof Date ? r[6] : r[6] ? new Date(String(r[6]).replace(' ', 'T') + ':00-03:00') : null) || new Date();
         const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : isNaN(d) ? new Date() : d); rot[c.chave] = c.rotulo;
         const o = (out[c.chave] = out[c.chave] || {}), x = o[v] = o[v] || z(); x[GI][0]++; x[GI][1] += vi; x[GI][2] += val;
         (painelImplantacaoDados_.__cardAtrasado = painelImplantacaoDados_.__cardAtrasado || []).push(`${String(r[1] || '').split(' ')[0]} (${v.split(' ')[0]}: card em ${f[3]})`);
       }); } catch (e) { Logger.log('Implantado pelo ASI: ' + e); }
-    // (b) proposta PME IMPLANTADA no Planium sem card ligado → linha própria "PME implantada sem card"
+
     try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PLANIUM_PROP);
       if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => {
         if (String(r[7]) !== 'implantada' || String(r[11] || r[10] || '').trim()) return;
-        const d = reguaData_(r[8]) || (r[9] instanceof Date ? r[9] : dataMov(r[9])); if (!d || isNaN(d)) return;   /* v281: mês da VIGÊNCIA */
+        const d = reguaData_(r[8]) || (r[9] instanceof Date ? r[9] : dataMov(r[9])); if (!d || isNaN(d)) return;
         const c = cicloImplSep_(d); rot[c.chave] = c.rotulo;
         const o = (out[c.chave] = out[c.chave] || {}), x = o[IMPL_SEM_CARD] = o[IMPL_SEM_CARD] || z(); x[GI][0]++; x[GI][1] += Number(r[6]) || 1;
       }); } catch (e) { Logger.log('PME sem card: ' + e); }
@@ -3411,7 +3178,7 @@ function painelImplantacaoDados_() {
 }
 function painelImplantacao_() {
   const ss = SpreadsheetApp.getActive(), D = painelImplantacaoDados_(), M = D.meses, NG = IMPL_GRUPOS.length, W = NG * 2, L = 1 + M.length * W + Math.max(0, M.length - 1);
-  const B = mi => 2 + mi * (W + 1);   // v153: 1ª coluna do bloco do mês (1 coluna escura separando um mês do outro)
+  const B = mi => 2 + mi * (W + 1);
   let a = ss.getSheetByName(ABA_PAINEL_IMPL); if (!a) a = ss.insertSheet(ABA_PAINEL_IMPL, ss.getSheets().length);
   const vazio = () => Array(L).fill(''), linhas = [], fmt = [];
   const zero = () => M.map(() => IMPL_GRUPOS.map(() => [0, 0, 0]));
@@ -3431,7 +3198,7 @@ function painelImplantacao_() {
     linhas.push(lin('TOTAL DA EQUIPE ' + u.nome.toUpperCase(), T)); fmt.push('total'); add(G, T);
     linhas.push(vazio()); fmt.push('');
   });
-  if (M.some(k => (D.out[k] || {})[IMPL_SEM_CARD])) {   // v210
+  if (M.some(k => (D.out[k] || {})[IMPL_SEM_CARD])) {
     const r = vazio(); r[0] = 'SEM CARD NO PIPERUN (implantado na Hapvida/Planium, falta ligar ao card)'; linhas.push(r); fmt.push('equipe');
     const zz = M.map(k => ((D.out[k] || {})[IMPL_SEM_CARD]) || IMPL_GRUPOS.map(() => [0, 0, 0])); linhas.push(lin(IMPL_SEM_CARD, zz)); fmt.push(''); add(G, zz);
     linhas.push(vazio()); fmt.push('');
@@ -3455,15 +3222,13 @@ function painelImplantacao_() {
     else if (f === 'total') r.setFontWeight('bold').setBackground('#EEF2FF');
     else if (f === 'geral') r.setFontWeight('bold').setBackground('#1F3864').setFontColor('#FFFFFF'); });
   try { M.forEach((k, mi) => { a.getRange(3, B(mi), 1, W).merge(); IMPL_GRUPOS.forEach((g, gi) => a.getRange(4, B(mi) + gi * 2, 1, 2).merge()); }); } catch (e) {}
-  M.forEach((k, mi) => { if (!mi) return; const c = B(mi) - 1; try { a.getRange(1, c, linhas.length, 1).setBackground('#1F3864'); a.setColumnWidth(c, 14); } catch (e) {} });   // v153: coluna separando os meses
+  M.forEach((k, mi) => { if (!mi) return; const c = B(mi) - 1; try { a.getRange(1, c, linhas.length, 1).setBackground('#1F3864'); a.setColumnWidth(c, 14); } catch (e) {} });
   try { a.setFrozenRows(5); a.setFrozenColumns(1); a.setColumnWidth(1, 260); } catch (e) {}
   PropertiesService.getScriptProperties().setProperty('PAINEL_IMPL_TS', String(Date.now()));
   return linhas.length;
 }
 // ===================== v182: MOVER OS PERDIDOS PARA A ETAPA DO MOTIVO (autorizado pelo Kalyl 16/11 15h29) =====================
-// Na aba "_perdidos_motivo", coluna H "Classificação" (1 = SEM RETORNO · 2 = SEM INTERESSE · 3 = FORA DE PREÇO OU REGIÃO), preenchida a partir
-// do motivo/anotação. A automação move o card PERDIDO para a etapa de MESMO NOME no funil em que ele está (Mogi, Consolação ou Gileade)
-// e grava o resultado na coluna I. Só mexe em card que ainda está Perdido e fora dessas 3 etapas. Nota no card com o motivo.
+
 const PERD_ETAPAS = { '1': { nome: 'SEM RETORNO', re: /sem\s*retorno/ }, '2': { nome: 'SEM INTERESSE', re: /sem\s*interesse/ }, '3': { nome: 'FORA DE PREÇO OU REGIÃO', re: /fora\s*de\s*preco|preco\s*ou\s*regiao/ } };
 function perdidosMover_(props, t0, segMax) {
   if (!props.getProperty('PIPERUN_TOKEN') || cotaRecusada_(props)) return null;
@@ -3499,8 +3264,7 @@ function perdidosMover_(props, t0, segMax) {
 }
 
 // ===================== v181: MOTIVO DOS PERDIDOS (base do relatório semanal do Ettore/Hapvida) =====================
-// Para cada card PERDIDO do projeto cujo lead chegou a partir de 01/11: lê no PipeRun o motivo de perda e a última anotação da vendedora
-// e grava na aba oculta "_perdidos_motivo" (1x por card; relê se o card mudou). Sem dados de saúde: só o texto da anotação, cortado em 400 caracteres.
+
 const ABA_PERD_MOT = '_perdidos_motivo', PERD_MOT_DESDE = '2026-11-01';
 function perdidosMotivos_(props, t0, segMax) {
   if (!props.getProperty('PIPERUN_TOKEN') || cotaRecusada_(props)) return null;
@@ -3535,7 +3299,7 @@ function cicloImpl_(d) {
   const ymd = Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd'), p = n => ('0' + n).slice(-2), br = s => s.slice(8, 10) + '/' + s.slice(5, 7);
   const prox = (y, m) => m === 12 ? [y + 1, 1] : [y, m + 1], ant = (y, m) => m === 1 ? [y - 1, 12] : [y, m - 1];
   const dia1 = s => { const t = new Date(Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) + 1, 12)); return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); };
-  const f1 = '2026-12-04';   /* v269 (Kalyl 03/12): Novembro vai até sexta 04/12; à 00h de sábado 05/12 a TV zera e começa Dezembro (evita contar valor em dobro) · v249: era 02/12 */
+  const f1 = '2026-12-04';
   if (ymd <= f1) return { chave: '2026-11', rotulo: `Novembro 2026 (início do projeto → ${br(f1)})`, ini: '2026-10-01', fim: f1 };
   const fDez = fechamentoCiclo_(2027, 1);
   if (ymd <= fDez) return { chave: '2026-12', rotulo: `Dezembro 2026 (05/12 → ${br(fDez)})`, ini: '2026-12-05', fim: fDez };
@@ -3557,17 +3321,17 @@ function salvarPainelMesMenu() {
   const mes = m[2] + '-' + ('0' + m[1]).slice(-2);
   salvarPainelMes_(mes); ui.alert('✅ Aba "Desempenho — ' + nomeMes_(mes) + '" salva.');
 }
-function painelEquipes_(mes, completo) {   // v190: completo = layout antigo (todas as colunas) — só para conferência/testes
+function painelEquipes_(mes, completo) {
   const ss = SpreadsheetApp.getActive();
   const nomeAba = mes ? 'Desempenho — ' + nomeMes_(mes) : ABA_PAINEL_EQ;
   let a = ss.getSheetByName(nomeAba); if (!a && !mes && ss.getSheetByName('Desempenho por equipe')) { a = ss.getSheetByName('Desempenho por equipe'); a.setName(nomeAba); } if (!a) a = ss.insertSheet(nomeAba, ss.getSheets().length);
-  if (!mes && !completo) return painelEquipesSimples_(a);   // v190: aba enxuta (Kalyl 17/11) — conversão = vidas fechadas ÷ leads do mês, igual à Hapvida
+  if (!mes && !completo) return painelEquipesSimples_(a);
   const { V, hoje, semIni, mesIni, ciclo, histImpl } = painelDados_(new Date(), mes);
   const fmtD = s => s.slice(8, 10) + '/' + s.slice(5, 7);
   const brl = v => 'R$ ' + (Math.round(v * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const cel = p => p[0] ? `${p[0]} · ${brl(p[1])}` : '0';
   const media = t => t.length ? (Math.round(t.reduce((a, b) => a + b, 0) / t.length * 10) / 10).toString().replace('.', ',') + 'h' : '—';
-  const EXTRA = { 'Aguardando documentação': ['↳ há MAIS DE 5 DIAS em Ag. documentação (qtd · valor)'], 'Em contrato': ['↳ Em contrato: AGUARDANDO PAGAMENTO na Hapvida (qtd · valor)', '↳ Em contrato: AGUARDANDO VIGÊNCIA (Hapvida autorizado/processado) (qtd · valor)'] };   // v134
+  const EXTRA = { 'Aguardando documentação': ['↳ há MAIS DE 5 DIAS em Ag. documentação (qtd · valor)'], 'Em contrato': ['↳ Em contrato: AGUARDANDO PAGAMENTO na Hapvida (qtd · valor)', '↳ Em contrato: AGUARDANDO VIGÊNCIA (Hapvida autorizado/processado) (qtd · valor)'] };
   const cab = (mes ? ['Vendedora', `Leads recebidos em ${nomeMes_(mes)}`] : ['Vendedora', `Leads hoje (${fmtD(hoje)})`, `Semana (desde ${fmtD(semIni)})`, `Leads no mês — ${ciclo.rotulo}`, 'Leads desde o início do projeto (out/26)']).concat([].concat.apply([], PAINEL_ETAPAS.map(e => [e + ' (qtd · valor)'].concat(EXTRA[e] || []))))
     .concat(['Perdidos (qtd · valor)', `↳ CANCELADOS no mês — eram positivos e foram para Perdido (qtd · valor)`, '↳ CANCELADOS desde o início (qtd · valor)', 'POSITIVOS — Ag. doc + Em contrato + Implantado ou Ganha (qtd · valor)', 'VIDAS fechadas (nos positivos)', 'Conversão do mês (Em contrato + Implantado no mês ÷ leads do mês)', 'Conversão do projeto desde out/26 (Em contrato + Implantado ÷ todos os leads)', 'Tempo médio p/ sair de Novo lead (horas úteis)', 'Cards no CRM'])
     .concat([`POSITIVOS NO MÊS — ${ciclo.rotulo} (qtd · valor mensal)`, 'Vidas positivas no mês',
@@ -3595,12 +3359,12 @@ function painelEquipes_(mes, completo) {   // v190: completo = layout antigo (to
   linhas.push([''].concat(Array(cab.length - 1).fill(''))); fmt.push('');
   linhas.push(cab.slice()); fmt.push('cab');
   linhas.push(linhaDe('TOTAL GERAL (3 equipes)', G)); fmt.push('total');
-  // v107: histórico — quanto foi implantado em cada mês (ciclo fecha todo dia 05)
+
   const ks = Object.keys(histImpl || {}).sort();
   if (ks.length) {
     linhas.push([''].concat(Array(cab.length - 1).fill(''))); fmt.push('');
     linhas.push(['POSITIVOS E IMPLANTADOS POR MÊS — cada mês fecha no dia 05 do mês seguinte (se cair no sábado fecha na sexta, se cair no domingo fecha na segunda) e o próximo começa do zero'].concat(Array(cab.length - 1).fill(''))); fmt.push('equipe');
-    linhas.push(['Mês', 'Positivos (qtd)', 'Valor mensal positivo', 'Vidas positivas', '↳ Vidas em Aguardando documentação', '↳ Vidas em Em contrato', '↳ Vidas em Standby', 'Implantados (qtd)', 'Valor mensal implantado', 'Vidas implantadas'].concat(Array(cab.length - 10).fill(''))); fmt.push('cab');   // v148
+    linhas.push(['Mês', 'Positivos (qtd)', 'Valor mensal positivo', 'Vidas positivas', '↳ Vidas em Aguardando documentação', '↳ Vidas em Em contrato', '↳ Vidas em Standby', 'Implantados (qtd)', 'Valor mensal implantado', 'Vidas implantadas'].concat(Array(cab.length - 10).fill(''))); fmt.push('cab');
     const S = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     ks.forEach(k => { const h = histImpl[k], r = [h.pq || 0, h.pv || 0, h.pvid || 0, h.pvAg || 0, h.pvEc || 0, h.pvSb || 0, h.q || 0, h.v || 0, h.vidas || 0]; r.forEach((n, i) => { S[i] += n; });
       linhas.push([h.rotulo + (k === ciclo.chave ? ' — em andamento' : ' — fechado'), r[0], brl(r[1]), r[2], r[3], r[4], r[5], r[6], brl(r[7]), r[8]].concat(Array(cab.length - 10).fill(''))); fmt.push(''); });
@@ -3611,7 +3375,7 @@ function painelEquipes_(mes, completo) {   // v190: completo = layout antigo (to
   garantirLinhas_(a, linhas.length);
   a.getRange(1, 1, linhas.length, cab.length).setValues(linhas);
   { const cV = cab.indexOf('VIDAS fechadas (nos positivos)') + 1; if (cV > 0) a.getRange(1, cV, linhas.length, 1).setNumberFormat('0');
-    ['Vidas positivas no mês', 'Vidas implantadas no mês', 'Vidas em Aguardando documentação (agora)', 'Vidas em Em contrato (agora)', 'Vidas em Standby (agora)', 'Vidas na previsão', 'Vidas implantadas desde o início'].map(n => cab.indexOf(n)).forEach(i => { if (i >= 0) a.getRange(1, i + 1, linhas.length, 1).setNumberFormat('0'); }); }   // v103: vidas = quantidade, nunca %
+    ['Vidas positivas no mês', 'Vidas implantadas no mês', 'Vidas em Aguardando documentação (agora)', 'Vidas em Em contrato (agora)', 'Vidas em Standby (agora)', 'Vidas na previsão', 'Vidas implantadas desde o início'].map(n => cab.indexOf(n)).forEach(i => { if (i >= 0) a.getRange(1, i + 1, linhas.length, 1).setNumberFormat('0'); }); }
   fmt.forEach((f, i) => {
     const r = a.getRange(i + 1, 1, 1, cab.length);
     if (f === 'titulo') r.setFontWeight('bold').setFontSize(13).setBackground('#1F3864').setFontColor('#FFFFFF');
@@ -3623,14 +3387,14 @@ function painelEquipes_(mes, completo) {   // v190: completo = layout antigo (to
   try { a.setColumnWidth(1, 230); for (let c = 2; c <= cab.length; c++) a.setColumnWidth(c, c <= (mes ? 2 : 5) ? 95 : 140); a.setFrozenColumns(1); } catch (e) {}
   if (mes) { try { a.protect().setDescription('Desempenho do mês fechado — não editar').setWarningOnly(true); } catch (e) {} return linhas.length; }
   PropertiesService.getScriptProperties().setProperty('PAINEL_EQ_TS', String(Date.now()));
-  try { painelImplantacao_(); } catch (e) { Logger.log('Painel de Implantação: ' + e); }   // v151
+  try { painelImplantacao_(); } catch (e) { Logger.log('Painel de Implantação: ' + e); }
   return linhas.length;
 }
 
 /** v190/v191 (Kalyl 17/11): Desempenho do Projeto Hapvida ENXUTO. Período = mês do projeto (o 1º junta OUTUBRO + NOVEMBRO, do início até 04/12; depois fecha dia 05).
  *  O Painel de Implantação é que separa mês a mês. Conversão = VIDAS FECHADAS (implantadas no período, data da Hapvida) ÷ LEADS ÚNICOS recebidos no período. */
 function painelEquipesSimples_(a) {
-  // v193 (Kalyl 18/11): SÓ O MÊS ATUAL do calendário — leads que chegaram do dia 01 em diante e os cards deles; vidas fechadas = implantadas no mês (data da Hapvida, igual ao Painel de Implantação)
+
   const agora = new Date(), mesK = Utilities.formatDate(agora, CFG.TZ, 'yyyy-MM'), { V } = painelDados_(agora, mesK);
   const I = painelImplantacaoDados_(), IM = (I.out || {})[mesK] || {};
   const periodo = `${nomeMes_(mesK)} (01/${mesK.slice(5, 7)} → ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM')})`;
@@ -3638,12 +3402,12 @@ function painelEquipesSimples_(a) {
   const cel = p => p[0] ? `${p[0]} · ${brl(p[1])}` : '0';
   const pct = (n, d) => d ? (Math.round(n / d * 1000) / 10).toString().replace('.', ',') + '%' : '—';
   const ANDA = ['Novo lead', 'Tratativa iniciada', 'Negociação com estudo', 'Follow up', 'Ponto de atenção'];
-  const cab = ['Vendedora', 'Leads recebidos no mês (únicos)', 'Em atendimento', 'Aguardando documentação (qtd · valor)', 'Em contrato (qtd · valor)', 'Standby (qtd · valor)', 'Implantados (qtd · valor)', 'POSITIVOS — Ag. doc + Em contrato + Standby + Implantado (qtd · valor)', 'VIDAS POSITIVAS', 'VIDAS FECHADAS (implantadas)', 'CONVERSÃO (vidas fechadas ÷ leads)', 'Perdidos'];   // v192: volta POSITIVOS / VIDAS POSITIVAS
+  const cab = ['Vendedora', 'Leads recebidos no mês (únicos)', 'Em atendimento', 'Aguardando documentação (qtd · valor)', 'Em contrato (qtd · valor)', 'Standby (qtd · valor)', 'Implantados (qtd · valor)', 'POSITIVOS — Ag. doc + Em contrato + Standby + Implantado (qtd · valor)', 'VIDAS POSITIVAS', 'VIDAS FECHADAS (implantadas)', 'CONVERSÃO (vidas fechadas ÷ leads)', 'Perdidos'];
   const z = () => ({ leads: 0, anda: 0, ag: [0, 0], ec: [0, 0], sb: [0, 0], imp: [0, 0], pos: [0, 0], vpos: 0, vAg: 0, vEc: 0, vSb: 0, vImp: 0, nImp: 0, vid: 0, perd: 0 });
   const de = v => { const x = V[v], o = z(); if (!x) return o;
     o.leads = x.mes || 0; o.anda = ANDA.reduce((s2, e) => s2 + ((x.et[e] || [0])[0] || 0), 0); o.ag = x.et['Aguardando documentação']; o.ec = x.et['Em contrato']; o.sb = x.et['Standby'];
     const im = (IM[v] || [])[4] || [0, 0, 0]; o.imp = [im[0], im[2]]; o.vid = im[1]; o.perd = x.perd[0];
-    o.pos = [(x.pos || [0, 0])[0], (x.pos || [0, 0])[1]]; o.vpos = x.vidas || 0; o.vAg = x.vAg || 0; o.vEc = x.vEc || 0; o.vSb = x.vSb || 0; o.vImp = o.vid; o.nImp = o.imp[0];   // v197 (Kalyl 18/11): Implantado = o MESMO número das VIDAS FECHADAS (implantadas no mês, data da Hapvida) — tudo bate
+    o.pos = [(x.pos || [0, 0])[0], (x.pos || [0, 0])[1]]; o.vpos = x.vidas || 0; o.vAg = x.vAg || 0; o.vEc = x.vEc || 0; o.vSb = x.vSb || 0; o.vImp = o.vid; o.nImp = o.imp[0];
     o.vpos = o.vAg + o.vEc + o.vSb + o.vImp; o.pos = [o.ag[0] + o.ec[0] + o.sb[0] + o.imp[0], o.ag[1] + o.ec[1] + o.sb[1] + o.imp[1]]; return o; };
   const soma = (T, o) => { ['leads', 'anda', 'vid', 'perd', 'vpos', 'vAg', 'vEc', 'vSb', 'vImp', 'nImp'].forEach(k => { T[k] += o[k]; }); ['ag', 'ec', 'sb', 'imp', 'pos'].forEach(k => { T[k] = [T[k][0] + o[k][0], T[k][1] + o[k][1]]; }); };
   const linha = (nome, o) => [nome, o.leads, o.anda, cel(o.ag), cel(o.ec), cel(o.sb), cel(o.imp), cel(o.pos), o.vpos, o.vid, pct(o.vid, o.leads), o.perd];
@@ -3661,11 +3425,11 @@ function painelEquipesSimples_(a) {
   L.push([''].concat(vazio())); F.push('');
   L.push(cab.slice()); F.push('cab');
   L.push(linha('TOTAL GERAL', G)); F.push('total');
-  // v192: VIDAS POSITIVAS do período — onde estão agora (o que já virou venda e o que falta implantar)
+
   const pad = r => r.concat(Array(Math.max(0, N - r.length)).fill(''));
   L.push([''].concat(vazio())); F.push('');
   L.push(pad([`VIDAS POSITIVAS — ${periodo} · Ag. documentação, Em contrato e Standby = cards dos leads do mês, agora · Implantado = vidas fechadas no mês (data da Hapvida), igual à tabela de cima e ao Painel de Implantação`])); F.push('equipe');
-  L.push(pad(['Equipe', 'VIDAS POSITIVAS', 'Vidas em Aguardando documentação', 'Vidas em Em contrato', 'Vidas em Standby', 'Vidas em Implantado', 'Conversão positiva (vidas positivas ÷ leads)'])); F.push('cab');   // v196: só VIDAS por etapa
+  L.push(pad(['Equipe', 'VIDAS POSITIVAS', 'Vidas em Aguardando documentação', 'Vidas em Em contrato', 'Vidas em Standby', 'Vidas em Implantado', 'Conversão positiva (vidas positivas ÷ leads)'])); F.push('cab');
   const lp = (n, T) => pad([n, T.vpos, T.vAg, T.vEc, T.vSb, T.vImp, pct(T.vpos, T.leads)]);
   PE.forEach(([n, T]) => { L.push(lp(n, T)); F.push(''); });
   L.push(lp('TOTAL GERAL', G)); F.push('total');
@@ -3697,7 +3461,7 @@ function enviarPainelEquipes_(dRef, teste) {
   const td = 'padding:6px 6px;border-bottom:1px solid #EEF0F4;font-size:11px;text-align:center;white-space:nowrap;';
   const cel = p => p[0] ? `<b>${p[0]}</b><br><span style="color:#6B7280;font-size:10px;">${brl(p[1])}</span>` : '<span style="color:#C0C4CC;">0</span>';
   const media = t => t.length ? (Math.round(t.reduce((a, b) => a + b, 0) / t.length * 10) / 10).toString().replace('.', ',') + 'h' : '—';
-  const conv = x => pctC_((x.fat || [0])[0], x.leadsC) + ' · ' + pctC_(x.convT, x.leadsT);   // v136: mês · projeto
+  const conv = x => pctC_((x.fat || [0])[0], x.leadsC) + ' · ' + pctC_(x.convT, x.leadsT);
   const curto = { 'Novo lead': 'Novo lead', 'Tratativa iniciada': 'Tratativa', 'Negociação com estudo': 'Negociação', 'Follow up': 'Follow up', 'Ponto de atenção': 'P. atenção', 'Aguardando documentação': 'Ag. doc.', 'Em contrato': 'Em contrato', 'Standby': 'Standby', 'Implantado': 'Implantado' };
   const cab = ['Vendedora', `Dia<br>${fmtD(hoje)}`, `Semana<br>desde ${fmtD(semIni)}`, 'Leads<br>no mês', 'Leads<br>desde out/26'].concat(PAINEL_ETAPAS.map(e => curto[e])).concat(['Perdidos', 'Positivos', 'Vidas<br>fechadas', 'Conversão<br>mês · projeto', 'Tempo p/ sair de Novo lead', `Positivos no mês<br>${esc_(ciclo.rotulo.replace(/ \(.*/, ''))}`, `Implantados no mês<br>${esc_(ciclo.rotulo.replace(/ \(.*/, ''))}`, 'Previsão p/ implantar<br>Ag. doc + Em contrato', 'Implantados<br>desde o início']);
   const tot = () => ({ ag5: [0, 0], ecPag: [0, 0], ecVig: [0, 0], dia: 0, sem: 0, mes: 0, et: PAINEL_ETAPAS.reduce((o, e) => { o[e] = [0, 0]; return o; }, {}), perd: [0, 0], pos: [0, 0], total: 0, tempos: [], vidas: 0, impC: [0, 0, 0], impT: [0, 0, 0], posC: [0, 0, 0], vAg: 0, vEc: 0, vSb: 0, leadsC: 0, leadsT: 0, convT: 0, fat: [0, 0, 0] });
@@ -3728,8 +3492,7 @@ function testarPainelEquipesMenu() { enviarPainelEquipes_(addDias_(hojeStr_(), -
 function painelEquipesMenu() { try { if (PropertiesService.getScriptProperties().getProperty('RETRAB_PLANILHA')) painelNaoHapvida_(); } catch (e) { Logger.log('Não Hapvida: ' + e); } const n = painelEquipes_(); try { SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_PAINEL_EQ + '" atualizada (' + n + ' linhas).'); } catch (e) {} }
 
 // ===================== DECLARAÇÃO DE SAÚDE (DS) =====================
-// Quando a DS de um cliente é preenchida (ou alterada) no ASI: e-mail para o Valdecir (Kalyl em cópia) e nota no card do PipeRun
-// com tudo o que foi respondido. Na planilha fica só uma impressão digital (hash) da DS para saber se mudou — nenhum dado de saúde.
+
 const ABA_DS = '_ds';
 const DS_PERGUNTAS = [
   ['digestive', 'Aparelho digestivo'], ['orthopedic', 'Ortopédica'], ['neurological', 'Neurológica'], ['vascular', 'Vascular'], ['cardiological', 'Cardíaca'],
@@ -3792,7 +3555,7 @@ function dsNota_(pessoas, cli) {
 function dsVerificar_(c, contrato, cli, plano) {
   const pessoas = dsResumo_(contrato); if (!pessoas.length) return false;
   const aba = abaOculta_(ABA_DS, ['Oportunidade', 'Impressão digital da DS', 'Nota em', 'DS enviada por e-mail', 'E-mail em']);
-  if (String(aba.getRange(1, 4).getValue()) !== 'DS enviada por e-mail') {   // formato antigo: o que estava lá já tinha ido por e-mail → não manda de novo
+  if (String(aba.getRange(1, 4).getValue()) !== 'DS enviada por e-mail') {
     const m = aba.getLastRow();
     if (m > 1) { const v = aba.getRange(2, 1, m - 1, 3).getValues(); aba.getRange(2, 1, m - 1, 5).setNumberFormat('@').setValues(v.map(r => [r[0], r[1], r[2], r[1], r[2]])); }
     aba.getRange(1, 1, 1, 5).setValues([['Oportunidade', 'Impressão digital da DS', 'Nota em', 'DS enviada por e-mail', 'E-mail em']]);
@@ -3803,14 +3566,14 @@ function dsVerificar_(c, contrato, cli, plano) {
   const atual = i >= 0 ? linhas[i].map(String) : [String(c.deal), '', '', '', ''];
   const agora = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm');
   let fez = false;
-  // 1) registro no card (todo cliente com DS respondida), só quando muda
+
   if (atual[1] !== assin) {
     try { pr_('post', '/notes', { deal_id: Number(c.deal), text: dsNota_(pessoas, cli) }); atual[1] = assin; atual[2] = agora; fez = true; } catch (e) { Logger.log('Nota da DS ' + c.deal + ': ' + e); }
   }
-  // 2) e-mail ao Valdecir: SÓ quando o card está em EM CONTRATO ou IMPLANTADO no PipeRun, 1x por versão da DS
-  if (/em contrato|implantad/i.test(semAcento_(c.etapaPR || '')) && atual[3] !== assin && !silencio_()) {   // 23h–6h: espera e manda na próxima consulta
-    const uDS = unidadeDe_(c.vend);                    // DS vai para o(a) gestor(a) do time da vendedora (Mogi → Valdecir, Consolação → Joana)
-    const para = emailGestor_(uDS) || destinatarios_('EMAIL_COBRANCA_CC');   // gestora sem e-mail configurado: vai para o Kalyl
+
+  if (/em contrato|implantad/i.test(semAcento_(c.etapaPR || '')) && atual[3] !== assin && !silencio_()) {
+    const uDS = unidadeDe_(c.vend);
+    const para = emailGestor_(uDS) || destinatarios_('EMAIL_COBRANCA_CC');
     const ccDS = destinatarios_('EMAIL_COBRANCA_CC').split(',').filter(e => e && para.split(',').indexOf(e) < 0).join(',');
     const alterada = !!atual[3];
     const tel = formatarTelefone_(c.tel), sims = pessoas.reduce((s, p) => s + p.itens.filter(x => x.sim).length, 0);
@@ -3827,9 +3590,7 @@ function dsVerificar_(c, contrato, cli, plano) {
 }
 
 // ===================== ASI → CRM (cadastro do cliente) + ATIVIDADE PARA A VENDEDORA =====================
-// Tudo o que o ASI tem do cliente vai para o PipeRun: campos da pessoa (só os VAZIOS — nunca apaga o que a vendedora digitou)
-// e uma nota "📇 Dados do cliente no ASI" com titular, dependentes, documentos e endereço (só quando algo muda).
-// Na planilha fica só uma impressão digital (hash) para saber se mudou.
+
 const ABA_CRM = '_crm_asi';
 function crmEmailOk_(e) { e = String(e || '').trim(); return /@/.test(e) && !/@exemplo\.invalid$/i.test(e) ? e : ''; }
 function crmCpfOk_(v) { const d = soNumeros_(v); return d.length === 11 && !/^(\d)\1{10}$/.test(d) ? d : ''; }
@@ -3853,7 +3614,7 @@ function crmDadosAsi_(budget, contrato, plano, structured) {
     idade: (resp.Q005_AGE || [])[0] || '', idadesDep: (resp.Q009_DEPENDENTS_COUNT_AGE || []).join(', '),
     plano: plano ? `${plano.nome} — ${brl_(plano.total)}/mês` : '',
     comprovante: c.proofOfResidenceFile || '',
-    // perfil completo da cotação (tudo o que o cliente respondeu no ASI) + planos que ele viu, com preço
+
     perfil: (() => { const pf = ((asiJson_(structured) || {}).profile) || {}; const rot = { plan_type: 'Tipo de plano', occupation: 'Ocupação', active_plan: 'Plano de saúde atual', coverage: 'Cobertura e acomodação',
       coparticipation: 'Coparticipação', dental: 'Odonto', network_approval: 'Rede credenciada', benefits: 'Benefícios de interesse', location: 'Localização informada', dependents: 'Dependentes (idades)' };
       return Object.keys(rot).filter(k => String(pf[k] || '').trim()).map(k => [rot[k], String(pf[k]).trim()]); })(),
@@ -3918,7 +3679,7 @@ function atividadeContratacao_(props, c, j) {
   const dono = d.owner_id || (d.owner && d.owner.id); if (!dono) return false;
   const f = x => Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd HH:mm:ss');
   let agora = new Date(); const h = Number(Utilities.formatDate(agora, CFG.TZ, 'HH'));
-  if (h >= 19 || h < 8) {   // à noite: atividade para as 8h da manhã seguinte
+  if (h >= 19 || h < 8) {
     const dia = h >= 19 ? new Date(agora.getTime() + 86400000) : agora;
     agora = new Date(Utilities.formatDate(dia, CFG.TZ, 'yyyy-MM-dd') + 'T08:00:00-03:00');
   }
@@ -3932,8 +3693,7 @@ function atividadeContratacao_(props, c, j) {
 }
 
 // ===================== CHECKLIST DE SOLICITAÇÃO (todo card) =====================
-// Mensagem pronta, personalizada, pedindo ao cliente tudo o que falta para a contratação (igual ao PDF da DS),
-// marcando como "já recebido" o que o ASI já tem. Atualiza no card só quando a lista muda.
+
 const CHECK_MARCA = '✅ Checklist de solicitação (personalizado)';
 const DS_WHATS = [
   'Aparelho digestivo (úlcera, gastrite, vesícula, intestino)', 'Ortopédica (osteoporose, hérnia de disco, deformidade óssea)', 'Neurológica (convulsões, enxaqueca, Parkinson, paralisia)',
@@ -3983,8 +3743,7 @@ function checklistNota_(msg, itens) {
 }
 
 // ===================== PREÇO ESTIMADO (quando o ASI ainda não calculou) =====================
-// Pede ao ASI a tabela de preços da cidade do cliente, com as idades que ele informou (ou as menores possíveis),
-// e fica com o MENOR preço dentro do que o card pede (segmentação, acomodação e coparticipação do Planium).
+
 function precoFicha_(L, k) { const x = (L.ficha || []).find(([c]) => semAcento_(c) === semAcento_(k)); return x ? String(x[1] || '').trim() : ''; }
 /** Filtro do card: devolve função que diz se o plano atende o que o cliente pediu. nivel 0 = tudo, 1 = sem copart., 2 = só segmentação, 3 = nada. */
 function precoFiltro_(L, nivel) {
@@ -3995,7 +3754,7 @@ function precoFiltro_(L, nivel) {
     if (nivel < 3 && /obstet/.test(seg) && !(/OBSTETRICIA/.test(s) || f.fl_obstetrics === 'S')) return false;
     if (nivel < 2 && /enferm|compart/.test(aco) && !/ENFERMARIA|COMPARTILHADO/.test(a)) return false;
     if (nivel < 2 && /apart/.test(aco) && !/APARTAMENTO/.test(a)) return false;
-    if (nivel < 1 && /^nao/.test(cop) && t === 'T') return false;                 // sem coparticipação → aceita "exceto terapias" (parcial)
+    if (nivel < 1 && /^nao/.test(cop) && t === 'T') return false;
     if (nivel < 1 && /^sim/.test(cop) && /^nao/.test(parc) && t === 'P') return false;
     return true;
   };
@@ -4033,10 +3792,8 @@ function precoEstimado_(props, jar, budget, L) {
   return null;
 }
 
-
-
 // ===================== VIDAS POR CARD (v102) =====================
-// Quantas vidas cada card tem: contrato do ASI (pessoas do orçamento) > idades PME no card > cotação do ASI > Planium ("Vidas").
+
 const ABA_VIDAS = '_vidas';
 var __VIDAS_NOVAS = {};
 function vidasDoAsi_(contrato, budget) {
@@ -4081,8 +3838,7 @@ function vidasMapa_() {
     if (reg) lerRegistros_(reg).forEach(r => { if (!r[7]) return; const L = pl[String(r[0])]; const v = L ? Number(precoFicha_(L, 'Vidas')) : 0; if (v > 0) m[String(r[7])] = v; }); } catch (e) {}
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_VIDAS);
     if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 2).getValues().forEach(r => { if (r[0] && Number(r[1]) > 0) m[String(r[0])] = Number(r[1]); }); } catch (e) {}
-  // v208 (Kalyl 23/11: "ajuste para o valor bater com a Hapvida"): proposta PME IMPLANTADA no Planium manda nas vidas do card ligado a ela
-  // (é o número que a Hapvida conta). Card com 2 propostas implantadas (reenvio) = a maior, não soma.
+
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PLANIUM_PROP), pv = {};
     if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const card = String(r[11] || r[10] || '').trim(), n = Number(r[6]) || 0;
       if (card && n > 0 && String(r[7]) === 'implantada') pv[card] = Math.max(pv[card] || 0, n); });
@@ -4092,10 +3848,7 @@ function vidasMapa_() {
 }
 
 // ===================== VALOR MÍNIMO PARA TODO CARD SEM VALOR (PF e PME) =====================
-// Card aberto com R$ 0,00 que a jornada não conseguiu valorar (PME, cliente que não informou a cidade no ASI, sem cotação):
-// grava 1x o MENOR preço da tabela Hapvida da cidade do lead (Planium), com as vidas do lead e idades mínimas (19 / 10).
-// Sem cidade: capital da UF; sem UF: CFG.VALOR_MIN_PADRAO. PME usa a mesma tabela (estimativa). Marcado como estimativa:
-// quando o cliente fizer a cotação no ASI, a jornada troca 1x pelo valor real (se a vendedora não tiver mexido).
+
 const CAPITAIS = { AC: 'RIO BRANCO', AL: 'MACEIO', AP: 'MACAPA', AM: 'MANAUS', BA: 'SALVADOR', CE: 'FORTALEZA', DF: 'BRASILIA', ES: 'VITORIA', GO: 'GOIANIA', MA: 'SAO LUIS', MT: 'CUIABA', MS: 'CAMPO GRANDE', MG: 'BELO HORIZONTE',
   PA: 'BELEM', PB: 'JOAO PESSOA', PR: 'CURITIBA', PE: 'RECIFE', PI: 'TERESINA', RJ: 'RIO DE JANEIRO', RN: 'NATAL', RS: 'PORTO ALEGRE', RO: 'PORTO VELHO', RR: 'BOA VISTA', SC: 'FLORIANOPOLIS', SP: 'SAO PAULO', SE: 'ARACAJU', TO: 'PALMAS' };
 const DDD_UF = { 11: 'SP', 12: 'SP', 13: 'SP', 14: 'SP', 15: 'SP', 16: 'SP', 17: 'SP', 18: 'SP', 19: 'SP', 21: 'RJ', 22: 'RJ', 24: 'RJ', 27: 'ES', 28: 'ES', 31: 'MG', 32: 'MG', 33: 'MG', 34: 'MG', 35: 'MG', 37: 'MG', 38: 'MG',
@@ -4103,8 +3856,7 @@ const DDD_UF = { 11: 'SP', 12: 'SP', 13: 'SP', 14: 'SP', 15: 'SP', 16: 'SP', 17:
   71: 'BA', 73: 'BA', 74: 'BA', 75: 'BA', 77: 'BA', 79: 'SE', 81: 'PE', 87: 'PE', 82: 'AL', 83: 'PB', 84: 'RN', 85: 'CE', 88: 'CE', 86: 'PI', 89: 'PI', 91: 'PA', 93: 'PA', 94: 'PA', 92: 'AM', 97: 'AM', 95: 'RR', 96: 'AP', 98: 'MA', 99: 'MA' };
 
 // ===================== TABELA PME (Cotador HapOn) — v93 =====================
-// Lead PJ: preço pela tabela EMPRESARIAL Hapvida do Cotador HapOn (praça do cliente, faixa de vidas, não-MEI),
-// titular 19-23 anos e demais vidas 00-18 (mesma regra de "mínimo" do PF). Tabela baixada 1x por dia para a aba oculta _tabela_pme.
+
 const ABA_PME = '_tabela_pme', PME_FAIXAS = ['00 a 18', '19 a 23', '24 a 28', '29 a 33', '34 a 38', '39 a 43', '44 a 48', '49 a 53', '54 a 58', '59 ou mais'];
 let __PME = null;
 function tabelaPME_(props) {
@@ -4146,7 +3898,7 @@ function pracaPME_(tab, uf, city) {
   return daUF.length ? daUF : nomes.filter(n => /RMSP/.test(n));
 }
 /** Menor preço PME (não-MEI) para `vidas` na cidade; respeita a acomodação pedida no lead quando houver. */
-function faixaPME_(idade) { const a = Number(idade); if (a <= 18) return 0; if (a >= 59) return 9; return Math.min(9, 1 + Math.floor((a - 19) / 5)); }   // 0-18 | 19-23 | 24-28 … | 59+
+function faixaPME_(idade) { const a = Number(idade); if (a <= 18) return 0; if (a >= 59) return 9; return Math.min(9, 1 + Math.floor((a - 19) / 5)); }
 /** Lê o campo "Idades PME" do card: "34, 29, 5" · aceita "MEI" e "apartamento" no texto. */
 function lerIdadesPME_(txt) {
   const t = String(txt || ''), idades = (t.replace(/mei/ig, ' ').match(/\d{1,3}/g) || []).map(Number).filter(n => n >= 0 && n < 120);
@@ -4166,7 +3918,7 @@ function precoPME_(props, uf, city, vidas, L, opt) {
   const total = r => {
     let t = 0;
     if (idades) idades.forEach(a => { t += Number(r[8 + faixaPME_(a)]) || 0; });
-    else t = (Number(r[9]) || 0) + (n - 1) * (Number(r[8]) || 0);   // 1 × 19-23 + (n-1) × 00-18
+    else t = (Number(r[9]) || 0) + (n - 1) * (Number(r[8]) || 0);
     return Math.round(t * 100) / 100;
   };
   const base = tab.filter(r => praca.indexOf(r[0]) >= 0 && (opt.mei ? !!r[3] : !r[3]) && Number(r[9]) > 0);
@@ -4227,9 +3979,9 @@ function valoresPMEIdades_(props, segMax) {
       const uf = String(precoFicha_(L, 'UF') || precoFicha_(L, 'UF informada') || CFG.VALOR_MIN_PADRAO.uf).toUpperCase().trim();
       const city = semAcento_(String(precoFicha_(L, 'Cidade') || precoFicha_(L, 'Cidade informada pelo lead') || '')).toUpperCase().trim();
       const p = precoPME_(props, uf, city, q.idades, L, q);
-      const ass = txt + '|' + (p ? p.total : '');   // recalcula (e nova nota) só quando as idades ou o preço da tabela mudam
+      const ass = txt + '|' + (p ? p.total : '');
       if (!p) { res.falhas++; return; }
-      if (feito[deal] && feito[deal].a === ass && Math.abs(valorDeal_(d) - p.total) < 0.01) return;   // já calculado com estas idades
+      if (feito[deal] && feito[deal].a === ass && Math.abs(valorDeal_(d) - p.total) < 0.01) return;
       try {
         if (Math.abs(valorDeal_(d) - p.total) >= 0.01) pr_('put', '/deals/' + deal, { value: p.total });
         if (!feito[deal] || feito[deal].a !== ass) {
@@ -4287,17 +4039,17 @@ function valoresMinimos_(props, segMax) {
   const autoVal = valoresAutomaticos_(asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {});
   const pl = leadsDaPlanilha_(), reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
   const leadDoDeal = {}, telDoDeal = {}; lerRegistros_(reg).forEach(r => { if (r[7] && (r[3] === 'Verdadeiro' || !leadDoDeal[String(r[7])])) { leadDoDeal[String(r[7])] = String(r[0]); telDoDeal[String(r[7])] = soNumeros_(r[2]); } });
-  if (props.getProperty('VALOR_MIN_RESET_V98') !== '1') { props.deleteProperty('VALOR_MIN_TENTOU'); props.setProperty('VALOR_MIN_RESET_V98', '1'); }   // 1x: libera os cards marcados durante a recusa / leitura quebrada do ASI
+  if (props.getProperty('VALOR_MIN_RESET_V98') !== '1') { props.deleteProperty('VALOR_MIN_TENTOU'); props.setProperty('VALOR_MIN_RESET_V98', '1'); }
   let tentou = {}; try { tentou = JSON.parse(props.getProperty('VALOR_MIN_TENTOU') || '{}'); } catch (e) {}
-  // v91: TODOS os cards sem valor (abertos, ganhos E perdidos), mesmo sem lead na planilha (usa DDD/SP)
+
   const ehPJdeal = id => { const L = pl[leadDoDeal[id]]; return !!(L && L.pj); };
-  // v93: PJ que recebeu estimativa pela tabela PF (antes da tabela PME) e ainda está com ela → recalcula 1x pela tabela PME
+
   const fila = lerFotoFunil_().filter(f => (!(Number(String(f[5]).replace(',', '.')) > 0)
       || (ehPJdeal(String(f[0])) && autoVal[String(f[0])] && autoVal[String(f[0])].est && !autoVal[String(f[0])].pme && Math.abs(Number(String(f[5]).replace(',', '.')) - autoVal[String(f[0])].v) < 0.01))
     && !(tentou[String(f[0])] && Date.now() - tentou[String(f[0])] < 6 * 3600000));
   const prio = f => { const e = painelEtapa_(f[3]); return /perdid/i.test(String(f[6] || '')) ? 3 : ['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(e) >= 0 ? 0 : 1; };
-  fila.sort((a, b) => prio(a) - prio(b));   // v161: primeiro os positivos (Ag. doc, Em contrato, Standby, Implantado) — são os que entram na meta/projeção
-  let feitos = 0, semPreco = 0, ultErro = '', tentados = 0; const tLoop = Date.now();   // v165: o relógio começa AQUI (login no ASI + leitura da planilha comiam o tempo todo → 0 cards)
+  fila.sort((a, b) => prio(a) - prio(b));
+  let feitos = 0, semPreco = 0, ultErro = '', tentados = 0; const tLoop = Date.now();
   for (const f of fila) {
     if ((Date.now() - tLoop) / 1000 > (segMax || 60)) break;
     tentados++;
@@ -4306,7 +4058,7 @@ function valoresMinimos_(props, segMax) {
     let uf = String(precoFicha_(L, 'UF') || precoFicha_(L, 'UF informada') || '').toUpperCase().trim();
     let city = semAcento_(String(precoFicha_(L, 'Cidade') || precoFicha_(L, 'Cidade informada pelo lead') || '')).toUpperCase().trim();
     if (!uf) { let t = telDoDeal[deal] || ''; if (t.length >= 12 && t.startsWith('55')) t = t.slice(2); uf = DDD_UF[Number(t.slice(0, 2))] || ''; }
-    if (!uf) { const m = String(f[1] || '').match(/\((\d{2})\)/); if (m) uf = DDD_UF[Number(m[1])] || ''; }   // DDD do título do card
+    if (!uf) { const m = String(f[1] || '').match(/\((\d{2})\)/); if (m) uf = DDD_UF[Number(m[1])] || ''; }
     if (!uf) { uf = CFG.VALOR_MIN_PADRAO.uf; city = CFG.VALOR_MIN_PADRAO.city; }
     let p = null, recusou = false;
     const pega = e => { Logger.log('Valor mínimo ' + deal + ': ' + e); ultErro = String(e && e.message || e).slice(0, 160); if (/muitas vezes|too many times/i.test(String(e))) recusou = true; };
@@ -4314,15 +4066,15 @@ function valoresMinimos_(props, segMax) {
     if (pj) try { p = precoPME_(props, uf, city, vidasPJ, L); } catch (e) { pega(e); }
     if (!p) try { p = precoEstimado_(props, jar, { answer: [{ question: 'INTERNAL_ESTADO_CIDADE', answers: [uf, city || CAPITAIS[uf] || ''] }] }, L); } catch (e) { pega(e); }
     if (!p && city && CAPITAIS[uf] && city !== CAPITAIS[uf]) try { p = precoEstimado_(props, jar, { answer: [{ question: 'INTERNAL_ESTADO_CIDADE', answers: [uf, CAPITAIS[uf]] }] }, L); } catch (e) { pega(e); }
-    if (!p && (uf !== CFG.VALOR_MIN_PADRAO.uf || city !== CFG.VALOR_MIN_PADRAO.city)) try { p = precoEstimado_(props, jar, { answer: [{ question: 'INTERNAL_ESTADO_CIDADE', answers: [CFG.VALOR_MIN_PADRAO.uf, CFG.VALOR_MIN_PADRAO.city] }] }, L); } catch (e) { pega(e); }   // v94: cidade sem tabela → SP
+    if (!p && (uf !== CFG.VALOR_MIN_PADRAO.uf || city !== CFG.VALOR_MIN_PADRAO.city)) try { p = precoEstimado_(props, jar, { answer: [{ question: 'INTERNAL_ESTADO_CIDADE', answers: [CFG.VALOR_MIN_PADRAO.uf, CFG.VALOR_MIN_PADRAO.city] }] }, L); } catch (e) { pega(e); }
     if (!p && pj) try { p = precoPME_(props, CFG.VALOR_MIN_PADRAO.uf, CFG.VALOR_MIN_PADRAO.city, vidasPJ, L); } catch (e) { pega(e); }
-    if (recusou) { delete tentou[deal]; marcarCota_(props, 'Service invoked too many times'); break; }   // v98: recusa do Google não conta como tentativa (tenta de novo na próxima passada)
+    if (recusou) { delete tentou[deal]; marcarCota_(props, 'Service invoked too many times'); break; }
     if (!p || !(p.total > 0)) { semPreco++; continue; }
     try {
       const dj = pr_('get', '/deals/' + deal), dd = (dj && dj.data) || dj || {};
       const a = autoVal[deal], atual = valorDeal_(dd);
-      if (a && a.pmeIdades) continue;   // PJ com idades no card: quem manda é o cálculo por idades
-      if (atual > 0 && !(p.pme && a && a.est && Math.abs(atual - a.v) < 0.01)) continue;   // vendedora já colocou valor: não mexe (perdida também recebe o valor mínimo)
+      if (a && a.pmeIdades) continue;
+      if (atual > 0 && !(p.pme && a && a.est && Math.abs(atual - a.v) < 0.01)) continue;
       if (Math.abs(atual - p.total) >= 0.01) pr_('put', '/deals/' + deal, { value: p.total });
       marcarValorAuto_(deal, p.total, Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + '|est' + (p.pme ? '|pme' : ''));
       feitos++;
@@ -4331,14 +4083,14 @@ function valoresMinimos_(props, segMax) {
   Object.keys(tentou).forEach(k => { if (Date.now() - tentou[k] > 3 * 86400000) delete tentou[k]; });
   try { props.setProperty('VALOR_MIN_TENTOU', JSON.stringify(tentou)); } catch (e) {}
   props.setProperty('VALOR_MIN_PEND', String(Math.max(0, fila.length - feitos)));
-  props.setProperty('VALOR_MIN_DIAG', JSON.stringify({ ts: Date.now(), fila: fila.length, feitos, semPreco, tentados, preparo: Math.round((tLoop - t0) / 1000), erro: ultErro, positivosSemValor: fila.filter(f => prio(f) === 0).length }));   // fila pendente: roda a cada 5 min até zerar
+  props.setProperty('VALOR_MIN_DIAG', JSON.stringify({ ts: Date.now(), fila: fila.length, feitos, semPreco, tentados, preparo: Math.round((tLoop - t0) / 1000), erro: ultErro, positivosSemValor: fila.filter(f => prio(f) === 0).length }));
   props.setProperty('VALOR_MIN_RESUMO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${feitos} card(s) receberam o valor mínimo · ${Math.max(0, fila.length - feitos)} ainda sem valor${props.getProperty('PME_TABELA_RESUMO') ? ' · tabela PME: ' + props.getProperty('PME_TABELA_RESUMO') : ''}${props.getProperty('PME_TABELA_ERRO') ? ' · ⚠️ tabela PME: ' + props.getProperty('PME_TABELA_ERRO') : ''}`);
   return feitos;
 }
 /** v161 — menu: preenche AGORA o valor mínimo dos cards sem valor (positivos primeiro), sem modo economia. */
 function valorMinimoAgora() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), lock = menuTrava_('valorMinimo', [], 'Valor mínimo: preencher AGORA'); if (!lock) return;
-  let n = 0; try { props.deleteProperty('VALOR_MIN_TENTOU'); props.setProperty('VALOR_MIN_URGENTE', '1'); n = valoresMinimos_(props, 100); try { gravarStatus_(); } catch (e) {} }   // v163: no máx. ~2 min aqui; o resto continua sozinho em segundo plano
+  let n = 0; try { props.deleteProperty('VALOR_MIN_TENTOU'); props.setProperty('VALOR_MIN_URGENTE', '1'); n = valoresMinimos_(props, 100); try { gravarStatus_(); } catch (e) {} }
   catch (e) { return ui.alert('❌ ' + e.message); } finally { lock.releaseLock(); }
   const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null') || {};
   ui.alert(`✅ ${n} card(s) receberam o valor mínimo agora.\n${Math.max(0, (d.fila || 0) - n)} ainda sem valor (${d.positivosSemValor || 0} em etapa positiva).` + (d.semPreco ? `\n${d.semPreco} sem preço no ASI nesta passada.` : '') + (d.erro ? `\n\nÚltimo erro: ${d.erro}` : '') + ((d.fila || 0) - n > 0 ? '\n\n⏩ O resto continua SOZINHO em segundo plano, a cada rodada (5 min), até zerar. Não precisa rodar de novo — acompanhe na aba Status.' : ''));
@@ -4350,11 +4102,11 @@ function valoresDoOrcamento_() {
   props.setProperty('ASI_ULTIMA', String(Date.now()));
   const contratos = asiContratos_(props);
   try { gravarHistoricoOrc_(contratos); } catch (e) { Logger.log('Histórico de orçamentos: ' + e); }
-  try { hapTelFechadosGravar_(contratos); } catch (e) { Logger.log('Telefones fechados ASI: ' + e); }   // v140: quem já fechou na Hapvida não vai para retrabalho
+  try { hapTelFechadosGravar_(contratos); } catch (e) { Logger.log('Telefones fechados ASI: ' + e); }
   try { gravarHistoricoCot_(asiCotacoes_(props)); props.deleteProperty('ASI_ERRO_COT'); } catch (e) { props.setProperty('ASI_ERRO_COT', String(e.message || e).slice(0, 200)); Logger.log('Cotações: ' + e); }
   const porTel = {};
   contratos.forEach(c => { const t = telChave_(c.phone); if (t) (porTel[t] = porTel[t] || []).push(c); });
-  // telefone → oportunidade do projeto Hapvida (criada pela planilha)
+
   const mapaTel = mapaTelDeal_(), dealDoTel = {};
   Object.keys(mapaTel).forEach(t => { dealDoTel[t] = mapaTel[t].deal; });
   try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) { implantacoesAsi_(props, contratos, dealDoTel); try { implRenomearStatus_(props, 80); } catch (e) { Logger.log('Pastas (status): ' + e); } } props.deleteProperty('IMPL_ERRO'); }
@@ -4363,12 +4115,12 @@ function valoresDoOrcamento_() {
   let feitos = asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {};
   const agora = new Date(), inicio = Date.now(), linhas = [];
   let comLead = 0, preenchidos = 0;
-  // "Onde parou" enviado ao PipeRun na leitura anterior (só regrava quando muda)
+
   const abaAnt = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), ondeAnt = {};
   if (abaAnt && abaAnt.getLastRow() > 1 && abaAnt.getLastColumn() >= 12) abaAnt.getRange(2, 1, abaAnt.getLastRow() - 1, 12).getValues().forEach(r => { if (r[7]) ondeAnt[String(r[7])] = String(r[11] || ''); });
   let campoOnde = ''; try { campoOnde = campoOndeParou_(props); } catch (e) { Logger.log('Campo Onde parou: ' + e); }
   const tempo = () => Date.now() - inicio < 90000;
-  const autoVal = valoresAutomaticos_(feitos);   // oportunidade → valor que a automação já gravou (1x)
+  const autoVal = valoresAutomaticos_(feitos);
   Object.keys(porTel).forEach(t => {
     const lista = porTel[t], v = orcamentoValido_(lista), deal = dealDoTel[t] || '';
     const ref = v || lista.slice().sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0], st = asiStatus_(ref), valor = v ? asiValor_(v) : 0;
@@ -4377,8 +4129,7 @@ function valoresDoOrcamento_() {
     let res, ondePR = deal ? (ondeAnt[deal] || '') : '';
     if (deal) comLead++;
     const perdida = deal && foto[deal] && /perdid/i.test(String(foto[deal][6]));
-    // VALOR: a automação grava UMA VEZ por oportunidade, com o PRIMEIRO orçamento cotado (não cancelado).
-    // Depois disso nunca mais mexe; e se a vendedora já tinha digitado um valor, também não mexe.
+
     const primeiro = lista.filter(c => CFG.ASI_STATUS_CANCELADOS.indexOf(asiStatus_(c).codigo) < 0 && asiValor_(c) > 0)
       .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))[0];
     const valorPrimeiro = primeiro ? asiValor_(primeiro) : 0;
@@ -4406,7 +4157,7 @@ function valoresDoOrcamento_() {
         }
       } catch (e) { res = 'erro no PipeRun: ' + String(e.message || e).slice(0, 120); }
     }
-    // "Onde parou" no card do PipeRun (campo interno; a Hapvida não vê)
+
     if (deal && campoOnde && !perdida && onde !== ondePR && tempo()) {
       try { pr_('put', '/deals/' + deal, { custom_fields: [{ id: Number(campoOnde), value: onde }] }); ondePR = onde; }
       catch (e) { Logger.log('Onde parou ' + deal + ': ' + e); }
@@ -4414,7 +4165,7 @@ function valoresDoOrcamento_() {
     linhas.push([t, nome, ref.phone || '', String(ref.hapvida_nu_orcamento || ''), (st.codigo ? st.codigo + ' – ' : '') + st.nome, valor || '', lista.length, deal, res,
       Utilities.formatDate(agora, CFG.TZ, 'dd/MM/yyyy HH:mm'), onde, ondePR]);
   });
-  // guarda só o necessário (limite de tamanho das propriedades)
+
   const ks = Object.keys(feitos); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete feitos[k]);
   props.setProperty('ASI_PREENCHIDOS', JSON.stringify(feitos));
   const aba = abaOculta_(ABA_ORC, ['Chave tel.', 'Cliente', 'Telefone', 'Nº orçamento válido', 'Status Hapvida', 'Valor mensal', 'Orçamentos do cliente', 'ID oportunidade', 'Resultado', 'Conferido em', 'Onde parou', 'Onde parou no PipeRun']);
@@ -4428,16 +4179,13 @@ function valoresDoOrcamento_() {
 }
 
 /** Registro durável (coluna N do _registros) das oportunidades em que a automação já gravou o valor (1x por oportunidade). */
-/** Valores digitados pelas vendedoras que a regra antiga (25/10) trocou pelo do orçamento: [oportunidade, valor da vendedora, valor do orçamento]. */
-const VALORES_2510 = [['65165642', 830.00, 830.84], ['65199280', 188.00, 188.08], ['65174906', 431.00, 431.58], ['65165684', 354.12, 359.12], ['65209666', 159.80, 171.46],
-  ['65165455', 1115.65, 1545.36], ['65164764', 461.97, 379.20], ['65169893', 408.00, 719.00], ['65169659', 263.65, 263.25], ['65172763', 354.54, 412.77], ['65165633', 292.00, 238.54]];
 function valoresAutomaticos_(feitos) {
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), out = {};
   if (!reg || reg.getLastRow() < 2) return out;
   if (reg.getMaxColumns() < 14) reg.insertColumnsAfter(reg.getMaxColumns(), 14 - reg.getMaxColumns());
   const n = reg.getLastRow() - 1, H = reg.getRange(2, 8, n, 1).getValues(), N = reg.getRange(2, 14, n, 1).getValues();
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('VALOR_AUTO_V1') !== '1') {   // migração: o que já foi gravado antes desta regra conta como "já gravado"
+  if (props.getProperty('VALOR_AUTO_V1') !== '1') {
     reg.getRange(1, 14).setValue('Valor automático (1x)');
     let mudou = false;
     H.forEach((h, i) => { const f = feitos && feitos[String(h[0])]; if (h[0] && f && !N[i][0]) { N[i][0] = `${f[0]}|${f[1]}`; mudou = true; } });
@@ -4518,7 +4266,7 @@ function contarOrcamentos_(a, b, cacheLinhas, cacheCot) {
     emitidos++; const k = String(r[2] || r[3]); cli[k] = 1;
     if (assinado.indexOf(Number(r[4])) >= 0) ass[k] = 1;
   });
-  // estudos = clientes com COTAÇÃO no período e sem orçamento no período (cada cliente conta uma vez só)
+
   const cot = cacheCot !== undefined ? cacheCot : linhasCotHist_();
   const est = {};
   (cot || []).forEach(r => { const d = String(r[1]).slice(0, 10); if (d < a || d > b) return; const k = String(r[2] || r[3]); if (k && !cli[k]) est[k] = 1; });
@@ -4564,7 +4312,7 @@ function secaoOrcamentos_(periodos, listaDia) {
     ${res.map(x => `<tr><td style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b>${x.rot}</b>${x.sub ? `<br><span style="color:#6B7280;font-size:11px;">${x.sub}</span>` : ''}</td>
       ${td(x.leads, CFG.AZUL)}${td(x.o.clientes, '#7C3AED')}${td(x.o.estudos, '#B45309')}${td(x.o.cotados, '#111')}${td(x.leads ? pct_(x.o.cotados, x.leads) : '—', '#7C3AED')}${td(x.o.assinados, '#059669')}</tr>`).join('')}
   </table>`;
-  // orçamentos do dia: o válido de cada cliente, com a responsável
+
   let lista = '', doDia = [];
   if (listaDia) {
     const porCli = {};
@@ -4581,7 +4329,7 @@ function secaoOrcamentos_(periodos, listaDia) {
       return { k, cliente: (rs.find(r => r[8]) || [])[8] || nomeReg[k] || '—', tel: v[3], status: (Number(v[4]) ? v[4] + ' – ' : '') + (v[5] || 'Sem status'), valor: Number(v[6]) || 0,
         resp: resp[k] || 'fora da planilha', qtd: rs.length, cancelado: !val.length, hora: String(v[1]).slice(11, 16) };
     });
-    // estudos do dia: cotação sem orçamento (cliente que já tem orçamento no dia não repete)
+
     const jaOrc = {}; doDia.forEach(x => { jaOrc[x.k] = 1; });
     const porCot = {}; (cotH || []).forEach(r => { if (String(r[1]).slice(0, 10) !== listaDia) return; const k = String(r[2] || r[3]); if (k && !jaOrc[k]) (porCot[k] = porCot[k] || []).push(r); });
     Object.keys(porCot).forEach(k => { const rs = porCot[k], v = rs[rs.length - 1];
@@ -4613,7 +4361,7 @@ function asiResumo_() {
 
 // ===================== PIPERUN CRM =====================
 
-var __FETCHS = 0;   // chamadas externas nesta execução (para o teto diário da jornada)
+var __FETCHS = 0;
 function pr_(metodo, caminho, corpo) {
   __FETCHS++;
   const token = PropertiesService.getScriptProperties().getProperty('PIPERUN_TOKEN');
@@ -4648,17 +4396,17 @@ function configurarPipeRun() {
     if (r2.getSelectedButton() !== ui.Button.OK || !f) return ui.alert('Configuração cancelada (número de funil inválido).');
     const etapas = prLista_(pr_('get', `/stages?show=200&pipeline_id=${f.id}`));
     if (!etapas.length) throw new Error('O funil escolhido não tem etapas.');
-    // todos os leads entram na etapa "Novo lead"; só pergunta se o funil não tiver uma etapa com esse nome
+
     let e = etapas.find(x => semAcento_(x.name) === 'novo lead') || etapas.find(x => /novo\s*lead/.test(semAcento_(x.name)));
     if (!e) {
       const r3 = ui.prompt('PipeRun (3/4) — Etapa', `Funil: ${f.name}\nNão achei a etapa "Novo lead". Digite o NÚMERO da etapa de entrada:\n\n` + etapas.map((x, i) => `${i + 1}. ${x.name}`).join('\n'), ui.ButtonSet.OK_CANCEL);
       e = etapas[Number(r3.getResponseText()) - 1];
       if (r3.getSelectedButton() !== ui.Button.OK || !e) return ui.alert('Configuração cancelada (número de etapa inválido).');
     }
-    // origem do lead: sempre "Hapvida" (acha a origem com esse nome; se não existir, tenta criar)
+
     let origem = null;
-    try { origem = buscarOrigemHapvida_(); } catch (x) { /* avisado no status e na auditoria */ }
-    // campo customizado "Projeto" da oportunidade (se a conta tiver): preenchido com "Hapvida"
+    try { origem = buscarOrigemHapvida_(); } catch (x) {   }
+
     let campoProj = null, valorProj = CFG.PIPERUN_PROJETO;
     try {
       const campos = prLista_(pr_('get', '/customFields?show=200&belongs=1'));
@@ -4668,7 +4416,7 @@ function configurarPipeRun() {
         const op = Array.isArray(opcoes) && opcoes.find(o => semAcento_(o.name || o.value || o.label || o) === semAcento_(CFG.PIPERUN_PROJETO));
         if (op && typeof op === 'object' && op.id) valorProj = op.id;
       }
-    } catch (x) { /* campo opcional */ }
+    } catch (x) {   }
     props.setProperties({
       PIPERUN_CAMPO_PROJETO: campoProj ? String(campoProj.id) : '', PIPERUN_CAMPO_PROJETO_VALOR: String(valorProj),
       PIPERUN_PIPELINE: String(f.id), PIPERUN_PIPELINE_NOME: f.name,
@@ -4718,14 +4466,14 @@ function mapearVendedoras_() {
   const mapa = {};
   CFG.VENDEDORAS.forEach(v => {
     const alvo = semAcento_(v);
-    let achados = usuarios.filter(u => semAcento_(u.name) === alvo);                                   // nome completo idêntico
+    let achados = usuarios.filter(u => semAcento_(u.name) === alvo);
     if (achados.length !== 1) {
-      const w = alvo.split(/\s+/), prim = usuarios.filter(u => semAcento_(u.name).split(/\s+/)[0] === w[0]);   // primeiro nome
-      achados = prim.length === 1 ? prim : prim.filter(u => semAcento_(u.name).split(/\s+/).slice(1).some(x => w.slice(1).indexOf(x) >= 0));   // homônimas: + um sobrenome igual
+      const w = alvo.split(/\s+/), prim = usuarios.filter(u => semAcento_(u.name).split(/\s+/)[0] === w[0]);
+      achados = prim.length === 1 ? prim : prim.filter(u => semAcento_(u.name).split(/\s+/).slice(1).some(x => w.slice(1).indexOf(x) >= 0));
       if (achados.length > 1) { const dois = achados.filter(u => { const x = semAcento_(u.name).split(/\s+/); return x.slice(1).filter(y => w.slice(1).indexOf(y) >= 0).length >= 2; }); if (dois.length === 1) achados = dois; }
     }
     if (achados.length === 1) mapa[v] = { id: achados[0].id, nome: achados[0].name };
-    else if (antes[v] && usuarios.some(u => String(u.id) === String(antes[v].id))) mapa[v] = antes[v];   // v207: resposta incompleta/ambígua não apaga quem já estava mapeada
+    else if (antes[v] && usuarios.some(u => String(u.id) === String(antes[v].id))) mapa[v] = antes[v];
   });
   PropertiesService.getScriptProperties().setProperty('PIPERUN_VENDEDORAS', JSON.stringify(mapa));
   return mapa;
@@ -4749,18 +4497,18 @@ function conferirPipeRun_(corrigir, segMax, retomar) {
   const planilha = leadsDaPlanilha_();
   const regs = lerRegistros_(reg).filter(r => r[3] === 'Verdadeiro' && r[7]);
   out.total = regs.length;
-  // continua de onde a conferência anterior parou (o tempo acaba antes de ler todos os cards)
+
   let i0 = 0;
   if (cur) { i0 = cur.idx || 0; ['conferidas', 'comOrigem', 'corrigidas'].forEach(k => { out[k] = cur[k] || 0; }); ['semOrigem', 'donoDiferente', 'naoEncontradas', 'naoConferidas'].forEach(k => { out[k] = cur[k] || []; }); }
   const inicio = Date.now();
   const headers = { token, Accept: 'application/json' };
-  const LOTE = 10;                                       // devagar: o PipeRun limita chamadas por minuto
+  const LOTE = 10;
   let i = i0;
   for (i = i0; i < regs.length; i += LOTE) {
     if ((Date.now() - inicio) / 1000 > (segMax || 200)) { out.incompleta = true; break; }
     const lote = regs.slice(i, i + LOTE);
     let resps = ufFetchAll_(lote.map(r => ({ url: CFG.PIPERUN_API + '/deals/' + r[7], method: 'get', muteHttpExceptions: true, headers })));
-    // 429 (muitas chamadas): espera e tenta de novo só as que falharam
+
     const temporario = c => c === 429 || c >= 500;
     for (let t = 0; t < 4 && resps.some(x => temporario(x.getResponseCode())); t++) {
       Utilities.sleep([5000, 10000, 20000, 30000][t]);
@@ -4828,7 +4576,7 @@ function testarPipeRunMenu() {
   if (!p.getProperty('PIPERUN_TOKEN')) return ui.alert('PipeRun ainda não configurado: ⚙️ Leads GNDI → PipeRun: configurar.');
   try {
     pr_('get', '/me');
-    p.setProperty('PIPERUN_ORIGEM_TS', '0'); garantirOrigemHapvida_(p);   // reconsulta na hora
+    p.setProperty('PIPERUN_ORIGEM_TS', '0'); garantirOrigemHapvida_(p);
     const mapa = mapearVendedoras_();
     const pend = pipeRunPendentes_();
     ui.alert('✅ PipeRun conectado.\n\n' +
@@ -4849,7 +4597,7 @@ function leadsDaPlanilha_() {
     const vals = aba.getRange(2, 1, ult - 1, mapa._larg).getValues();
     vals.forEach(r => {
       const id = String(r[mapa['ID'] - 1] || ''); if (!id) return;
-      if (porId[id]) { porId[id].dup = (porId[id].dup || 1) + 1; return; }   // v104: linha repetida não sobrescreve a original
+      if (porId[id]) { porId[id].dup = (porId[id].dup || 1) + 1; return; }
       const g = n => (mapa[n] ? r[mapa[n] - 1] : '');
       porId[id] = { nome: g('Nome'), tel: soNumeros_(g('Telefone')), telFmt: g('Telefone'), email: g('E-mail'),
         recebido: g('Recebido em'), temperatura: g('Temperatura'), vendedora: nomeVendedora_(g('Vendedora')),
@@ -4869,7 +4617,7 @@ function pipeRunPendentes_() {
   let naPlanilha = null; try { naPlanilha = leadsDaPlanilha_(); } catch (e) {}
   lerRegistros_(reg).forEach(r => {
     if (r[3] !== 'Verdadeiro') return;
-    if (!r[7] && naPlanilha && !naPlanilha[String(r[0])]) return;   // linha que não está na planilha não é enviada nem cobrada
+    if (!r[7] && naPlanilha && !naPlanilha[String(r[0])]) return;
     if (r[7]) out.enviados++;
     else { out.leads++; out.maisAntigoMin = Math.max(out.maisAntigoMin, (agora - new Date(r[1]).getTime()) / 60000); }
   });
@@ -4952,7 +4700,7 @@ function funilUnidade_(props, u) {
   return p && st ? { pipeline: p, stage: st, proprio: true } : principal;
 }
 /** Cards nossos que estão em funil de equipe (id → funil). */
-// v128: cards que estão nos funis das equipes — numa aba oculta (a propriedade tem limite de 9 KB e a troca de equipe passa de mil cards)
+
 var __DX = null;
 function abaDealsExtra_() { return abaOculta_('_deals_extra', ['Oportunidade', 'Funil']); }
 function dealsExtra_(props) {
@@ -4984,13 +4732,13 @@ function sincronizarPipeRun_() {
   const inicio = Date.now();
   const tempoOk = () => (Date.now() - inicio) / 1000 < CFG.PIPERUN_TEMPO_MAX_SEG;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
-  const faltaMapa = CFG.VENDEDORAS.some(v => !mapaV[v]) && Date.now() - Number(props.getProperty('PIPERUN_MAPA_TS') || 0) > 15 * 60000;   // vendedora nova: tenta a cada 15 min
-  if (faltaMapa || Date.now() - Number(props.getProperty('PIPERUN_MAPA_TS') || 0) > 6 * 3600000) {   // reconsulta usuários a cada 6h
+  const faltaMapa = CFG.VENDEDORAS.some(v => !mapaV[v]) && Date.now() - Number(props.getProperty('PIPERUN_MAPA_TS') || 0) > 15 * 60000;
+  if (faltaMapa || Date.now() - Number(props.getProperty('PIPERUN_MAPA_TS') || 0) > 6 * 3600000) {
     try { mapaV = mapearVendedoras_(); props.setProperty('PIPERUN_MAPA_TS', String(Date.now())); } catch (e) {}
   }
   const regs = lerRegistros_(reg);
   const planilha = leadsDaPlanilha_();
-  // coluna L do _registros: 'ok' = card com a ficha do lead; 'antigo' = criado antes da ficha automática
+
   if (reg.getMaxColumns() < 12) reg.insertColumnsAfter(reg.getMaxColumns(), 12 - reg.getMaxColumns());
   const colL = regs.length ? reg.getRange(2, 12, regs.length, 1).getValues().map(x => String(x[0] || '')) : [];
   if (props.getProperty('FICHA_V1') !== '1') {
@@ -5004,7 +4752,6 @@ function sincronizarPipeRun_() {
   const tempMap = { 'lead quente': 2, 'lead morno': 3, 'lead frio': 4 };
   const dataPR = d => d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd HH:mm:ss') : '';
 
-  // (1) envio — mais antigos primeiro
   const fila = regs.map((r, i) => ({ r, linha: i + 2 })).filter(x => x.r[3] === 'Verdadeiro' && !x.r[7])
     .sort((a, b) => new Date(a.r[1]) - new Date(b.r[1]));
   let enviados = 0, remap = false; const semDono = [];
@@ -5012,13 +4759,12 @@ function sincronizarPipeRun_() {
     if (enviados >= CFG.PIPERUN_MAX_POR_RODADA || !tempoOk()) break;
     const id = String(x.r[0]);
     const L = planilha[id];
-    if (!L) continue;                                     // linha apagada da planilha: não envia
-    // v104: mesmo ID já tem card em outra linha do _registros → não cria um segundo card
+    if (!L) continue;
+
     if (regs.some((o, k) => k !== x.linha - 2 && String(o[0]) === id && o[7])) {
       reg.getRange(x.linha, 4, 1, 2).setValues([['Repetido', 'duplicado']]); x.r[3] = 'Repetido'; continue;
     }
-    // v207 (Kalyl 21/11): card NUNCA nasce sem responsável. Em 19/11 dois cards (Mikaelly e Matheus) nasceram sem dono porque, naquela hora,
-    // a automação não achou a vendedora (Victor/Vitor) no mapa de usuários do PipeRun. Agora: reconsulta os usuários na hora; se ainda não achar, espera e tenta na próxima rodada.
+
     if (!(L.vendedora && mapaV[L.vendedora])) {
       if (L.vendedora && !remap) { remap = true; try { mapaV = mapearVendedoras_(); props.setProperty('PIPERUN_MAPA_TS', String(Date.now())); } catch (e) {} }
       if (!(L.vendedora && mapaV[L.vendedora])) { semDono.push(`${primeiroNome_(L.nome || '') || id} → ${L.vendedora || 'sem vendedora na planilha'}`); continue; }
@@ -5030,12 +4776,12 @@ function sincronizarPipeRun_() {
       if (L.email) corpo.contactEmails = [String(L.email).trim()];
       pessoa = prId_(pr_('post', '/persons', corpo));
       if (!pessoa) throw new Error('PipeRun não devolveu o ID da pessoa criada.');
-      reg.getRange(x.linha, 7).setValue(pessoa);          // grava já: se a oportunidade falhar, não duplica a pessoa
+      reg.getRange(x.linha, 7).setValue(pessoa);
     }
-    const fu = funilUnidade_(props, unidadeDe_(L.vendedora));   // card da Consolação nasce no funil da Consolação
+    const fu = funilUnidade_(props, unidadeDe_(L.vendedora));
     const deal = {
       pipeline_id: fu.pipeline || pipeline, stage_id: fu.stage || stage, person_id: Number(pessoa),
-      title: `${CFG.PIPERUN_PROJETO}${L.pj ? ' PJ' : ''} | ${L.nome || 'Lead'} | ${L.telFmt || 'Lead #' + id}`,   // título único (o PipeRun usa o título contra duplicidade)
+      title: `${CFG.PIPERUN_PROJETO}${L.pj ? ' PJ' : ''} | ${L.nome || 'Lead'} | ${L.telFmt || 'Lead #' + id}`,
       reference: 'planium-' + id,
     };
     if (origem) deal.origin_id = origem;
@@ -5051,11 +4797,10 @@ function sincronizarPipeRun_() {
     reg.getRange(x.linha, 8, 1, 2).setValues([[dealId, dono ? L.vendedora : '']]);
     x.r[7] = dealId; x.r[8] = dono ? L.vendedora : '';
     if (L.pj) try { reg.getRange(x.linha, 13).setValue('ok'); } catch (e) {}
-    try { postarFicha_(dealId, L); reg.getRange(x.linha, 12).setValue('ok'); fichas[x.linha] = 'ok'; } catch (e) { Logger.log('Ficha: ' + e); }   // falhou: tenta de novo abaixo
+    try { postarFicha_(dealId, L); reg.getRange(x.linha, 12).setValue('ok'); fichas[x.linha] = 'ok'; } catch (e) { Logger.log('Ficha: ' + e); }
     enviados++;
   }
 
-  // (1b) ficha do lead: cards novos sem a nota (falha anterior) e, se pedido no menu, os antigos
   const antigas = props.getProperty('PIPERUN_FICHAS_ANTIGAS') === '1';
   let fichasFeitas = 0, restamAntigas = 0, fichaErro = null;
   regs.forEach((r, i) => {
@@ -5066,44 +4811,41 @@ function sincronizarPipeRun_() {
     const L = planilha[String(r[0])]; if (!L) return;
     if (fichaErro) return;
     try { postarFicha_(r[7], L); reg.getRange(i + 2, 12).setValue('ok'); fichasFeitas++; if (f === 'antigo') restamAntigas--; }
-    catch (e) { fichaErro = e; Logger.log('Ficha: ' + e); }   // tenta na próxima rodada
+    catch (e) { fichaErro = e; Logger.log('Ficha: ' + e); }
   });
   if (antigas && !restamAntigas && !fichaErro) props.deleteProperty('PIPERUN_FICHAS_ANTIGAS');
   if (semDono.length) props.setProperty('PIPERUN_SEM_DONO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${semDono.length} lead(s) esperando a vendedora ser achada no PipeRun (card só nasce com dono): ${semDono.slice(0, 5).join(', ')}`);
   else props.deleteProperty('PIPERUN_SEM_DONO');
 
-  // (1c) lead PJ: título "Hapvida PJ | …" também nos cards já existentes (coluna M do _registros = 'ok')
   try {
     if (reg.getMaxColumns() < 13) reg.insertColumnsAfter(reg.getMaxColumns(), 13 - reg.getMaxColumns());
     const colM = regs.length ? reg.getRange(2, 13, regs.length, 1).getValues() : [];
     if (String(reg.getRange(1, 13).getValue()) !== 'PipeRun PJ') reg.getRange(1, 13).setValue('PipeRun PJ');
     let feitosPJ = 0;
-    if (!props.getProperty('PJ_DESDE')) props.setProperty('PJ_DESDE', String(Date.now()));   // separação PJ só daqui para frente
+    if (!props.getProperty('PJ_DESDE')) props.setProperty('PJ_DESDE', String(Date.now()));
     const pjDesde = Number(props.getProperty('PJ_DESDE'));
     regs.forEach((r, i) => {
       if (r[3] !== 'Verdadeiro' || !r[7] || String(colM[i][0]) === 'ok' || feitosPJ >= CFG.PIPERUN_MAX_POR_RODADA || !tempoOk()) return;
-      if (!(new Date(r[1]).getTime() >= pjDesde)) return;   // card antigo: fica como está
+      if (!(new Date(r[1]).getTime() >= pjDesde)) return;
       const L = planilha[String(r[0])]; if (!L || !L.pj) return;
       pr_('put', '/deals/' + r[7], { title: `${CFG.PIPERUN_PROJETO} PJ | ${L.nome || 'Lead'} | ${L.telFmt || 'Lead #' + r[0]}` });
       reg.getRange(i + 2, 13).setValue('ok'); feitosPJ++;
     });
   } catch (e) { Logger.log('Título PJ: ' + e); }
 
-  // (2) responsável: Vendedora mudou na planilha → atualiza o dono no PipeRun
-  // v104: lead com linha/registro repetido NUNCA troca dono (foi isso que passou o card do Victor para a Kevelin em 06/11)
   const vezesReg = {}; regs.forEach(r => { if (r[3] === 'Verdadeiro') vezesReg[String(r[0])] = (vezesReg[String(r[0])] || 0) + 1; });
   regs.forEach((r, i) => {
     if (!tempoOk() || r[3] !== 'Verdadeiro' || !r[7]) return;
     const L = planilha[String(r[0])];
-    if (CFG.SINCRONIZAR_DONO !== true) return;          // v104: DESLIGADO — automação só define o dono quando o card nasce
+    if (CFG.SINCRONIZAR_DONO !== true) return;
     if (!L || L.dup || vezesReg[String(r[0])] > 1) return;
     if (!L.vendedora || L.vendedora === String(r[8] || '')) return;
     const dono = mapaV[L.vendedora];
-    if (!dono) return;                                    // vendedora sem usuário no PipeRun: a auditoria avisa
+    if (!dono) return;
     pr_('put', '/deals/' + r[7], { owner_id: Number(dono.id) });
     reg.getRange(i + 2, 9).setValue(L.vendedora);
   });
-  // (3) oportunidades já criadas sem a origem "Hapvida": aplica a origem uma vez em cada (retomável)
+
   if (origem && props.getProperty('PIPERUN_ORIGEM_APLICADA') !== String(origem)) {
     let idx = Number(props.getProperty('PIPERUN_ORIGEM_IDX') || 0), feitos = 0;
     if (props.getProperty('PIPERUN_ORIGEM_IDX_DE') !== String(origem)) idx = 0;
@@ -5117,7 +4859,7 @@ function sincronizarPipeRun_() {
     props.setProperties({ PIPERUN_ORIGEM_IDX: String(idx), PIPERUN_ORIGEM_IDX_DE: String(origem) });
     if (idx >= regs.length) { props.setProperty('PIPERUN_ORIGEM_APLICADA', String(origem)); props.setProperty('PIPERUN_CONFERIR', '1'); }
   } else if (origem && props.getProperty('PIPERUN_CONFERIR') === '1' && tempoOk()) {
-    // depois de aplicar a origem nos antigos: confere uma por uma no PipeRun (e corrige o que faltar)
+
     try { const c = conferirPipeRun_(true, 90); if (!c.incompleta) props.deleteProperty('PIPERUN_CONFERIR'); } catch (e) { Logger.log('Conferência PipeRun: ' + e); }
   }
   if (enviados) Logger.log('PipeRun: ' + enviados + ' lead(s) enviados.');
@@ -5125,15 +4867,12 @@ function sincronizarPipeRun_() {
 }
 
 // ===================== CAMPOS NOVOS DO CLIENTE → COLUNA AUTOMÁTICA =====================
-// Se o portal trouxer um dado do cliente que ainda não tem coluna (ex.: CPF, data de nascimento,
-// empresa, observação), a automação cria a coluna no fim da aba e já preenche.
-// Se a equipe apagar uma coluna criada assim, ela não volta mais.
 
 const CAMPOS_MAPEADOS = ['id', 'createdAt', 'updatedAt', 'contactName', 'contactPhone', 'contactEmail', 'city', 'totalLives',
   'contractType', 'productType', 'status', 'archived', 'priority', 'freshness', 'region', 'campaign', 'type',
   'extraData.bot.resumo_conversa', 'extraData.bot.opcoes_selecionadas.segmentacao', 'extraData.bot.opcoes_selecionadas.acomodacao',
   'extraData.bot.opcoes_selecionadas.abrangencia', 'extraData.bot.opcoes_selecionadas.copart', 'extraData.bot.opcoes_selecionadas.copart_parcial'];
-// chaves técnicas do sistema (não são dado do cliente)
+
 const CAMPO_TECNICO = /^(id|uuid|guid|hash|token|key|url|link|ip|version|v|score|order|position|index)$|(Id|_id|ID|At|_at|Date_?Utc)$|^(distribution|status|situation|state|stage|step|phase|origin|source|utm|tenant|operator|broker|owner|assigned|user|created|updated|deleted|archived|read|seen|viewed|is[A-Z_]|has[A-Z_]|flag|lock|sync|external|integration|webhook|instance|application|scope)/;
 const VALOR_SISTEMA = /^(distributed|undistributed|not_?distributed|redistributed|pending|queued|assigned|unassigned|new|open|closed|active|inactive|enabled|disabled|mql|sal|sql|sale|lead|true|false|null|undefined|[SNY])$/i;
 const ROTULOS = { cpf: 'CPF', cnpj: 'CNPJ', rg: 'RG', document: 'Documento', documentnumber: 'Documento', contactdocument: 'Documento',
@@ -5171,7 +4910,7 @@ function camposExtras_(lead) {
     if (caminho && mapeado(caminho)) return;
     if (typeof v === 'string' && /^\s*[\[{]/.test(v)) { try { v = JSON.parse(v); } catch (e) {} }
     if (v && typeof v === 'object' && !Array.isArray(v)) {
-      if ('label' in v && !ehVazio(v.label)) { out[caminho] = String(v.label); return; }      // {id, label} → label
+      if ('label' in v && !ehVazio(v.label)) { out[caminho] = String(v.label); return; }
       Object.keys(v).forEach(k => andar(v[k], caminho ? caminho + '.' + k : k, prof + 1));
       return;
     }
@@ -5180,8 +4919,8 @@ function camposExtras_(lead) {
       if (txt) out[caminho] = txt;
       return;
     }
-    if (typeof v === 'boolean') return;                    // marcações do sistema
-    if (typeof v === 'string' && VALOR_SISTEMA.test(v.trim())) return;   // códigos internos do portal (ex.: "distributed")
+    if (typeof v === 'boolean') return;
+    if (typeof v === 'string' && VALOR_SISTEMA.test(v.trim())) return;
     if (caminho && String(v).trim() !== '') out[caminho] = typeof v === 'string' ? v.trim().slice(0, 5000) : v;
   };
   andar(lead, '', 0);
@@ -5208,7 +4947,7 @@ function gravarExtras_(alvos) {
     const colDe = caminho => {
       let info = regX[caminho];
       if (info && info.ignorar) return 0;
-      if (!info) {                                          // nome único: não reaproveita coluna da equipe com o mesmo nome
+      if (!info) {
         let nome = rotuloCampo_(caminho);
         const usados = Object.keys(regX).map(k => regX[k].nome);
         if (COLUNAS.includes(nome) || usados.includes(nome)) nome += ' (portal)';
@@ -5216,7 +4955,7 @@ function gravarExtras_(alvos) {
         info = regX[caminho] = { nome, abas: [] };
       }
       if (mapa[info.nome]) { if (!info.abas.includes(nomeAba)) info.abas.push(nomeAba); return mapa[info.nome]; }
-      if (info.abas.includes(nomeAba)) { info.ignorar = true; return 0; }   // a equipe apagou a coluna: respeita
+      if (info.abas.includes(nomeAba)) { info.ignorar = true; return 0; }
       const col = Math.max(aba.getLastColumn(), COLUNAS.length) + 1;
       if (aba.getMaxColumns() < col) aba.insertColumnsAfter(aba.getMaxColumns(), col - aba.getMaxColumns());
       aba.getRange(1, col).setValue(info.nome).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#1F3864')
@@ -5224,7 +4963,7 @@ function gravarExtras_(alvos) {
       aba.setColumnWidth(col, 160);
       info.abas.push(nomeAba); novasColunas++;
       mapa = mapaColunas_(aba);
-      try {                                                 // filtro passa a cobrir a coluna nova
+      try {
         const f = aba.getFilter();
         if (f) { f.remove(); aba.getRange(1, 1, aba.getMaxRows(), col).createFilter(); }
       } catch (e) {}
@@ -5245,16 +4984,9 @@ function gravarExtras_(alvos) {
 }
 
 // ===================== FUNIL DO PIPERUN: MOVIMENTAÇÕES + RELATÓRIO =====================
-// A cada rodada tira uma "foto" do funil (etapa, valor, responsável, situação de cada oportunidade)
-// e compara com a anterior: toda mudança de etapa vira uma linha em "_movimentos".
-// Só entram as oportunidades criadas a partir desta planilha (projeto Hapvida); as demais do funil são ignoradas.
-// Às 7h sai o relatório do dia anterior (só para o Kalyl) com as movimentações, a posição
-// das etapas-chave e as oportunidades com valor zerado.
 
-const ABA_FUNIL = '_funil', ABA_MOV = 'Movimentações do funil';   // movimentos: aba visível (o e-mail abre direto nela)
-// etapas acompanhadas no relatório (busca por palavra-chave no nome da etapa do PipeRun)
-// Visão da Hapvida: grupos de etapas que aparecem nos relatórios do funil (os nomes do PipeRun são agrupados por palavra-chave).
-// "Tratativa iniciada" = tudo que SAIU de Novo lead; as etapas internas (⏰, Contato iniciado, Qualificado) não aparecem com o nome delas.
+const ABA_FUNIL = '_funil', ABA_MOV = 'Movimentações do funil';
+
 const ETAPAS_CHAVE = [
   { nome: 'Tratativa iniciada' },
   { nome: 'Negociação com estudo' },
@@ -5267,7 +4999,7 @@ const ETAPAS_CHAVE = [
 function etapaChave_(nomeEtapa) {
   const bruto = String(nomeEtapa || ''), n = semAcento_(bruto);
   if (!n || /ponto\s*de\s*atencao|perdid|^\(entrou no funil\)$/.test(n)) return '';
-  if (/stand\s*-?\s*by/.test(n)) return 'Standby';   // v156: STANDBY = venda fechada, cliente quer vigência futura (positivo)
+  if (/stand\s*-?\s*by/.test(n)) return 'Standby';
   if (/implant/.test(n)) return 'Implantado';
   if (/documenta/.test(n)) return 'Aguardando documentação';
   if (/contrato|assinatura/.test(n)) return 'Em contrato';
@@ -5279,7 +5011,7 @@ function etapaChave_(nomeEtapa) {
 var __PRIM_NL = null;
 function ehNovoLead_(nomeEtapa) {
   const n = semAcento_(nomeEtapa);
-  if (__PRIM_NL !== null) return n === __PRIM_NL || /novo\s*lead/.test(n);   // v121: lê a propriedade 1x por execução (antes: 1x por card → painel lento)
+  if (__PRIM_NL !== null) return n === __PRIM_NL || /novo\s*lead/.test(n);
   let primeira = 'novo lead';
   try { const props = PropertiesService.getScriptProperties(); const et = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {};
     const ids = Object.keys(et); if (ids.length) { const om = Math.min.apply(null, ids.map(k => et[k].ordem)); const id = ids.find(k => et[k].ordem === om); primeira = semAcento_(et[id].nome); } } catch (e) {}
@@ -5301,19 +5033,18 @@ function situacaoDeal_(d) {
   if (d.status_name) return String(d.status_name);
   return s === 1 ? 'Ganha' : (s === 3 || s === 2) ? 'Perdida' : s === 0 ? 'Aberta' : 'Status ' + s;
 }
-function nomeLeadDeal_(titulo) { return String(titulo || '').replace(new RegExp('^\\s*(ATIVA\\s+)?' + CFG.PIPERUN_PROJETO + '(\\s+PJ)?\\s*\\|\\s*', 'i'), ''); }   // v140: também tira "ATIVA HAPVIDA |" (troca de equipe)
+function nomeLeadDeal_(titulo) { return String(titulo || '').replace(new RegExp('^\\s*(ATIVA\\s+)?' + CFG.PIPERUN_PROJETO + '(\\s+PJ)?\\s*\\|\\s*', 'i'), ''); }
 function brl_(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
 /** Etapas do funil (id → {nome, ordem}), em cache por 6h. */
 function etapasFunil_(props, pipeline) {
   const extras = funisExtras_(props), assinatura = extras.map(x => x.pipeline).join(',');
   let c = null; try { c = JSON.parse(props.getProperty('FUNIL_ETAPAS') || 'null'); } catch (e) {}
-  if (c && c.pipeline === pipeline && (c.extras || '') === assinatura && Date.now() - c.ts < 30 * 60000) return c.etapas;   // 30 min: etapa renomeada no PipeRun aparece logo
+  if (c && c.pipeline === pipeline && (c.extras || '') === assinatura && Date.now() - c.ts < 30 * 60000) return c.etapas;
   const lista = prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipeline}`));
   const etapas = {};
   lista.forEach((s, i) => { etapas[String(s.id)] = { nome: String(s.name || ''), ordem: Number(s.order != null ? s.order : i) }; });
-  // funis das unidades (ex.: Consolação): cada etapa vira a etapa de MESMO NOME do funil principal (relatórios, Novo lead,
-  // cobranças e jornada continuam iguais). Etapa sem equivalente entra com o próprio nome, logo depois da anterior.
+
   const traducao = {};
   const porNome = {}; Object.keys(etapas).forEach(id => { porNome[semAcento_(etapas[id].nome)] = id; });
   const ordemMin = Math.min.apply(null, Object.keys(etapas).map(k => etapas[k].ordem).concat([0]));
@@ -5374,18 +5105,17 @@ function monitorarFunil_() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('PIPERUN_TOKEN') || !props.getProperty('PIPERUN_PIPELINE')) return;
   const pipeline = props.getProperty('PIPERUN_PIPELINE');
-  (CFG.UNIDADES || []).forEach(u => { if (chaveFunil_(u)) try { funilUnidade_(props, u); } catch (e) {} });   // acha o funil da unidade (1x)
+  (CFG.UNIDADES || []).forEach(u => { if (chaveFunil_(u)) try { funilUnidade_(props, u); } catch (e) {} });
   let etapas = etapasFunil_(props, pipeline);
   let trad = traducaoEtapas_(props);
   const usuarios = usuariosPR_(props);
   const lista = listarDealsFunil_(pipeline);
   let completo = lista.completo;
   const funisOk = { [String(pipeline)]: 1 };
-  // funis das equipes (Consolação, Gileade): NÃO lista o funil inteiro (eles têm cards de outros projetos) —
-  // busca só os NOSSOS cards que estão lá (criados ou movidos pela automação), um a um em lotes
+
   funisExtras_(props).forEach(x => { funisOk[x.pipeline] = 1; });
   const extras = dealsExtra_(props), idsExtra = Object.keys(extras).filter(id => !lista.deals[id]);
-  // economia de cota: os cards das equipes são buscados um a um só a cada 30 min; nas outras fotos ficam como estavam
+
   const buscarExtras = Date.now() - Number(props.getProperty('FUNIL_EXTRA_TS') || 0) >= (CFG.FUNIL_EXTRA_INTERVALO_MIN || 30) * 60000 - 60000;
   const extrasMantidos = buscarExtras ? {} : (() => { const m = {}; idsExtra.forEach(id => { m[id] = 1; }); return m; })();
   if (idsExtra.length && buscarExtras) {
@@ -5398,28 +5128,28 @@ function monitorarFunil_() {
       resps.forEach((r, i) => {
         const id = lote[i]; let d = null; try { const j = JSON.parse(r.getContentText()); d = j && j.data && (j.data.data || j.data); } catch (e) {}
         if (r.getResponseCode() === 200 && d && d.id && funisOk[String(d.pipeline_id)]) lista.deals[id] = d;
-        else if (r.getResponseCode() === 200 && d && d.id) delete extras[id];          // saiu dos funis das equipes: volta a ser olhado pelo funil principal / "sumiram"
+        else if (r.getResponseCode() === 200 && d && d.id) delete extras[id];
         else if (r.getResponseCode() === 404) delete extras[id];
-        else completo = false;                                                          // não deu para conferir agora: não conclui nada
+        else completo = false;
       });
     }
     salvarDealsExtra_(props, extras);
   }
   const traduz = d => { if (d && d.stage_id != null && trad[String(d.stage_id)]) { d.stage_id_original = d.stage_id; d.stage_id = trad[String(d.stage_id)]; } return d; };
   Object.keys(lista.deals).forEach(id => traduz(lista.deals[id]));
-  // só as oportunidades que vieram da nossa planilha (projeto Hapvida): IDs gravados em _registros
+
   const nossos = {};
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
-  const chegouEm = {};                                   // oportunidade → quando o lead caiu no portal (data real de entrada)
+  const chegouEm = {};
   if (reg) lerRegistros_(reg).forEach(r => { if (r[7]) { nossos[String(r[7])] = 1; const t = new Date(r[1]); if (!isNaN(t)) chegouEm[String(r[7])] = t; } });
-  try { const tA = SpreadsheetApp.getActive().getSheetByName(ABA_TROCA); if (tA && tA.getLastRow() > 1) tA.getRange(2, 1, tA.getLastRow() - 1, 1).getValues().forEach(x => { if (x[0] !== '') nossos[String(x[0])] = 1; }); } catch (e) {}   // v128: card antigo da troca de equipe continua na foto (perdido de quem perdeu)
-  try { Object.assign(nossos, victorIds_()); } catch (e) {}   // v293: cards novos dos leads do Victor (Projeto Hapvida)
+  try { const tA = SpreadsheetApp.getActive().getSheetByName(ABA_TROCA); if (tA && tA.getLastRow() > 1) tA.getRange(2, 1, tA.getLastRow() - 1, 1).getValues().forEach(x => { if (x[0] !== '') nossos[String(x[0])] = 1; }); } catch (e) {}
+  try { Object.assign(nossos, victorIds_()); } catch (e) {}
   const deals = {}; Object.keys(lista.deals).forEach(id => { if (nossos[id]) deals[id] = lista.deals[id]; });
-  // responsável novo (ex.: vendedora que acabou de entrar): recarrega a lista de usuários na hora
+
   if (Object.keys(deals).some(id => deals[id].owner_id && !usuarios[String(deals[id].owner_id)])) {
     props.deleteProperty('FUNIL_USUARIOS'); try { Object.assign(usuarios, usuariosPR_(props)); } catch (e) {}
   }
-  // etapa criada depois do cache (ex.: PONTO DE ATENÇÃO): recarrega a lista de etapas na hora
+
   if (Object.keys(deals).some(id => deals[id].stage_id && !etapas[String(deals[id].stage_id)])) {
     props.deleteProperty('FUNIL_ETAPAS'); etapas = etapasFunil_(props, pipeline); trad = traducaoEtapas_(props);
     Object.keys(deals).forEach(id => { if (deals[id].stage_id_original == null) traduz(deals[id]); });
@@ -5436,11 +5166,11 @@ function monitorarFunil_() {
   const nomeEtapa = id => (etapas[String(id)] || {}).nome || ('Etapa ' + id);
   const movs = [];
   const atual = {};
-  // data de entrada no funil: quando o lead caiu no portal (o PipeRun marca a data em que a automação criou a oportunidade)
+
   const criadoEm = d => { if (chegouEm[String(d.id)]) return chegouEm[String(d.id)]; const t = d.created_at ? new Date(String(d.created_at).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(d.created_at)) ? '' : '-03:00')) : null; return t && !isNaN(t) ? t : agora; };
-  // "Na etapa desde": mantém a data enquanto a etapa não muda; etapa nova = agora; 1ª vez na 1ª etapa = criação da oportunidade
-  const corrigirDesde = props.getProperty('FUNIL_DESDE_V2') !== '1';   // 1x: fotos antigas usavam a data de criação no PipeRun
-  const vicA = victorAntigos_();   // v295: card antigo do Victor passou para a Consolação, mas o histórico (venda/perda) continua sendo dele nas contas
+
+  const corrigirDesde = props.getProperty('FUNIL_DESDE_V2') !== '1';
+  const vicA = victorAntigos_();
   const linhaDe = d => {
     const p = antes[String(d.id)];
     if (p && corrigirDesde && String(p[2]) === String(d.stage_id || '') && String(d.stage_id) === String(primeiraEtapa) && chegouEm[String(d.id)]) p[8] = chegouEm[String(d.id)];
@@ -5454,15 +5184,15 @@ function monitorarFunil_() {
     atual[id] = L;
     if (primeiraFoto) return;
     const p = antes[id];
-    if (!p) {                                             // oportunidade nova no funil
+    if (!p) {
       if (String(d.stage_id) !== String(primeiraEtapa)) movs.push([agora, id, L[1], '(entrou no funil)', L[3], L[4], L[5], etapaChave_(L[3])]);
       return;
     }
     if (String(p[2]) !== L[2]) movs.push([agora, id, L[1], p[3], L[3], L[4], L[5], etapaChave_(L[3])]);
     if (String(p[6]) !== L[6] && L[6] !== 'Aberta') movs.push([agora, id, L[1], L[3], L[6], L[4], L[5], '']);
   });
-  // sumiram da lista: confere uma por uma (ganha/perdida fora da lista, outro funil ou excluída)
-  Object.keys(extrasMantidos).forEach(id => { if (!atual[id] && antes[id]) atual[id] = antes[id]; });   // card de equipe não buscado nesta foto: mantém
+
+  Object.keys(extrasMantidos).forEach(id => { if (!atual[id] && antes[id]) atual[id] = antes[id]; });
   const sumiram = completo && !primeiraFoto ? Object.keys(antes).filter(id => !atual[id]) : [];
   if (sumiram.length && sumiram.length <= 100) {
     const token = props.getProperty('PIPERUN_TOKEN');
@@ -5471,18 +5201,18 @@ function monitorarFunil_() {
       const id = sumiram[k], p = antes[id], code = x.getResponseCode();
       let d = null; try { const j = JSON.parse(x.getContentText()); d = j && j.data && (j.data.data || j.data); } catch (e) {}
       if (code === 404) { movs.push([agora, id, p[1], p[3], 'Excluída do PipeRun', p[4], p[5], '']); return; }
-      if (!d || !d.id) { atual[id] = p; return; }        // não deu para conferir agora: mantém
+      if (!d || !d.id) { atual[id] = p; return; }
       if (!funisOk[String(d.pipeline_id)]) { movs.push([agora, id, p[1], p[3], 'Movida para outro funil', p[4], p[5], '']); return; }
-      if (String(d.pipeline_id) !== String(pipeline)) marcarDealExtra_(props, id, d.pipeline_id);   // está no funil de uma equipe: próxima foto busca direto
+      if (String(d.pipeline_id) !== String(pipeline)) marcarDealExtra_(props, id, d.pipeline_id);
       traduz(d);
       const L = linhaDe(d); atual[id] = L;
       if (String(p[2]) !== L[2]) movs.push([agora, id, L[1], p[3], L[3], L[4], L[5], etapaChave_(L[3])]);
       if (String(p[6]) !== L[6] && L[6] !== 'Aberta') movs.push([agora, id, L[1], L[3], L[6], L[4], L[5], '']);
     });
   } else if (!completo) {
-    Object.keys(antes).forEach(id => { if (!atual[id]) atual[id] = antes[id]; });   // lista incompleta: não conclui nada
+    Object.keys(antes).forEach(id => { if (!atual[id]) atual[id] = antes[id]; });
   }
-  // grava a foto nova
+
   const linhas = Object.keys(atual).map(id => atual[id]);
   if (n > 1) aba.getRange(2, 1, n - 1, 9).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, 9).setValues(linhas); }
@@ -5508,7 +5238,7 @@ function observacaoDeal_(dealId) {
     const notas = prLista_(pr_('get', `/notes?deal_id=${dealId}&show=50`))
       .filter(n => String(n.deal_id || dealId) === String(dealId))
       .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-    const n = notas.find(x => { const t = textoLimpo_(x.text || x.note || x.content || x.description); return t && t.indexOf(FICHA_MARCA) !== 0 && t.indexOf(ABORD_INI_MARCA) !== 0; });   // ignora a ficha automática (e a abordagem inicial que vem junto)
+    const n = notas.find(x => { const t = textoLimpo_(x.text || x.note || x.content || x.description); return t && t.indexOf(FICHA_MARCA) !== 0 && t.indexOf(ABORD_INI_MARCA) !== 0; });
     if (n) return { texto: textoLimpo_(n.text || n.note || n.content || n.description).slice(0, 700), quando: String(n.created_at || '') };
   } catch (e) {}
   try {
@@ -5529,9 +5259,9 @@ function casosPontoAtencao_(foto, movs, dia, modo, ini, fim) {
   modo = modo || 'dia';
   const porDeal = {};
   foto.filter(r => ehPontoAtencao_(r[3])).forEach(r => { porDeal[String(r[0])] = { r, atual: true }; });
-  // v90: casos que a automação registrou e fechou como perdido continuam valendo para o relatório da Hapvida
-  try { casosPARegistrados_().forEach(x => { const id = String(x[0]); if (porDeal[id] || !x[6]) return;   // só os que a automação fechou
-   
+
+  try { casosPARegistrados_().forEach(x => { const id = String(x[0]); if (porDeal[id] || !x[6]) return;
+
     porDeal[id] = { r: [id, x[1], '', 'PONTO DE ATENÇÃO', x[2], x[3], 'Perdida', '', x[4]], atual: true }; }); } catch (e) {}
   if (modo === 'mes') movs.filter(m => ehPontoAtencao_(m[4])).forEach(m => {
     const d = diaStr_(new Date(m[0])); if (d < ini || d > fim) return;
@@ -5589,11 +5319,11 @@ function cancelamentos_() {
   lerMovimentos_().map(m => ({ m, d: dt(m[0]) })).filter(o => o.d && !isNaN(o.d)).sort((a, b) => a.d - b.d).forEach(({ m, d }) => {
     const id = String(m[1]);
     if (pos(m[3]) && perde(m[4])) out[id] = { ts: d, de: String(m[3]), para: String(m[4]) };
-    else if (pos(m[4]) && out[id]) delete out[id];   // voltou para positivo: não é mais cancelamento
+    else if (pos(m[4]) && out[id]) delete out[id];
   });
   return out;
 }
-function ehEtapaGanha_(nome) { const k = etapaChave_(nome); return k === 'Em contrato' || k === 'Implantado'; }   // v170: STANDBY fica EM ABERTO (não vira ganho)
+function ehEtapaGanha_(nome) { const k = etapaChave_(nome); return k === 'Em contrato' || k === 'Implantado'; }
 /** v170 (pedido do Kalyl 12/11): card em STANDBY tem que ficar EM ABERTO no PipeRun. O que foi marcado como ganho volta a aberto. */
 function standbyReabrir_(props, segMax, forcar) {
   if (!props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return null;
@@ -5674,7 +5404,7 @@ function fecharPerdidos_(props, segMax) {
   const res = { ts: Date.now(), ganhos: 0, perdidos: 0, pontoAtencao: 0, jaEstavam: 0, falhas: [], pendentes: 0 };
   if (!alvo.length) { props.setProperty('PERDIDO_RESUMO', JSON.stringify(res)); return res; }
   const modelo = modeloPerda_(props, foto);
-  const etapasDe = {};                                   // funil → { id: nome }
+  const etapasDe = {};
   const etapasPipe = p => {
     if (!etapasDe[p]) { etapasDe[p] = {}; prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)).forEach(s => { etapasDe[p][String(s.id)] = String(s.name || ''); }); }
     return etapasDe[p];
@@ -5688,16 +5418,16 @@ function fecharPerdidos_(props, segMax) {
       if (!d.id) continue;
       const et = etapasPipe(String(d.pipeline_id)), nomeEt = et[String(d.stage_id)] || String(r[3]);
       const pa = ehPontoAtencao_(nomeEt), perd = ehEtapaPerdido_(nomeEt), ganha = ehEtapaGanha_(nomeEt);
-      if (ganha) {                                       // Em contrato / Implantado → oportunidade GANHA (só se ainda aberta)
+      if (ganha) {
         if (situacaoDeal_(d) !== 'Aberta') continue;
         pr_('put', '/deals/' + id, { status: modeloGanho_(props, foto) });
         const g = pr_('get', '/deals/' + id), dg = (g && g.data && (g.data.data || g.data)) || {};
         if (situacaoDeal_(dg) === 'Ganha') { res.ganhos++; r[6] = 'Ganha'; } else res.falhas.push([id, 'pedi GANHA, mas continua ' + situacaoDeal_(dg)]);
         continue;
       }
-      if (!pa && !perd) continue;                        // vendedora já tirou da etapa: não mexe
+      if (!pa && !perd) continue;
       if (pa) registrarPA_(d, r, agora);
-      if (situacaoDeal_(d) !== 'Aberta') {               // já perdida (ex.: automação do próprio PipeRun)
+      if (situacaoDeal_(d) !== 'Aberta') {
         if (pa) { const idP = Object.keys(et).find(k => ehEtapaPerdido_(et[k])); if (idP) pr_('put', '/deals/' + id, { stage_id: Number(idP) }); marcarPAFechado_(id, agora, 'já estava perdida → movida p/ Perdido'); }
         res.jaEstavam++; continue;
       }
@@ -5709,21 +5439,21 @@ function fecharPerdidos_(props, segMax) {
         corpo.stage_id = Number(idP);
       }
       try { pr_('put', '/deals/' + id, corpo); }
-      catch (e) {                                        // motivo de perda recusado: tenta só com status (+ etapa)
+      catch (e) {
         if (!modelo.campo) throw e;
         const c2 = Object.assign({}, corpo); delete c2[modelo.campo]; pr_('put', '/deals/' + id, c2);
       }
       const v = pr_('get', '/deals/' + id), dv = (v && v.data && (v.data.data || v.data)) || {};
       if (situacaoDeal_(dv) === 'Aberta') { res.falhas.push([id, 'PipeRun aceitou mas o card continua aberto (status ' + dv.status + ')']); if (pa) marcarPAFechado_(id, agora, 'movido, mas não ficou perdido'); continue; }
       if (pa) { res.pontoAtencao++; marcarPAFechado_(id, agora, 'movido p/ Perdido e marcado perdida'); } else res.perdidos++;
-      r[6] = situacaoDeal_(dv);                          // foto local já reflete (a próxima foto registra o movimento)
+      r[6] = situacaoDeal_(dv);
     } catch (e) {
       res.falhas.push([id, String(e.message || e).slice(0, 120)]);
       if (/429|cota|quota/i.test(String(e))) break;
     }
   }
   props.setProperty('PERDIDO_RESUMO', JSON.stringify(Object.assign(res, { falhas: res.falhas.slice(0, 15) })));
-  if (res.falhas.length >= 3 && !res.perdidos && !res.pontoAtencao) props.deleteProperty('PERDA_MODELO');   // recalibra na próxima
+  if (res.falhas.length >= 3 && !res.perdidos && !res.pontoAtencao) props.deleteProperty('PERDA_MODELO');
   return res;
 }
 function fecharPerdidosMenu() {
@@ -5783,7 +5513,7 @@ function arrumarMovimentos_(movAba, etapas) {
 
 var __MOVS = null, __MOVS_TS = 0, __MOVS_ON = false;
 function lerMovimentos_() {
-  if (__MOVS_ON && __MOVS) return __MOVS;   // v122: dentro do cálculo do painel lê 1x (antes lia 4x)
+  if (__MOVS_ON && __MOVS) return __MOVS;
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MOV);
   const n = aba ? aba.getLastRow() : 0;
   __MOVS = n > 1 ? aba.getRange(2, 1, n - 1, 8).getValues().filter(r => r[0]) : []; __MOVS_TS = Date.now();
@@ -5792,7 +5522,7 @@ function lerMovimentos_() {
 function lerFotoFunil_() {
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_FUNIL);
   const n = aba ? aba.getLastRow() : 0;
-  return n > 1 ? aba.getRange(2, 1, n - 1, 9).getValues().filter(r => r[0] && !/outra\s*promotoria/i.test(String(r[3] || ''))) : [];   // v145: etapa VENDAS DE OUTRA PROMOTORIA fica fora de tudo
+  return n > 1 ? aba.getRange(2, 1, n - 1, 9).getValues().filter(r => r[0] && !/outra\s*promotoria/i.test(String(r[3] || ''))) : [];
 }
 /** Horas entre duas datas sem contar sábado e domingo (horário de Brasília). */
 function horasUteis_(ini, fim) {
@@ -5800,7 +5530,7 @@ function horasUteis_(ini, fim) {
   let t = new Date(ini).getTime(), f = new Date(fim).getTime(), ms = 0;
   while (t < f) {
     const local = t - SP;
-    const fimDia = Math.floor(local / DIA) * DIA + DIA + SP;          // próxima meia-noite em SP
+    const fimDia = Math.floor(local / DIA) * DIA + DIA + SP;
     const dow = new Date(local).getUTCDay();
     const ate = Math.min(fimDia, f);
     if (dow !== 0 && dow !== 6) ms += ate - t;
@@ -5837,7 +5567,7 @@ function verificarRelatorioFunil_() {
   if (!props.getProperty('FUNIL_INICIO')) return;
   if (Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') < CFG.HORA_RELATORIO) return;
   const dOntem = addDias_(hojeStr_(), -1), ontem = diaStr_(dOntem);
-  if (Number(props.getProperty('FUNIL_INICIO')) > new Date(ontem + 'T23:59:59-03:00').getTime()) return;   // monitoramento começou hoje
+  if (Number(props.getProperty('FUNIL_INICIO')) > new Date(ontem + 'T23:59:59-03:00').getTime()) return;
   if (props.getProperty('RELATORIO_FUNIL_ULTIMO_DIA') !== ontem) {
     if (enviarRelatorioFunil_(dOntem, false)) props.setProperty('RELATORIO_FUNIL_ULTIMO_DIA', ontem);
   }
@@ -5847,7 +5577,7 @@ function verificarRelatorioFunil_() {
   if (props.getProperty('RELATORIO_EQUIPES_ULTIMO_DIA') !== ontem && props.getProperty('FUNIL_ULTIMA_FOTO')) {
     try { if (enviarPainelEquipes_(dOntem, false)) props.setProperty('RELATORIO_EQUIPES_ULTIMO_DIA', ontem); } catch (e) { Logger.log('Desempenho por equipe (e-mail): ' + e); }
   }
-  // v135: aviso aos gestores (Valdecir e Joana) — cards parados há +5 dias em Aguardando documentação (dias úteis, 1x por dia)
+
   const hojeD = diaStr_(hojeStr_());
   if (props.getProperty('AGDOC5_ULTIMO_DIA') !== hojeD && retrabDiaUtil_(new Date())) {
     try { avisoAgDoc5_(false); props.setProperty('AGDOC5_ULTIMO_DIA', hojeD); } catch (e) { Logger.log('Aviso Ag. doc +5 dias: ' + e); }
@@ -5872,10 +5602,7 @@ function modoExclusivoMenu() {
   else return ui.alert('Número inválido.');
   try { gravarStatus_(); } catch (e) {}
 }
-// v150: REDISTRIBUIR os Novo lead parados de um(a) vendedor(a) entre quem o Kalyl escolher (ex.: Vitor faltou → todos da Consolação).
-// Mexe só em card ABERTO em Novo lead com o dono de origem (confere AGORA no PipeRun, card por card). Troca o responsável no PipeRun,
-// a vendedora na planilha e nos registros. Mais antigo primeiro, um para cada, quem tem menos Novo lead recebe antes.
-// Destino de outra equipe: o card vai para o Novo lead do funil da equipe dele(a).
+
 function redistribuirAgora_(origem, destinos, segMax) {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('PIPERUN_TOKEN')) throw new Error('PipeRun sem token.');
@@ -5887,8 +5614,7 @@ function redistribuirAgora_(origem, destinos, segMax) {
   if (!foto.length) throw new Error('O funil ainda não foi lido (aguarde 5 min e tente de novo).');
   const cand = foto.filter(f => String(f[6]) === 'Aberta' && ehNovoLead_(f[3]) && nomesOrigem.indexOf(semAcento_(f[4])) >= 0)
     .map(f => ({ id: String(f[0]), desde: f[8] instanceof Date ? f[8].getTime() : (retrabData_(f[8]) || new Date(0)).getTime() }));
-  // v207 (Kalyl 21/11): com o freio de cota a foto do funil fica velha (horas) e os leads que chegaram depois dela NÃO eram achados → "0 de N".
-  // Agora busca TAMBÉM direto no PipeRun os cards abertos dessa pessoa na etapa Novo lead de cada funil (principal + equipes).
+
   try {
     const ja = {}; cand.forEach(c => { ja[c.id] = 1; });
     const etapasNL = [Number(props.getProperty('PIPERUN_STAGE') || 0)];
@@ -5964,9 +5690,7 @@ function redistribuirMenu() {
 }
 
 // ===================== v207: RESPONSÁVEL TROCADO À MÃO NO PIPERUN → PLANILHA =====================
-// Pedido do Kalyl (21/11): ele troca o responsável direto no PipeRun (plantão do fim de semana). A automação lê o dono ATUAL de cada card
-// aberto no PipeRun e atualiza a coluna Vendedora da planilha (e o _registros). NÃO mexe em nada no PipeRun.
-// tudo=true: todos os cards abertos dos funis das equipes (menu); tudo=false: só os parados em Novo lead (automático, a cada 10 min).
+
 function donoDoPipeRun_(props, tudo, segMax) {
   if (!props.getProperty('PIPERUN_TOKEN')) return null;
   const t0 = Date.now(); let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
@@ -5988,7 +5712,7 @@ function donoDoPipeRun_(props, tudo, segMax) {
       if (Date.now() - t0 > (segMax || 120) * 1000) { incompleto = true; break; }
       const lst = prLista_(pr_('get', `/deals?show=200&page=${pg}&status=0&${f.q}`));
       lst.forEach(d => { if (Number(d.status || 0) !== 0 || !f.ok(d)) return; lidos++;
-        const lr = linhaDeal[String(d.id)]; if (!lr) return;                                   // card fora do Projeto Hapvida (troca/ativa/SMS): não tem linha na planilha
+        const lr = linhaDeal[String(d.id)]; if (!lr) return;
         const v = porId[String(d.owner_id || '')]; if (!v) { if (d.owner_id) semUsuario[d.owner_id] = 1; return; }
         const pl = ondeId[lr.id];
         if (pl && semAcento_(pl.v) !== semAcento_(v)) { pl.aba.getRange(pl.linha, pl.col).setValue(v); mud.push({ deal: String(d.id), lead: lr.id, de: pl.v || '—', para: v }); pl.v = v; }
@@ -6019,7 +5743,7 @@ function donoDoPipeRunMenu() {
 function testarRelatorioFunilMenu() {
   const ui = SpreadsheetApp.getUi();
   try {
-    const lock = LockService.getScriptLock();           // não roda junto com a rodada automática (evita movimento duplicado)
+    const lock = LockService.getScriptLock();
     if (lock.tryLock(60000)) { try { monitorarFunil_(); } finally { lock.releaseLock(); } }
     enviarRelatorioFunil_(hojeStr_(), true);
     enviarRelatorioFunil_(hojeStr_(), true, 'cobranca');
@@ -6036,7 +5760,7 @@ function contarEntradas_(movs, a, b) {
   movs.forEach(r => {
     const d = diaStr_(new Date(r[0]));
     if (d < a || d > b) return;
-    const ev = eventosHapvida_(r); if (!ev.length) return;   // movimento entre etapas internas não conta
+    const ev = eventosHapvida_(r); if (!ev.length) return;
     out.total += ev.length; out.oport[String(r[1])] = 1;
     ev.forEach(k => { if (out[k]) { out[k].qtd++; out[k].valor += Number(r[6]) || 0; out[k].vidas += vd(r[1]); } });
   });
@@ -6093,13 +5817,13 @@ function tabelaHojeTotal_(D, T) {
 
 function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
   if (modo === 'cobranca' && !unidade && (CFG.UNIDADES || []).length) {
-    // pendências: um e-mail por unidade, cada gestor(a) só com o próprio time (Valdecir → Mogi, Joana → Consolação)
+
     let ok = true;
     const props0 = PropertiesService.getScriptProperties();
     CFG.UNIDADES.forEach(u => {
       if (!teste && !emailGestor_(u)) return;
       const k = 'COBR_OK_' + diaStr_(dRef) + '_' + semAcento_(u.nome).replace(/[^a-z]/g, '');
-      if (!teste && props0.getProperty(k) === '1') return;                  // já enviado (rodada anterior cortada no meio): não repete
+      if (!teste && props0.getProperty(k) === '1') return;
       try { if (enviarRelatorioFunil_(dRef, teste, 'cobranca', u)) { if (!teste) props0.setProperty(k, '1'); } else ok = false; }
       catch (e) { ok = false; Logger.log('Pendências ' + u.nome + ': ' + e); }
     });
@@ -6116,23 +5840,22 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
   const movs = lerMovimentos_();
   const ate = x => (diaStr_(x) < dia ? diaStr_(x) : dia);
   const D = contarEntradas_(movs, dia, dia), S = contarEntradas_(movs, diaStr_(semIni), ate(semFim)), M = contarEntradas_(movs, diaStr_(mesIni), ate(mesFim));
-  const T = contarEntradas_(movs, '0000-00-00', dia);                       // acumulado desde o início do monitoramento
+  const T = contarEntradas_(movs, '0000-00-00', dia);
   const doDia = movs.filter(r => diaStr_(new Date(r[0])) === dia).sort((x, y) => new Date(x[0]) - new Date(y[0]));
 
-  // posição atual das etapas-chave + valores zerados
   const foto = lerFotoFunil_();
   const pos = {}; ETAPAS_CHAVE.forEach(e => { pos[e.nome] = { qtd: 0, valor: 0, vidas: 0 }; });
   const zerados = [];
-  // cobrança de valor: só da etapa NEGOCIAÇÃO em diante (Ponto de atenção fica de fora)
+
   let etZ = {}; try { etZ = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-  // a partir de FOLLOW UP (antiga Negociação | F. Up); "Negociação com estudo" fica de fora
+
   const idNeg = Object.keys(etZ).find(id => /follow|f\. ?up/.test(semAcento_(etZ[id].nome))) || Object.keys(etZ).find(id => /negociacao/.test(semAcento_(etZ[id].nome)) && !/estudo/.test(semAcento_(etZ[id].nome)));
   const ordemNeg = idNeg ? etZ[idNeg].ordem : null;
   const cobraValor = r => {
     if (ehPontoAtencao_(r[3]) || String(r[6]) === 'Perdida') return false;
     const et = etZ[String(r[2])];
     if (ordemNeg != null && et) return et.ordem >= ordemNeg;
-    return ['Follow up', 'Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(etapaChave_(r[3])) >= 0;   // sem a lista de etapas: etapas-chave depois de Reunião
+    return ['Follow up', 'Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(etapaChave_(r[3])) >= 0;
   };
   foto.forEach(r => {
     if (cobraValor(r) && !(Number(r[5]) > 0)) zerados.push(r);
@@ -6142,13 +5865,13 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
   });
   let parados = paradosNovoLead_(foto, new Date());
   let avancados = []; try { avancados = orcamentosAvancados_(foto, etZ); } catch (e) { Logger.log('Orçamentos avançados: ' + e); }
-  if (unidade) {                                        // só o time da unidade (pelo responsável do card)
+  if (unidade) {
     const doTime = nome => unidadeDe_(nome) === unidade;
     for (let k = zerados.length - 1; k >= 0; k--) if (!doTime(zerados[k][4])) zerados.splice(k, 1);
     parados = parados.filter(x => doTime(x.r[4]));
     avancados = avancados.filter(a => doTime(a.resp));
   }
-  // 1ª vez com esta regra: o que já estava em Ponto de atenção até ontem já foi reportado (não repete)
+
   if (props.getProperty('PA_V1') !== '1' && !teste) {
     try { marcarPAReportados_(casosPontoAtencao_(foto, movs, diaStr_(addDias_(dRef, -1)))); } catch (e) {}
     props.setProperty('PA_V1', '1');
@@ -6157,12 +5880,12 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
   const fmtDH = d => { const t = d instanceof Date ? d : new Date(d); return isNaN(t) ? '' : Utilities.formatDate(t, CFG.TZ, "dd/MM/yyyy 'às' HH:mm"); };
   const blocoAtencao = blocoAtencao_(atencao, '🚩 Ponto de atenção — novos para reportar à Hapvida',
     'Casos que a equipe moveu para PONTO DE ATENÇÃO e ainda não foram enviados (ex.: cliente diz que já contratou e não deveria ter virado lead). Os já enviados não se repetem; o fechamento do mês traz todos.');
-  // posição de TODAS as etapas do funil, na ordem do PipeRun (abertas; perdidas/ganhas fora)
+
   let etapasF = {}; try { etapasF = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
   const ordemEt = Object.keys(etapasF).sort((a, b) => etapasF[a].ordem - etapasF[b].ordem);
   const posTodas = {}; ordemEt.forEach(id => { posTodas[id] = { nome: etapasF[id].nome, qtd: 0, valor: 0 }; });
   foto.forEach(r => {
-    if (String(r[6]) === 'Perdida') return;              // v90: Em contrato / Implantado ficam GANHA e continuam na posição
+    if (String(r[6]) === 'Perdida') return;
     const id = String(r[2]);
     if (!posTodas[id]) { posTodas[id] = { nome: String(r[3]), qtd: 0, valor: 0 }; ordemEt.push(id); }
     posTodas[id].qtd++; posTodas[id].valor += Number(r[5]) || 0;
@@ -6172,7 +5895,7 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
   const MAX = 120;
   const td = (t, extra) => `<td style="padding:8px 6px;border-bottom:1px solid #EEF2FF;font-size:12px;color:#111;vertical-align:top;${extra || ''}">${t}</td>`;
   const th = t => `<td bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  // resumo: quantas foram para cada etapa + botão que abre a aba com todas as movimentações do dia
+
   const movAbaRef = SpreadsheetApp.getActive().getSheetByName(ABA_MOV);
   let linkMov = SpreadsheetApp.getActive().getUrl();
   if (movAbaRef) {
@@ -6181,7 +5904,7 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
       const k = datas.findIndex(x => x[0] && diaStr_(new Date(x[0])) === dia); if (k >= 0) primeira = k + 2; } catch (e) {}
     linkMov += `#gid=${movAbaRef.getSheetId()}&range=A${primeira}`;
   }
-  // visão da Hapvida: só os grupos (saída de Novo lead = Tratativa iniciada; etapas internas não aparecem)
+
   const porDestino = {}; let nEventos = 0;
   doDia.forEach(r => eventosHapvida_(r).forEach(g => { porDestino[g] = (porDestino[g] || 0) + 1; nEventos++; }));
   const resumoMov = nEventos ? `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
@@ -6196,7 +5919,7 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
         ${td(Number(r[6]) > 0 ? brl_(r[6]) : '<span style="color:#DC2626;">R$ 0,00</span>', 'white-space:nowrap;')}</tr>`).join('')}
     </table>${doDia.length > MAX ? destaque_(`➕ E mais <b>${doDia.length - MAX}</b> movimentações neste dia.`) : ''}`
     : destaque_('Nenhuma oportunidade mudou de etapa neste dia.');
-  // ---- blocos de alerta em tabela (mesmo padrão visual) ----
+
   const separa = t => { const p = String(t || '').split(' | '); return { nome: p[0] || '', tel: p.slice(1).join(' | ') }; };
   const curtoEtapa = n => etapaChave_(n) || String(n || '');
   const cartaoAlerta = (cor, fundo, titulo, sub, cab, linhas, extra) => `
@@ -6234,7 +5957,7 @@ function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
     avancados.map(a => [`<b>${esc_(a.nome)}</b>`, esc_(a.tel), `<b style="color:#7C3AED;">${esc_(a.status)}</b>${a.nu ? `<br><span style="color:#6B7280;">nº ${esc_(a.nu)}</span>` : ''}`, esc_(a.etapa), esc_(a.resp || '—')])) : '';
   if (modo === 'blocos') return { blocoZerados, blocoParados, blocoAvancados, zerados: zerados.length, parados: parados.length };
   if (modo === 'cobranca') {
-    // e-mail enxuto para o Valdecir: valor zerado + parados em Novo lead + orçamento avançado com card atrasado (não envia se não houver nada)
+
     if (!zerados.length && !parados.length && !avancados.length) return true;
     const paraC = teste ? destinatarios_('EMAIL_ERRO') : unidade ? emailGestor_(unidade) : destinatarios_('EMAIL_COBRANCA');
     if (!paraC) return true;
@@ -6341,9 +6064,9 @@ function baseDesempenho_() {
   const ids = Object.keys(etapas), ordemMin = Math.min.apply(null, ids.map(k => etapas[k].ordem).concat([Infinity]));
   const primeiraId = String(ids.find(k => etapas[k].ordem === ordemMin) || props.getProperty('PIPERUN_STAGE') || '');
   const primeiraNome = semAcento_((etapas[primeiraId] || {}).nome || props.getProperty('PIPERUN_STAGE_NOME') || 'novo lead');
-  const saida = {};   // oportunidade → 1ª saída de Novo lead
+  const saida = {};
   lerMovimentos_().forEach(m => { const id = String(m[1]); if (semAcento_(m[3]) === primeiraNome && !saida[id]) saida[id] = new Date(m[0]); });
-  // orçamentos por oportunidade (telefone principal, celular/WhatsApp ou número do resumo do bot)
+
   const orcDeal = {};
   try {
     const hist = linhasOrcHist_() || [], mt = mapaTelDeal_();
@@ -6391,10 +6114,10 @@ function blocoGanhos_(dRef) {
   const diaDe = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, CFG.TZ, 'yyyy-MM-dd') : (m => m ? `${m[3]}-${m[2]}-${m[1]}` : '')(String(v || '').match(/(\d{2})\/(\d{2})\/(\d{4})/));
   const horaDe = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, CFG.TZ, 'HH:mm') : (String(v || '').match(/\d{2}:\d{2}/) || [''])[0];
   const num = v => typeof v === 'number' ? v : Number(String(v || '0').replace(/\./g, '').replace(',', '.')) || 0;
-  const ult = {};   // último ganho de cada oportunidade
+  const ult = {};
   lerMovimentos_().forEach(r => { if (String(r[4]) === 'Ganha') ult[String(r[1])] = r; });
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-  const ganhos = Object.keys(ult).map(k => ult[k]).filter(r => !foto[String(r[1])] || String(foto[String(r[1])][6]) === 'Ganha');   // reaberto depois: sai da conta
+  const ganhos = Object.keys(ult).map(k => ult[k]).filter(r => !foto[String(r[1])] || String(foto[String(r[1])][6]) === 'Ganha');
   const doDia = ganhos.filter(r => diaDe(r[0]) === dia), doMes = ganhos.filter(r => diaDe(r[0]) >= mesIni && diaDe(r[0]) <= dia);
   const final = e => /contrato|implant|documenta|assinatura/i.test(semAcento_(e));
   const por = {}; doMes.forEach(r => { const v = String(r[5] || '—').split(' ')[0]; por[v] = por[v] || { n: 0, valor: 0 }; por[v].n++; por[v].valor += num(r[6]); });
@@ -6415,7 +6138,7 @@ function enviarRelatorioInterno_(dRef, teste) {
   const base = baseDesempenho_();
   const D = tabelaDesempenho_(base, dia, dia), S = tabelaDesempenho_(base, diaStr_(semIni), dia), M = tabelaDesempenho_(base, diaStr_(mesIni), dia);
   const bloco = (titulo, sub, T) => `<div style="font-size:14px;font-weight:bold;color:#111;margin:22px 0 4px 0;">${titulo}</div><div style="font-size:12px;color:#6B7280;margin-bottom:8px;">${sub}</div>${T.html}`;
-  // onde cada cliente com orçamento parou (oportunidades abertas, sem venda concluída)
+
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const abaO = SpreadsheetApp.getActive().getSheetByName(ABA_ORC);
   const onde = [];
@@ -6521,7 +6244,6 @@ function sincronizar_(enviarEmail, extras) {
   prepararPlanilha_();
   const reg = ss.getSheetByName(CFG.ABA_REG);
 
-  // Estado salvo: id → {linha no _registros, updatedAt}, telefone → id original
   const regAtual = lerRegistros_(reg);
   const porId = {};
   const telOriginal = {};
@@ -6542,7 +6264,7 @@ function sincronizar_(enviarEmail, extras) {
     const ja = {}; brutos.forEach(l => { ja[l.id] = 1; });
     extras.forEach(l => { if (!ja[l.id]) brutos.push(l); });
   }
-  // v104: a busca no portal demora; relê a memória AGORA (outra execução pode ter gravado no meio) — evita lead em dobro
+
   SpreadsheetApp.flush();
   lerRegistros_(reg).forEach((r, i) => {
     const k = String(r[0]); if (porId[k]) return;
@@ -6551,9 +6273,8 @@ function sincronizar_(enviarEmail, extras) {
     if (t && r[3] === 'Verdadeiro' && !telOriginal[t]) telOriginal[t] = r[0];
   });
 
-  // telefone → {aba, linha} em todas as abas de mês (1 leitura por aba)
   const linhaPorTel = {};
-  const idNaAba = {};                                     // v104: ID já está numa aba de mês → nunca entra de novo
+  const idNaAba = {};
   const mapas = {};
   const mapaDe = aba => (mapas[aba.getName()] = mapas[aba.getName()] || mapaColunas_(aba));
   abasMes_().forEach(aba => {
@@ -6569,9 +6290,9 @@ function sincronizar_(enviarEmail, extras) {
   brutos.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
 
   const novos = [], novosReg = [], updReg = [], porAba = {};
-  const alvosExtras = [];                                 // campos sem coluna → coluna nova (gravarExtras_)
+  const alvosExtras = [];
   const alvoDe = (tel, extras) => { if (Object.keys(extras).length && tel && linhaPorTel[tel]) alvosExtras.push({ ref: linhaPorTel[tel], extras }); };
-  const proxLinha = {};                                   // próxima linha livre por aba (escrita em lote)
+  const proxLinha = {};
   brutos.forEach(lead => {
     const id = String(lead.id);
     const tel = soNumeros_(lead.contactPhone);
@@ -6581,7 +6302,7 @@ function sincronizar_(enviarEmail, extras) {
     const extras = camposExtras_(lead);
 
     if (visto) {
-      // já registrado: só reprocessa se o portal atualizou o lead (bot completou dados)
+
       if (upd && upd !== visto.upd) {
         if (tel && linhaPorTel[tel]) completarVazios_(linhaPorTel[tel], montarLinha_(lead));
         updReg.push({ linha: visto.linhaReg, upd });
@@ -6602,7 +6323,7 @@ function sincronizar_(enviarEmail, extras) {
     }
 
     if (tel) telOriginal[tel] = lead.id;
-    const aba = obterAbaMes_(criado);                      // aba do mês em que o lead caiu
+    const aba = obterAbaMes_(criado);
     const nome = aba.getName();
     if (!porAba[nome]) { porAba[nome] = { aba, linhas: [], refs: [] }; proxLinha[nome] = aba.getLastRow() + 1; }
     proxLinha[nome]++;
@@ -6614,7 +6335,6 @@ function sincronizar_(enviarEmail, extras) {
     novos.push(linha);
   });
 
-  // grava em lote, sempre embaixo (mais antigo em cima, mais recente na última linha)
   Object.keys(porAba).forEach(nome => {
     const { aba, linhas } = porAba[nome];
     const mapa = mapaColunas_(aba);
@@ -6638,17 +6358,15 @@ function sincronizar_(enviarEmail, extras) {
   try { distribuirFila_(); } catch (e) { Logger.log('Fila de distribuição: ' + e); PropertiesService.getScriptProperties().setProperty('FILA_ERRO', String(e.message || e).slice(0, 300)); }
 
   if (enviarEmail) {
-    // acumula na fila; envia 1 e-mail por janela de 10 min (só se houver lead)
-    // só avisa lead que caiu depois da instalação (histórico importado nunca vira "lead novo")
-    // lead criado até 12h antes também entra (o portal pode distribuir com atraso); histórico mais antigo não
+
     const corte = Math.min(Number(PropertiesService.getScriptProperties().getProperty('INSTALADO_EM') || 0) - 30 * 60000, Date.now() - 12 * 3600000);
     const fila = lerPendentes_().concat(novos.filter(d => d[1] instanceof Date && d[1].getTime() >= corte).map(compactar_));
     const props = PropertiesService.getScriptProperties();
     const ultimo = Number(props.getProperty('ULTIMO_AVISO_TS') || 0);
     const agora = Date.now();
-    const janelaOk = !silencio_() && agora - ultimo >= (janelaAviso_() * 60000 - 30000);   // 23h–6h: acumula para o lote das 6h
+    const janelaOk = !silencio_() && agora - ultimo >= (janelaAviso_() * 60000 - 30000);
     if (fila.length && janelaOk) {
-      // relê os dados atuais da planilha: se o bot completou o lead depois, o e-mail já sai completo
+
       const atualizada = fila.map(d => {
         const alvo = linhaPorTel[soNumeros_(d[3])];
         if (!alvo) return d;
@@ -6690,7 +6408,7 @@ function recuperarForaDoFluxo_() {
   const desde = Math.min.apply(null, faltam.map(r => new Date(r[1]).getTime())) - 60000;
   const leads = buscarRecentes_(obterToken_(false), desde).filter(l => ids[String(l.id)]).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   const achados = {}; leads.forEach(l => { achados[String(l.id)] = 1; });
-  faltam.forEach(r => { if (!achados[String(r[0])]) ignorar[String(r[0])] = 1; });   // não existe mais no portal: não procura de novo
+  faltam.forEach(r => { if (!achados[String(r[0])]) ignorar[String(r[0])] = 1; });
   props.setProperty('RECUP_IGNORAR', JSON.stringify(ignorar));
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm'), feitos = [];
   leads.forEach(l => {
@@ -6717,8 +6435,8 @@ function recuperarForaDoFluxo_() {
 }
 
 function compactar_(d) {
-  // só os campos usados no e-mail; o resto fica vazio para caber mais leads na fila
-  const usados = [0, 1, 2, 3, 4, 5, 6, 9, 11, 13, 14, 16];   // 11 = Contratação (selo PJ)
+
+  const usados = [0, 1, 2, 3, 4, 5, 6, 9, 11, 13, 14, 16];
   return d.slice(0, 17).map((v, i) => {
     if (!usados.includes(i)) return '';
     if (v instanceof Date) return v.toISOString();
@@ -6750,18 +6468,17 @@ function montarLinha_(x) {
 }
 
 function completarVazios_(alvo, nova) {
-  // alvo.pendente = linha ainda não gravada nesta rodada; alvo.linha = linha já existente na aba
+
   const mapa = alvo.pendente ? null : (alvo.mapa || mapaColunas_(alvo.aba));
   const atual = alvo.pendente || lerCanonica_(alvo.aba, alvo.linha, mapa);
   const antes = atual.slice();
-  // o registro parcial do bot vem sem cidade informada; quando chega a versão completa,
-  // a cidade/UF do portal passa a ser a que o próprio lead informou
+
   if (!atual[7] && nova[7]) { atual[5] = nova[5]; atual[6] = nova[6]; }
-  for (let c = 2; c < COLS_DADOS; c++) {          // nunca mexe em ID nem Recebido em
+  for (let c = 2; c < COLS_DADOS; c++) {
     if ((atual[c] === '' || atual[c] === null) && nova[c] !== '' && nova[c] != null) atual[c] = nova[c];
   }
   if (alvo.pendente) return;
-  // grava só as células que mudaram (não toca em colunas da equipe nem em células editadas)
+
   atual.forEach((v, i) => {
     if (v !== antes[i] && mapa[COLUNAS[i]]) alvo.aba.getRange(alvo.linha, mapa[COLUNAS[i]]).setValue(v);
   });
@@ -6778,7 +6495,7 @@ function verificarRelatorio_() {
   if (props.getProperty('RELATORIO_ULTIMO_DIA') !== ontem) {
     if (enviarRelatorio_(dOntem, false)) props.setProperty('RELATORIO_ULTIMO_DIA', ontem);
   }
-  // ontem foi o último dia do mês → fechamento mensal em e-mail separado
+
   const mesOntem = ontem.slice(0, 7);
   if (diaStr_(hojeStr_()).slice(0, 7) !== mesOntem && props.getProperty('RELATORIO_ULTIMO_MES') !== mesOntem) {
     if (enviarRelatorioMensal_(dOntem, false)) props.setProperty('RELATORIO_ULTIMO_MES', mesOntem);
@@ -6816,7 +6533,6 @@ function enviarRelatorioMensal_(dRef, teste) {
   let pico = null;
   Object.keys(porDia).forEach(d => { if (!pico || porDia[d].ver > porDia[pico].ver) pico = d; });
 
-  // semanas (domingo a sábado) recortadas dentro do mês
   const linhas = [];
   let ini = mesIni, n = 1;
   while (diaStr_(ini) <= b) {
@@ -6870,12 +6586,12 @@ function enviarRelatorioMensal_(dRef, teste) {
 
 /** @param dRef Date (meio-dia do dia de referência, fuso SP) */
 function enviarRelatorio_(dRef, teste) {
-  if (!teste && CFG.RELATORIO_DIARIO_LIGADO === false) return true;   // v180 (Kalyl 16/11): "📊 Relatório de leads" diário DESLIGADO — não envia mais (conta como feito)
+  if (!teste && CFG.RELATORIO_DIARIO_LIGADO === false) return true;
   const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_RELATORIO');
   if (!para) { Logger.log('EMAIL_RELATORIO não configurado.'); return true; }
 
   const dia = diaStr_(dRef);
-  const dow = diaSemana_(dRef);   // 0 = domingo
+  const dow = diaSemana_(dRef);
   const semIni = addDias_(dRef, -dow), semFim = addDias_(semIni, 6);
   const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
   const mesFim = addDias_(meioDia_(Utilities.formatDate(addDias_(mesIni, 32), CFG.TZ, 'yyyy-MM-01')), -1);
@@ -6883,7 +6599,7 @@ function enviarRelatorio_(dRef, teste) {
   const regs = lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG));
   let plPJ = {}; try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { if (pl[k].pj) plPJ[k] = 1; }); } catch (e) {}
   const contar = (ini, fim) => {
-    const a = diaStr_(ini), b = diaStr_(fim) < dia ? diaStr_(fim) : dia; // nunca passa do dia de referência
+    const a = diaStr_(ini), b = diaStr_(fim) < dia ? diaStr_(fim) : dia;
     let total = 0, ver = 0, pj = 0;
     regs.forEach(r => {
       const d = Utilities.formatDate(new Date(r[1]), CFG.TZ, 'yyyy-MM-dd');
@@ -6942,16 +6658,16 @@ function enviarRelatorio_(dRef, teste) {
  */
 function enviarAviso_(itens, url, teste, desde, ate) {
   if (teste) return enviarAvisoPara_(destinatarios_('EMAIL_ERRO'), itens, url, true, desde, ate);
-  if (CFG.AVISO_LEAD_NOVO === false) return true;   // desligado a pedido (31/10): o CRM já alerta a vendedora; a fila de avisos é descartada
+  if (CFG.AVISO_LEAD_NOVO === false) return true;
   const todos = destinatarios_('EMAIL_AVISO');
   const us = CFG.UNIDADES || [];
   const gest = us.map(u => ({ u, para: emailGestor_(u) }));
   const ehGestor = {}; gest.forEach(g => g.para.split(',').filter(Boolean).forEach(e => { ehGestor[e.toLowerCase()] = 1; }));
   const geral = todos.split(',').filter(e => e && !ehGestor[e.toLowerCase()]).join(',');
-  // gestor(a) da 1ª unidade (Valdecir) só recebe se estiver em EMAIL_AVISO (como sempre foi)
+
   const naLista = {}; todos.split(',').filter(Boolean).forEach(e => { naLista[e.toLowerCase()] = 1; });
   let vendPorId = {}; try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { vendPorId[k] = pl[k].vendedora; }); } catch (e) {}
-  // gestor(a) cujo time recebeu TODOS os leads do lote vai junto no e-mail geral (1 e-mail só, como antes)
+
   const separados = [], junto = geral ? geral.split(',') : [];
   gest.forEach((g, k) => {
     const para = g.para.split(',').filter(e => e && (k > 0 || naLista[e.toLowerCase()]));
@@ -6962,7 +6678,7 @@ function enviarAviso_(itens, url, teste, desde, ate) {
   });
   if (!junto.length && !separados.length) { Logger.log('EMAIL_AVISO não configurado.'); return true; }
   const ok = junto.length ? enviarAvisoPara_(junto.join(','), itens, url, false, desde, ate) : true;
-  if (!ok) return false;                                // cota: fica tudo pendente (ninguém recebe repetido)
+  if (!ok) return false;
   separados.forEach(x => { try { enviarAvisoPara_(x.para, x.meus, url, false, desde, ate, true); } catch (e) { Logger.log('Aviso ' + x.g.u.nome + ': ' + e); } });
   return true;
 }
@@ -6975,7 +6691,7 @@ function enviarAvisoPara_(para, itens, url, teste, desde, ate, doTime) {
   const janela = `${hm(desde)} às ${hm(ate)}`;
   const assunto = (teste ? '[TESTE] ' : '') +
     `🔔 ${qtd} ${qtd === 1 ? 'lead novo disponível' : 'leads novos disponíveis'} (${janela})`;
-  const MAX_CARTOES = 40;                                  // acima disso o Gmail corta a mensagem
+  const MAX_CARTOES = 40;
   const extraCartoes = Math.max(0, itens.length - MAX_CARTOES);
   let vendPorId = {};
   try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { vendPorId[k] = pl[k].vendedora; }); } catch (e) {}
@@ -7072,7 +6788,7 @@ function destinatarios_(chave) {
     .split(/[,;]/).map(s => s.trim()).filter(Boolean).join(',');
 }
 /** Envia respeitando a cota diária do Google; se não houver cota, retorna false (fica pendente). */
-var __CAPTURA = null;   // modo "juntar": em vez de enviar, guarda (usado no reenvio unificado)
+var __CAPTURA = null;
 var __DRENANDO = false;
 function contaAtual_() { try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; } }
 /** v112: guarda o e-mail na aba oculta _fila_emails (HTML em pedaços de 45 mil caracteres — limite da célula é 50 mil). */
@@ -7095,7 +6811,7 @@ function drenarEmails_(soAntigos) {
     if (soAntigos && ts > limite) continue;
     const html = r.slice(5, 5 + (Number(r[4]) || 1)).join('');
     __DRENANDO = true; let ok = false; try { ok = enviar_(String(r[1]), String(r[3]), html, String(r[2] || '') || undefined); } finally { __DRENANDO = false; }
-    if (ok) { apagar.push(i + 2); n++; } else break;               // cota acabou: o resto espera
+    if (ok) { apagar.push(i + 2); n++; } else break;
   }
   apagar.reverse().forEach(l => a.deleteRows(l, 1));
   return n;
@@ -7111,7 +6827,7 @@ function souContaEmail_() { return !CFG.CONTA_EMAIL || contaAtual_() === String(
 
 function enviar_(para, assunto, html, cc) {
   if (__CAPTURA) { __CAPTURA.push({ para: String(para || ''), cc: String(cc || ''), assunto: String(assunto || ''), html: String(html || '') }); return true; }
-  // v112: só a CFG.CONTA_EMAIL envia; a outra conta coloca na fila (aba oculta _fila_emails) e a conta de e-mail manda na rodada dela
+
   if (CFG.CONTA_EMAIL && contaAtual_() !== String(CFG.CONTA_EMAIL).toLowerCase() && !__DRENANDO && !/\[TESTE\]/.test(String(assunto))) {
     try { enfileirarEmail_(para, assunto, html, cc); logEmail_(para, cc, assunto, '📤 na fila — sai pela ' + CFG.CONTA_EMAIL, '—'); return true; }
     catch (e) { Logger.log('Fila de e-mail falhou, envio direto: ' + e); }
@@ -7121,7 +6837,7 @@ function enviar_(para, assunto, html, cc) {
   try {
     resto = MailApp.getRemainingDailyQuota();
     if (resto < n) { Logger.log('Cota diária de e-mail esgotada; ficará pendente.'); logEmail_(para, cc, assunto, '⏸️ NÃO ENVIADO — cota de e-mail esgotada (' + resto + ' restantes); tenta de novo', resto); return false; }
-    // v94: o mesmo relatório (assunto + destinatários) não sai 2x no mesmo dia, mesmo se a rodada for cortada antes de marcar "enviado"
+
     const repetivel = /teste|auditoria|lead novo|leads novos|reenvio|não chegaram/i.test(String(assunto));
     const dedupDia = 'EMAIL_DEDUP_' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), props = PropertiesService.getScriptProperties();
     const chave = sha256_([assunto, para, cc || ''].join('|')).slice(0, 12);
@@ -7133,7 +6849,7 @@ function enviar_(para, assunto, html, cc) {
     logEmail_(para, cc, assunto, '✅ enviado', resto - n);
     return true;
   } catch (e) {
-    Logger.log('Falha ao enviar e-mail (tenta de novo na próxima rodada): ' + e);   // nada se perde: fica pendente
+    Logger.log('Falha ao enviar e-mail (tenta de novo na próxima rodada): ' + e);
     logEmail_(para, cc, assunto, '❌ ERRO: ' + String(e.message || e).slice(0, 150), resto);
     return false;
   }
@@ -7155,8 +6871,7 @@ function lerPendentes_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('AVISOS_PENDENTES') || '[]'); } catch (e) { return []; }
 }
 function salvarPendentes_(lista) {
-  // limite do Google: 9 KB por propriedade. Se estourar, guarda os mais recentes e
-  // conta os excedentes — o e-mail avisa "+ X leads, veja a planilha" (todos estão na planilha).
+
   const props = PropertiesService.getScriptProperties();
   let l = lista, txt = JSON.stringify(l), cortados = 0;
   while (txt.length > 8500 && l.length) { l = l.slice(1); cortados++; txt = JSON.stringify(l); }
@@ -7177,7 +6892,7 @@ function avisarErro_(e) {
   const msg = String((e && e.message) || e);
   const oscilacao = (e && e.transitorio) || /timed out|timeout|instável|HTTP 50[234]|502|503|504/i.test(msg);
   if (oscilacao && seguidas < 3) return;
-  if (silencio_()) return;                               // 23h–6h sem e-mail; se continuar com erro, avisa a partir das 6h
+  if (silencio_()) return;
   if (Date.now() - Number(props.getProperty('ULTIMO_AVISO_ERRO') || 0) < CFG.AVISO_ERRO_HORAS * 3600000) return;
   const ultOk = Number(props.getProperty('ULTIMA_RODADA_OK') || 0);
   const desde = ultOk ? Utilities.formatDate(new Date(ultOk), CFG.TZ, "dd/MM 'às' HH:mm") : 'desconhecido';
@@ -7208,7 +6923,7 @@ function obterToken_(forcar) {
   const usuario = props.getProperty('PLANIUM_USUARIO'), senha = props.getProperty('PLANIUM_SENHA');
   if (!usuario || !senha) throw new Error('Configure PLANIUM_USUARIO e PLANIUM_SENHA nas Propriedades do script.');
 
-  const { r: r1, j: j1 } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=leadsV2');   // v179
+  const { r: r1, j: j1 } = planiumLoginPost_(usuario, senha, '/web/login/entrar?target=leadsV2');
   if (j1.retcode !== 0) throw new Error('Login recusado pelo Planium: ' + (j1.message || JSON.stringify(j1).slice(0, 200)));
   const h = r1.getAllHeaders();
   const chave = Object.keys(h).find(k => k.toLowerCase() === 'planium-dnv-session');
@@ -7249,7 +6964,7 @@ function paginaLeads_(token, tipo, arq, p) {
     if (tentativa) Utilities.sleep(tentativa === 1 ? 3000 : 8000);
     let r;
     try { r = ufFetch_(url, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }); }
-    catch (e) { ultimo = String(e.message || e); continue; }                 // falha de rede do Google
+    catch (e) { ultimo = String(e.message || e); continue; }
     const code = r.getResponseCode();
     if (code === 401 || code === 403) throw new Error(code + ' token expirado ou sem permissão (leads)');
     const txt = r.getContentText() || '';
@@ -7274,7 +6989,7 @@ function buscarLeads_(token, porId) {
   const todos = [];
 
   const pagina = (tipo, arq, p) => {
-    const principal = tipo === 'mql' && arq === '0';          // "Leads recebidos": essa lista é obrigatória
+    const principal = tipo === 'mql' && arq === '0';
     let j;
     try { j = paginaLeads_(token, tipo, arq, p); }
     catch (e) { if (principal || /token/.test(e.message)) throw e; Logger.log(`Lista ${tipo}/${arq}: ${e.message}; pulando nesta rodada.`); return { lista: [], temMais: false, falhou: true }; }
@@ -7290,22 +7005,19 @@ function buscarLeads_(token, porId) {
   const listas = [];
   CFG.ARQUIVADOS.forEach(arq => CFG.TIPOS.forEach(tipo => listas.push({ tipo, arq, k: tipo + '_' + arq })));
 
-  // Fase 1 — leads novos primeiro: a API devolve do mais novo para o mais antigo.
-  // Em lista já varrida por completo, pagina até encontrar uma página inteira conhecida e antiga.
   listas.forEach(L => {
     const est = estado[L.k] || {};
     for (let p = 1; p <= 400 && tempoOk(); p++) {
       const { lista, temMais, falhou } = pagina(L.tipo, L.arq, p);
       if (falhou) { L.falhou = true; return; }
       if (!temMais) { if (!est.completa && p === 1) estado[L.k] = { completa: true }; return; }
-      if (!est.completa) return;                                  // lista ainda em importação: o resto é na fase 2
+      if (!est.completa) return;
       const conhecida = lista.every(l => porId[String(l.id)]);
       const maisNovo = Math.max.apply(null, lista.map(l => new Date(l.createdAt).getTime() || 0));
       if (conhecida && maisNovo < limiteRevisao) return;
     }
   });
 
-  // Fase 2 — importação do histórico, retomando de onde parou (limite de 6 min do Google)
   listas.forEach(L => {
     const est = estado[L.k] || {};
     if (est.completa || L.falhou) return;
@@ -7333,12 +7045,12 @@ function prepararPlanilha_() {
   if (!reg) {
     reg = ss.insertSheet(CFG.ABA_REG, ss.getSheets().length);
     reg.getRange(1, 1, 1, 11).setValues([['ID', 'Criado em', 'Telefone', 'Tipo', 'ID original', 'Atualizado no portal', 'PipeRun pessoa', 'PipeRun oportunidade', 'PipeRun vendedora', 'Fila: vendedora', 'Fila: posição']]);
-    reg.getRange('C:C').setNumberFormat('@');            // telefone como texto
+    reg.getRange('C:C').setNumberFormat('@');
     reg.getRange('F:F').setNumberFormat('@');
     reg.protect().setDescription('Memória da automação de leads — não editar').setWarningOnly(true);
     reg.hideSheet();
   }
-  if (reg.getRange(1, 7).getValue() !== 'PipeRun pessoa' || reg.getRange(1, 10).getValue() !== 'Fila: vendedora') {   // planilhas criadas antes
+  if (reg.getRange(1, 7).getValue() !== 'PipeRun pessoa' || reg.getRange(1, 10).getValue() !== 'Fila: vendedora') {
     reg.getRange(1, 7, 1, 5).setValues([['PipeRun pessoa', 'PipeRun oportunidade', 'PipeRun vendedora', 'Fila: vendedora', 'Fila: posição']]);
   }
 }
@@ -7382,7 +7094,7 @@ function obterAbaMes_(d) {
   aba.setFrozenRows(1); aba.setFrozenColumns(2);
   [80, 120, 170, 120, 230, 130, 40, 160, 60, 50, 80, 100, 70, 170, 95, 85, 95, 85, 150, 75, 95, 220, 260, 420, 120, 300]
     .forEach((w, i) => aba.setColumnWidth(i + 1, w));
-  aba.getRange('A:Z').createFilter();                     // filtro em colunas inteiras: cobre linhas futuras
+  aba.getRange('A:Z').createFilter();
   aba.getRange(1, 1, 1, COLUNAS.length).protect().setDescription('Cabeçalho usado pela automação — não renomear').setWarningOnly(true);
   aba.getRange('D:D').setNumberFormat('@');
   return aba;
@@ -7455,8 +7167,7 @@ function formatarTelefone_(p) {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return p || '';
 }
-// v179 (16/11): o Planium mudou o login no domingo 15/11 — a tela de login agora manda a SENHA PURA (antes era o SHA-256 dela).
-// Tenta primeiro o jeito que funcionou da última vez (guardado em PLANIUM_LOGIN_MODO); se recusar, tenta o outro UMA vez (no máximo 2 tentativas).
+
 function planiumLoginPost_(usuario, senha, referer) {
   const props = PropertiesService.getScriptProperties(), modos = props.getProperty('PLANIUM_LOGIN_MODO') === 'sha256' ? ['sha256', 'pura'] : ['pura', 'sha256'];
   let r = null, j = null;
@@ -7466,7 +7177,7 @@ function planiumLoginPost_(usuario, senha, referer) {
       payload: JSON.stringify({ action: 'login', password: m === 'sha256' ? sha256_(senha.trim()) : senha.trim(), tipo: '*', user: usuario.trim() }) });
     j = parseJson_(r, 'login');
     if (j.retcode === 0) { if (props.getProperty('PLANIUM_LOGIN_MODO') !== m) props.setProperty('PLANIUM_LOGIN_MODO', m); break; }
-    if (!/senha|incorret|inv[aá]lid/i.test(String(j.message || ''))) break;   // erro que não é de senha: não insiste
+    if (!/senha|incorret|inv[aá]lid/i.test(String(j.message || ''))) break;
   }
   return { r, j };
 }
@@ -7485,19 +7196,19 @@ function parseJson_(resp, etapa) {
 function esc_(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // ===================== PAINEL DE TV (v119) =====================
-// App da Web: ?tv=mogi | ?tv=consolacao  (+ &k=<token>). Atualiza sozinho a cada 2 min. Nome do cliente só o 1º nome.
+
 CFG.TV = CFG.TV || {
   marca: 'OPTAS', subtitulo: 'OPTAS Consultoria · Vendas Hapvida',
-  // identidade OPTAS: laranja #FF811B + branco; fundo escuro para TV (contraste e menos cansaço)
+
   cores: { fundo: '#17171A', painel: '#232327', borda: '#38383E', primaria: '#FF811B', destaque: '#FFB45E', positivo: '#2ECC71', texto: '#FFFFFF', suave: '#B7B7C0' },
   atualizarSeg: 120,
   equipes: { mogi: 'Mogi', consolacao: 'Consolação' },
-  metaVendedor: 7500,     // v251 (Kalyl 03/12): R$ 7.500 por vendedor(a) · META 1 por vendedor(a): R$ de propostas EM CONTRATO + IMPLANTADO no mês (valor mensal) — time = soma
-  meta2Extra: 5000,       // META 2 = meta 1 + 5 mil → prêmio surpresa
-  metaVidasVendedor: 15,  // v251 (Kalyl 03/12): META DE VIDAS por vendedor(a) = vidas em EM CONTRATO + IMPLANTADO no mês (Projeto Hapvida)
-  metaEquipe: {},         // opcional: { mogi: 40000, consolacao: 50000 } (meta 1 do time)
-  metaPorVendedor: {      // v125: META 1 individual (quem não está aqui usa metaVendedor). Meta do time = soma das metas.
-    // v251 (Kalyl 03/12): todos com a mesma meta (metaVendedor = R$ 7.500). Coloque um nome aqui só se alguém tiver meta diferente.
+  metaVendedor: 7500,
+  meta2Extra: 5000,
+  metaVidasVendedor: 15,
+  metaEquipe: {},
+  metaPorVendedor: {
+
   },
 };
 function doGet(e) {
@@ -7516,7 +7227,7 @@ function doGet(e) {
 function tvApp_(h, chave) {
   try { h.addMetaTag('apple-mobile-web-app-capable', 'yes'); } catch (e) {}
   try { h.addMetaTag('mobile-web-app-capable', 'yes'); } catch (e) {}
-  const ic = tvIcone_(chave === 'gerencial' ? 'branco' : 'laranja'); if (ic) try { h.setFaviconUrl(ic); } catch (e) {}   // v203: unidades = laranja · gerencial = branco
+  const ic = tvIcone_(chave === 'gerencial' ? 'branco' : 'laranja'); if (ic) try { h.setFaviconUrl(ic); } catch (e) {}
   return h;
 }
 /** v203: ícone da OPTAS (laranja = unidades, branco = gerencial) num PNG público no Drive — criado 1x sozinho; o link termina em .png (exigência do Google). */
@@ -7543,7 +7254,7 @@ function webAppUrl_(perguntar) {
 function tvLinksAppMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
   let tok = props.getProperty('TV_TOKEN'); if (!tok) { tok = Utilities.getUuid().replace(/-/g, '').slice(0, 20); props.setProperty('TV_TOKEN', tok); }
-  const base = webAppUrl_(true);   // v205: confirma a URL certa do App da Web
+  const base = webAppUrl_(true);
   if (!base) return ui.alert('Falta publicar como App da Web (o mesmo das TVs).');
   const atual = props.getProperty('TV_APP_SITE') || '';
   const r = ui.prompt('Endereço do site dos painéis', 'Cole o endereço que o Netlify deu para a pasta "optas-paineis" (ex.: https://optas-paineis.netlify.app).' + (atual ? `\n(agora: ${atual} — deixe em branco para manter)` : ''), ui.ButtonSet.OK_CANCEL);
@@ -7557,13 +7268,13 @@ function tvLinksAppMenu() {
 function tvLinksMenu() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
   let tok = props.getProperty('TV_TOKEN'); if (!tok) { tok = Utilities.getUuid().replace(/-/g, '').slice(0, 20); props.setProperty('TV_TOKEN', tok); }
-  const base = webAppUrl_();   // v205
+  const base = webAppUrl_();
   if (!base) return ui.alert('Painel de TV', 'Falta publicar como App da Web:\n\nApps Script → Implantar → Nova implantação → tipo "App da Web"\nExecutar como: Eu · Quem pode acessar: Qualquer pessoa\n\nDepois volte aqui para pegar os links.', ui.ButtonSet.OK);
   ui.alert('Links das TVs', Object.keys(CFG.TV.equipes).map(k => `${CFG.TV.equipes[k]}:\n${base}?tv=${k}&k=${tok}`).concat([`Painel gerencial (as duas equipes, Hapvida e fora do projeto):\n${base}?tv=gerencial&k=${tok}`]).join('\n\n') + '\n\nAbra na TV em tela cheia (F11). Atualiza sozinho a cada ' + Math.round(CFG.TV.atualizarSeg / 60) + ' min.', ui.ButtonSet.OK);
 }
 function tvDados_(u, P) {
   const { V, hoje, ciclo } = P || painelDados_(new Date());
-  const nomes = vendTela_(u).filter(v => V[v]);   // v296
+  const nomes = vendTela_(u).filter(v => V[v]);
   const T = { ag5: [0, 0], ag5Lista: [], ecPag: [0, 0], ecVig: [0, 0], dia: 0, mes: 0, total: 0, novo: 0, ag: [0, 0], ec: [0, 0], sb: [0, 0], vAg: 0, vEc: 0, vSb: 0, posC: [0, 0, 0], impC: [0, 0, 0], impT: [0, 0, 0], fat: [0, 0, 0], perd: 0, leadsT: 0, convT: 0 };
   const funil = PAINEL_ETAPAS.map(e => ({ etapa: e, qtd: 0, valor: 0 }));
   const vend = nomes.map(v => {
@@ -7576,10 +7287,10 @@ function tvDados_(u, P) {
     PAINEL_ETAPAS.forEach((e, i) => { funil[i].qtd += x.et[e][0]; funil[i].valor += x.et[e][1]; });
     const media = x.tempos.length ? x.tempos.reduce((a, b) => a + b, 0) / x.tempos.length : null;
     const metaV = ((CFG.TV || {}).metaPorVendedor || {})[v] || (CFG.TV || {}).metaVendedor || 7500;
-    return { full: v, meta: metaV, metaVidas: (CFG.TV || {}).metaVidasVendedor || 15, nome: v.split(' ')[0] + (v.split(' ')[1] ? ' ' + v.split(' ')[1].charAt(0) + '.' : ''), dia: x.dia, mes: x.leadsC || 0, pos: x.posC, fat: x.fat || [0, 0, 0], imp: x.impC, prev: [x.et['Aguardando documentação'][0], x.et['Aguardando documentação'][1], x.vAg || 0], sb: [x.et['Standby'][0], x.et['Standby'][1], x.vSb || 0],   // v123: previsão = só Aguardando documentação (Em contrato já conta na meta)
-      novo: x.et['Novo lead'][0], conv: x.leadsC ? (x.impC || [0, 0, 0])[2] / x.leadsC : 0, convT: x.leadsT ? (x.impT || [0, 0, 0])[2] / x.leadsT : 0, tempo: media };   // v200 (Kalyl 18/11): conversão = VIDAS implantadas ÷ LEADS (igual ao Desempenho)
+    return { full: v, meta: metaV, metaVidas: (CFG.TV || {}).metaVidasVendedor || 15, nome: v.split(' ')[0] + (v.split(' ')[1] ? ' ' + v.split(' ')[1].charAt(0) + '.' : ''), dia: x.dia, mes: x.leadsC || 0, pos: x.posC, fat: x.fat || [0, 0, 0], imp: x.impC, prev: [x.et['Aguardando documentação'][0], x.et['Aguardando documentação'][1], x.vAg || 0], sb: [x.et['Standby'][0], x.et['Standby'][1], x.vSb || 0],
+      novo: x.et['Novo lead'][0], conv: x.leadsC ? (x.impC || [0, 0, 0])[2] / x.leadsC : 0, convT: x.leadsT ? (x.impT || [0, 0, 0])[2] / x.leadsT : 0, tempo: media };
   }).sort((a, b) => b.fat[1] - a.fat[1] || b.pos[1] - a.pos[1]);
-  // conquistas recentes (últimas 72h): cards da equipe que entraram em Ag. doc / Em contrato / Implantado
+
   const doTime = {}; nomes.forEach(v => { doTime[semAcento_(v)] = v; });
   const corte = Date.now() - 72 * 3600000, conq = [];
   const dataMov = x => x instanceof Date ? x : (() => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`) : null; })();
@@ -7587,7 +7298,7 @@ function tvDados_(u, P) {
     const k = etapaChave_(m[4]); if (PAINEL_POSITIVAS.indexOf(k) < 0) return;
     const d = dataMov(m[0]); if (!d || d.getTime() < corte) return;
     const v = doTime[semAcento_(m[5])] || (CFG.VENDEDORAS || []).find(n => semAcento_(n) === semAcento_(m[5]) && nomes.indexOf(n) >= 0); if (!v) return;
-    const valM = typeof m[6] === 'number' ? m[6] : Number(String(m[6] || '').replace(/\./g, '').replace(',', '.')) || 0;   // v122: número da planilha não perde a vírgula
+    const valM = typeof m[6] === 'number' ? m[6] : Number(String(m[6] || '').replace(/\./g, '').replace(',', '.')) || 0;
     conq.push({ ts: d.getTime(), quando: Utilities.formatDate(d, CFG.TZ, 'dd/MM HH:mm'), vend: v.split(' ')[0], cli: primeiroNome_(String(m[2]).split('|')[0]), etapa: k, valor: valM, totEtapa: V[v] && V[v].et[k] ? V[v].et[k][1] : 0 });
   });
   conq.sort((a, b) => b.ts - a.ts);
@@ -7599,12 +7310,12 @@ function tvFormato_(u, P, FORA) {
   const D = tvDados_(u, P), T = D.T, FP = FORA || foraPorVendedor_();
   const foraT = D.vend.reduce((s, v) => { const f = FP[v.full] || {}; s.valor += f.valor || 0; s.qtd += f.qtd || 0; return s; }, { valor: 0, qtd: 0 });
   const extra = { valor: 0, qtd: 0, vidas: 0 }, hapX = [0, 0, 0];
-  let impMM = null; try { const B = mmBaseCiclo_(new Date()), E = B.manda && u ? B.equipe[u.nome] : null; if (E && E.imp) impMM = { qtd: E.imp[0], valor: Math.round(E.imp[1] * 100) / 100, vidas: E.imp[2] }; } catch (e) {}   // v310 (Kalyl: "faz isso bater"): Implantados = implantadas da carteira no MoviMenta
-  try { const g = gestorForaPorUnidade_()[u ? u.nome : '']; if (g) { const h = g.hap || [0, 0, 0]; [0, 1, 2].forEach(i => { hapX[i] = h[i]; }); foraT.valor += g.valor - h[1]; foraT.qtd += g.qtd - h[0]; extra.valor = g.valor; extra.qtd = g.qtd; extra.vidas = g.vidas || 0; } } catch (e) {}   // v236: vendas do gestor no total da equipe · v309: e ENTRAM no Total (antes só apareciam no card Fora do projeto)
+  let impMM = null; try { const B = mmBaseCiclo_(new Date()), E = B.manda && u ? B.equipe[u.nome] : null; if (E && E.imp) impMM = { qtd: E.imp[0], valor: Math.round(E.imp[1] * 100) / 100, vidas: E.imp[2] }; } catch (e) {}
+  try { const g = gestorForaPorUnidade_()[u ? u.nome : '']; if (g) { const h = g.hap || [0, 0, 0]; [0, 1, 2].forEach(i => { hapX[i] = h[i]; }); foraT.valor += g.valor - h[1]; foraT.qtd += g.qtd - h[0]; extra.valor = g.valor; extra.qtd = g.qtd; extra.vidas = g.vidas || 0; } } catch (e) {}
   const rotulo = { 'Negociação com estudo': 'Negociação c/ estudo', 'Aguardando documentação': 'Aguardando doc.' };
   return {
     equipe: u ? u.nome : 'Equipe', agora: null, ciclo: D.ciclo ? { chave: D.ciclo.chave, fim: D.ciclo.fim } : null, atualizado: Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm'),
-    fora: foraT, extra: { valor: Math.round(extra.valor * 100) / 100, qtd: extra.qtd, vidas: extra.vidas }, meta2Extra: (CFG.TV || {}).meta2Extra || 5000, vendedores: D.vend.map(v => ({ convV: v.conv, fora: Math.round(((FP[v.full] || {}).valor || 0) * 100) / 100, meta: v.meta, metaVidas: v.metaVidas, vidas: v.fat[2] || 0, vidasProj: (v.fat[2] || 0) + (v.prev[2] || 0) + (v.sb[2] || 0), nome: v.nome.length > 11 ? v.nome.split(' ')[0] : v.nome, valor: Math.round((v.fat[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, hap: Math.round(v.fat[1] * 100) / 100, qtd: v.fat[0] + ((FP[v.full] || {}).qtd || 0), implantados: v.imp[0], implValor: Math.round((v.imp[1] || 0) * 100) / 100, previsao: Math.round(v.prev[1] * 100) / 100, proj: Math.round((v.fat[1] + v.prev[1] + v.sb[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, leads: v.mes, parado: v.novo })),   // v157: proj = meta atual + Ag. doc + Standby
+    fora: foraT, extra: { valor: Math.round(extra.valor * 100) / 100, qtd: extra.qtd, vidas: extra.vidas }, meta2Extra: (CFG.TV || {}).meta2Extra || 5000, vendedores: D.vend.map(v => ({ convV: v.conv, fora: Math.round(((FP[v.full] || {}).valor || 0) * 100) / 100, meta: v.meta, metaVidas: v.metaVidas, vidas: v.fat[2] || 0, vidasProj: (v.fat[2] || 0) + (v.prev[2] || 0) + (v.sb[2] || 0), nome: v.nome.length > 11 ? v.nome.split(' ')[0] : v.nome, valor: Math.round((v.fat[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, hap: Math.round(v.fat[1] * 100) / 100, qtd: v.fat[0] + ((FP[v.full] || {}).qtd || 0), implantados: v.imp[0], implValor: Math.round((v.imp[1] || 0) * 100) / 100, previsao: Math.round(v.prev[1] * 100) / 100, proj: Math.round((v.fat[1] + v.prev[1] + v.sb[1] + ((FP[v.full] || {}).valor || 0)) * 100) / 100, leads: v.mes, parado: v.novo })),
     kpis: { contratoImpl: { qtd: T.fat[0] + hapX[0], valor: Math.round((T.fat[1] + hapX[1]) * 100) / 100, vidas: T.fat[2] + hapX[2] }, implantados: impMM || { qtd: T.impC[0], valor: T.impC[1], vidas: T.impC[2] },
       previsao: { qtd: T.ag[0], valor: T.ag[1], vidas: T.vAg, mais5: T.ag5[0], mais5Valor: T.ag5[1] }, parados5: T.ag5Lista.sort((a, b) => b.dias - a.dias).slice(0, 6).map(o => ({ cli: o.cli || 'cliente', vend: o.vend, dias: o.dias })), leads: { mes: T.mes, hoje: T.dia, conv: T.mes ? T.impC[2] / T.mes : 0, total: T.leadsT, convT: T.leadsT ? T.impT[2] / T.leadsT : 0 }, parados: T.novo },
     funil: D.funil.map(f => [rotulo[f.etapa] || f.etapa, f.qtd]),
@@ -7613,7 +7324,7 @@ function tvFormato_(u, P, FORA) {
 }
 /** v121: calcula os painéis das equipes 1x e guarda pronto (a TV abre na hora, sem esperar o cálculo). */
 function tvAtualizarCache_() {
-  try { tvIcone_('laranja'); tvIcone_('branco'); } catch (e) {}   // v203
+  try { tvIcone_('laranja'); tvIcone_('branco'); } catch (e) {}
   const P = painelDados_(new Date()), c = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
   const FP = foraPorVendedor_();
   try { const jg = JSON.stringify(tvGerFormato_(P, FP)); try { c.put('TV_gerencial', jg, 21600); } catch (e) {} if (jg.length < 8500) props.setProperty('TV_JSON_gerencial', jg); } catch (e) { Logger.log('TV gerencial: ' + e); }
@@ -7624,7 +7335,7 @@ function tvAtualizarCache_() {
     if (j.length < 8500) props.setProperty('TV_JSON_' + k, j);
   });
   props.setProperty('TV_CACHE_TS', String(Date.now()));
-  try { const cf = mmBaseConferencia_(P, FP); if (cf) props.setProperty('MM_CONF_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + cf); } catch (e) {}   // v300
+  try { const cf = mmBaseConferencia_(P, FP); if (cf) props.setProperty('MM_CONF_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + cf); } catch (e) {}
 }
 function tvPronto_(chave, u) {
   let j = null; try { j = CacheService.getScriptCache().get('TV_' + chave); } catch (e) {}
@@ -7648,26 +7359,13 @@ function tvHtml_(u, chave, demo) {
 function tvMontar_(html, M) { Object.keys(M).forEach(c => { html = html.replace(c, () => M[c]); }); return html; }
 /** v186: modo de teste das comemorações — &demo=vendedor (1º do ranking a 100%) ou &demo=time (time acima da meta). */
 function tvDemo_(d) { d = String(d || '').toLowerCase(); return d === 'time' || d === 'vendedor' ? d : ''; }
-const TV_LOGO = "data:image/png;base64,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";   // v186: optas-logo-cor.png
-const TV_LOGO_BRANCO = "data:image/png;base64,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";   // v186: optas-logo-branco.png (tela de comemoração)
-// layout: Optas_Design_System/ui_kits/painel-tv/index.html (adaptado: dados reais, ajuste a qualquer tela, atualização sem recarregar)
-const TV_HTML = "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Painel de Vendas · OPTAS</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n:root{--bg:#FBF7F3;--card:#FFFDFB;--tint:#F4ECE4;--tint-2:#FAF3EC;--peach:#FFE3CC;--line:#E8DDD2;--line-2:#E6DCD2;--ink:#1E1A17;--ink-2:#4A4038;--mute:#6E625A;--or:#FF811B;--or-d:#A84A0A;--or-m:#C9580B;--green:#1F9D5C;--red:#D93A2B;--red-t:#FDE6E2;--gold:#FFC233;--head:'Montserrat',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}\n*{box-sizing:border-box;margin:0;padding:0}\nhtml,body{height:100%;background:var(--bg);overflow:hidden}\nbody{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}\n.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;padding:30px 48px 20px;display:grid;gap:18px;background:var(--bg);overflow:hidden}\n.tv.team{grid-template-rows:84px 136px 300px minmax(0,1fr) 52px 18px}\n.tv.ger{grid-template-rows:84px 214px 292px minmax(0,1fr) 18px}\n.or{color:var(--or-d)}.gr{color:var(--green)}.rd{color:var(--red)}.mu{color:var(--mute)}\n.serif{font-family:var(--head);font-weight:800}\n.lbl{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--or-d)}\n.lbl em{font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;color:var(--mute)}\n.box{position:relative;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);border-top:5px solid var(--or)}\n.box.dk{border-top-color:var(--ink)}\n.hd{display:flex;align-items:center;gap:22px}\n.hd img{height:74px;width:auto;flex:none}\n.hd .k{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--or-d)}\n.hd h1{font-family:var(--head);font-weight:800;font-size:50px;line-height:1.05;letter-spacing:-.01em;display:flex;align-items:baseline;gap:14px}\n.hd h1 span{color:var(--or)}\n.hd .sub{align-self:center;margin-left:14px;font-size:16px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;white-space:nowrap}\n.fs{margin-left:auto;font:600 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;white-space:nowrap}\n.fs:hover{border-color:var(--or);color:var(--or-d)}\n.clock{text-align:right;margin-left:28px}\n.clock .t{font-family:var(--head);font-weight:800;font-size:60px;line-height:1}\n.clock .d{font-size:16px;font-weight:500;color:var(--mute);margin-top:2px}.clock .d::first-letter{text-transform:uppercase}\n.track{position:relative;height:16px;background:var(--tint);border-radius:999px;overflow:hidden}\n.fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.pfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFD57A 0 10px,#FFE3A8 10px 20px)}\n.fig{display:flex;flex-direction:column;gap:2px;padding:10px 18px;border-radius:12px;background:var(--tint-2);min-width:0}\n.fig .h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}\n.fig .v{font-family:var(--head);font-weight:800;font-size:40px;line-height:1.1;white-space:nowrap}\n.fig .m{font-size:15px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.fig.tot{background:var(--peach)}\n.fig.tot .v{color:var(--or-d)}\n.fig .m b{color:var(--ink);font-weight:700}\n.ft{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:500}\n/* comemoração individual */\n.rk-r,.gr-r{position:relative;overflow:hidden}\n.rk-r>*:not(.conf),.gr-r>*:not(.conf){position:relative;z-index:1}\n.rk-r.hit,.gr-r.hit{background:linear-gradient(100deg,#FFD9B5,#FFF1E3 55%,#FFD9B5)!important;background-size:200% 100%!important;animation:shine 3.5s ease-in-out infinite;box-shadow:inset 0 0 0 2px var(--or)}\n.rk-r.hit .pos,.gr-r.hit .p{animation:pop 1.6s ease-in-out infinite}\n.gr-r.hit .p{color:var(--or-d)}\n.hit-b{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px;padding:3px 10px;animation:pop 1.6s ease-in-out infinite;white-space:nowrap}\n.conf{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}\n.conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;opacity:.85;animation:fall 2.8s linear infinite}\n.conf i:nth-child(3n){width:7px;height:7px;border-radius:50%}\n@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(140px) rotate(540deg);opacity:0}}\n@keyframes shine{0%,100%{background-position:0 0}50%{background-position:100% 0}}\n@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}\n/* comemoração do time (tela toda) */\n.party{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#FF9A45,#FF811B 45%,#C9580B);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;cursor:pointer}\n.party.on{opacity:1;visibility:visible}\n.party canvas{position:absolute;inset:0;width:100%;height:100%}\n.party-c{position:relative;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px}\n.party.on .party-c{animation:rise .9s cubic-bezier(.2,1.4,.4,1) both}\n.party-c img{height:120px;margin-bottom:10px}\n.party-k{font-family:var(--head);font-weight:800;font-size:44px;letter-spacing:.14em;text-transform:uppercase;background:#1E1A17;border-radius:999px;padding:8px 34px}\n.party-t{font-family:var(--head);font-weight:800;font-size:250px;line-height:.9;letter-spacing:-.02em;text-shadow:0 10px 0 #A84A0A;animation:pop 1.4s ease-in-out infinite}\n.party-s{font-size:34px;font-weight:600;margin-top:16px}\n@keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}to{transform:none;opacity:1}}\n\n/* v186b: celular (tela estreita ou em pé) — layout em coluna, com rolagem */\nhtml.mob,html.mob body{height:auto;overflow:auto}\n.mob .tv{position:static;width:auto!important;height:auto!important;transform:none!important;padding:14px 12px 18px;display:flex;flex-direction:column;gap:12px;overflow:visible}\n.mob .hd{flex-wrap:wrap;gap:8px 12px}.mob .hd img{height:42px}.mob .hd .k{font-size:10px}.mob .hd h1{font-size:26px;gap:8px}\n.mob .hd .sub{order:5;margin-left:0;font-size:12px;padding:6px 12px}.mob .fs{display:none}\n.mob .clock{margin-left:auto}.mob .clock .t{font-size:28px}.mob .clock .d{font-size:11px}\n.mob .lbl{flex-wrap:wrap;font-size:11px;gap:4px 10px}.mob .lbl em{font-size:11px}\n.mob .fig{padding:8px 10px}.mob .fig .h{font-size:10px}.mob .fig .v{font-size:21px;white-space:normal}.mob .fig .m{font-size:11px;white-space:normal}\n.mob .track{height:12px}\n.mob .party{position:fixed}.mob .party-c img{height:64px}.mob .party-k{font-size:5.5vw;padding:6px 18px}.mob .party-t{font-size:21vw;text-shadow:0 5px 0 #A84A0A}.mob .party-s{font-size:4.6vw;padding:0 16px}\n.mob [data-l]::before{content:attr(data-l);display:block;font-family:var(--body);font-size:9px;font-weight:700;letter-spacing:0;white-space:nowrap;text-transform:uppercase;color:var(--mute);margin-bottom:3px}\n.mob .ft{flex-direction:column;gap:4px;font-size:11px}\n\n/* v186c: projeção como antes — faixa dourada própria com a % da projeção */\n:root{--gold-t:#9A6700}\n.gfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFE7A8 0 10px,#FFF1C9 10px 20px);box-shadow:inset 0 0 0 2px #F2B632}\n.gfill::after{content:\"\";position:absolute;right:-1px;top:-6px;bottom:-6px;width:4px;border-radius:4px;background:#E9A400}\n.track.big2{height:30px;overflow:visible}\n.track.big2 .fill{min-width:30px}\n.fpct,.gpct{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;z-index:2}\n.fpct{font-size:17px;color:#fff}.fpct.out{color:var(--ink)}\n.gpct{font-size:15px;color:var(--gold-t)}\n.pbar{position:relative;height:10px;background:var(--tint);border-radius:999px;overflow:hidden}\n.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.lgd{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:15px;font-weight:500;color:var(--ink-2)}\n.lgd b{color:var(--ink);font-weight:700}.lgd .lgs{display:flex;gap:24px}\n.lgd i{display:inline-block;width:24px;height:11px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.lgd .lr{background:var(--or)}.lgd .lp{background:#FFE7A8;box-shadow:inset 0 0 0 2px #F2B632}.lgd .gp b{color:var(--gold-t)}\n.mob .lgd{flex-direction:column;align-items:flex-start;gap:4px;font-size:11px}.mob .lgd .lgs{flex-wrap:wrap;gap:4px 12px}\n.mob .track.big2{height:22px}.mob .fpct{font-size:12px}.mob .gpct{font-size:11px}\n.pb{position:relative;background:var(--tint);border-radius:999px;overflow:hidden;flex:none}\n.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.pb span{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;line-height:1}\n.pb .in{color:#fff}.pb .out{color:var(--ink)}\n.pb.gold .in{color:#4A3300}.pb.gold .out{color:var(--gold-t)}\n.big .pb,.rk-r .pb{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}\n</style>\n<style>\n.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}\n.kpi{background:var(--card);border-radius:14px;border-top:5px solid var(--or);box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);padding:14px 22px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}\n.kpi .lbl{font-size:13px;letter-spacing:.1em}\n.kpi .row{display:flex;align-items:baseline;gap:10px}\n.kpi .n{font-family:var(--head);font-weight:800;font-size:54px;line-height:1}\n.kpi .u{font-size:17px;color:var(--mute);font-weight:500}\n.kpi .warn{font-size:14px;font-weight:700;color:var(--red);background:var(--red-t);border-radius:999px;padding:3px 10px;margin-left:4px;align-self:center;white-space:nowrap}\n.kpi .s{font-size:17px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.kpi .s b{color:var(--ink);font-weight:700}.kpi .s b.or{color:var(--or-d)}.kpi .s b.gr{color:var(--green)}\n.kpi.alert{background:var(--red-t);border-top-color:var(--red)}\n.kpi.alert .lbl,.kpi.alert .n,.kpi.alert .s b{color:var(--red)}\n.jr{padding:14px 28px 16px;display:grid;grid-template-rows:auto auto auto;align-content:space-between;gap:8px}\n.jr-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:16px}\n.fig.left{background:var(--ink);color:var(--bg);justify-content:center}\n.fig.left p{font-size:22px;font-weight:600;line-height:1.25}\n.fig.left p .serif{font-size:40px;color:var(--or)}\n.fig.left.hit{background:var(--or);animation:pop 2s ease-in-out infinite}\n.fig.left.hit p{color:#fff}.fig.left.hit p .serif{color:#fff;font-size:38px}\n.bar{display:flex;flex-direction:column;gap:6px}\n.bar-l{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;color:var(--mute)}\n.bar-l b{color:var(--ink);font-weight:700}\n.bar-l .lg{display:flex;gap:22px}.bar-l .lg i{display:inline-block;width:22px;height:10px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:18px;min-height:0}\n.rk{padding:16px 24px;display:flex;flex-direction:column;min-height:0}\n.rk-h,.rk-r{display:grid;grid-template-columns:56px 180px 225px minmax(0,1fr) 100px 125px 60px 60px 60px;align-items:center;column-gap:14px}\n.rk-h{padding:12px 10px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}\n.c{text-align:center}\n.rk-body{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}\n.rk-r{flex:1 1 0;min-height:76px;max-height:120px;padding:6px 10px;border-radius:12px;background:var(--tint-2)}\n.rk-r:nth-child(1){background:var(--peach)}\n.pos{font-family:var(--head);font-weight:800;font-size:20px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;justify-self:center;background:var(--card);color:var(--ink-2);border:1px solid var(--line)}\n.rk-r:nth-child(1) .pos{background:var(--or);color:#fff;border-color:var(--or)}\n.rk-r:nth-child(2) .pos,.rk-r:nth-child(3) .pos{background:var(--ink);color:var(--bg);border-color:var(--ink)}\n.nm{font-family:var(--head);font-size:23px;font-weight:700;display:flex;flex-direction:column;justify-content:center;line-height:1.1;min-width:0}\n.nm>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vl .a{font-family:var(--head);font-weight:800;font-size:25px;line-height:1.1;white-space:nowrap}\n.vl{min-width:0}.vl .b{overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--mute);font-weight:500;white-space:nowrap}\n.vl .b .fo{color:var(--or-d);font-weight:700}\n.mt{display:flex;flex-direction:column;gap:4px;min-width:0}\n.mt-top{display:flex;align-items:center;gap:12px}\n.mt-tr{position:relative;flex:1;height:10px;background:var(--card);border-radius:999px;border:1px solid var(--line);overflow:hidden}\n.mt-fi{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.mt-pf{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.mt-tr.pj{height:7px;background:var(--tint);border:0}.mt-p.pj{font-size:15px;color:var(--gold-t);width:auto;min-width:64px}.mt-p.pj::before{content:'proj. ';font-family:var(--body);font-size:11px;font-weight:600}\n.mob .mt-p.pj{font-size:12px}\n.mt-p{font-family:var(--head);font-weight:800;font-size:21px;width:64px;text-align:right;line-height:1}\n.mt-m{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.mt-m b{color:var(--ink);font-weight:700}\n.hit-v{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}\n.track.vid{height:24px;overflow:visible}.track.vid .fill{min-width:24px;background:var(--ink)}.track.vid .fpct{font-size:14px}\n.mob .track.vid{height:18px}\n.rk-r.hit .mt-fi{background:var(--green)}.rk-r.hit .mt-p,.rk-r.hit .mt-m b{color:var(--green)}\n.num{font-family:var(--head);font-weight:700;font-size:24px;text-align:center;line-height:1.1}\n.num.sm{font-size:19px}.num .iv{font-family:var(--body);font-size:13px;font-weight:600;color:var(--mute)}\n.stall{justify-self:center;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--head);font-size:18px;font-weight:800}\n.stall.on{background:var(--red);color:#fff}\n.stall.off{color:var(--green);background:var(--card);border:1px solid #B9E3CB}\n.fn{padding:16px 24px 14px;display:flex;flex-direction:column;min-height:0}\n.fn-body{flex:1;display:flex;flex-direction:column;justify-content:space-around;margin-top:6px;min-height:0}\n.fn-r{display:grid;grid-template-columns:180px minmax(0,1fr) 52px;align-items:center;gap:12px}\n.fn-r .l{font-size:16px;font-weight:500;color:var(--ink-2);white-space:nowrap}\n.fn-r .b{height:10px;background:var(--tint);border-radius:999px;position:relative}\n.fn-r .b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#CBB5A3}\n.fn-r .n{font-family:var(--head);font-weight:800;font-size:22px;text-align:right;line-height:1}\n.fn-r.alert .b i{background:var(--red)}.fn-r.alert .n,.fn-r.alert .l{color:var(--red);font-weight:700}\n.fn-r.win .b i{background:var(--or)}.fn-r.win .l,.fn-r.imp .l{color:var(--ink);font-weight:700}\n.fn-r.imp .b i{background:var(--ink)}\n.fn-a{border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:14px;line-height:1.5;color:var(--ink-2)}\n.fn-a .h{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:2px}\n.fn-a b{color:var(--ink);font-weight:700}\n.tk{display:flex;align-items:center;overflow:hidden;background:var(--ink);color:var(--bg);border-radius:999px}\n.tk-tag{flex:none;height:100%;display:flex;align-items:center;padding:0 26px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px}\n.tk-w{flex:1;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}\n.tk-run{display:inline-flex;gap:80px;padding-left:40px;font-size:20px;font-weight:500;animation:run 60s linear infinite}\n.tk-run b{font-weight:700}.tk-run .v{color:var(--or);font-family:var(--head);font-weight:800;font-size:21px}.tk-run .ts{color:#B8AEA6}\n@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}\n.mob .kpis{grid-template-columns:1fr 1fr;gap:10px}.mob .kpi{padding:10px 12px;gap:4px}.mob .kpi .lbl{font-size:10px}.mob .kpi .n{font-size:30px}.mob .kpi .u{font-size:12px}.mob .kpi .s{font-size:12px;white-space:normal}.mob .kpi .warn{font-size:11px;padding:2px 8px}\n.mob .kpi:last-child{grid-column:1/-1}\n.mob .jr{padding:12px 14px;gap:10px}.mob .jr-figs{grid-template-columns:1fr 1fr;gap:8px}.mob .fig.left p{font-size:14px}.mob .fig.left p .serif,.mob .fig.left.hit p .serif{font-size:19px;white-space:nowrap}\n.mob .bar-l{flex-wrap:wrap;gap:4px 10px;font-size:11px}.mob .bar-l .lg{flex-wrap:wrap;gap:4px 12px;order:3;width:100%}\n.mob .main{display:flex;flex-direction:column;gap:12px}\n.mob .rk,.mob .fn{padding:12px 12px}.mob .rk-h{display:none}.mob .rk-body{gap:8px;margin-top:8px}\n.mob .rk-r{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;row-gap:10px;column-gap:6px;padding:10px;max-height:none;flex:none}\n.mob .rk-r .pos{grid-column:1;width:36px;height:36px;font-size:15px;justify-self:start}.mob .rk-r .nm{grid-column:2/4;font-size:17px}.mob .rk-r .vl{grid-column:4/6;text-align:right}\n.mob .vl .a{font-size:17px}.mob .vl .b{font-size:11px;white-space:normal}.mob .rk-r .mt{grid-column:1/-1}.mob .mt-p{font-size:16px;width:50px}.mob .mt-m{font-size:11px;white-space:normal}\n.mob .num{font-size:16px;white-space:nowrap}.mob .num.sm{font-size:11px;padding-top:3px}.mob .num .iv{font-size:9px;white-space:nowrap}.mob .stall{width:30px;height:30px;font-size:14px;justify-self:center}.mob .stall[data-l]::before{display:none}\n.mob .fn-body{gap:8px}.mob .fn-r{grid-template-columns:130px minmax(0,1fr) 40px;gap:8px}.mob .fn-r .l{font-size:13px}.mob .fn-r .n{font-size:17px}\n.mob .tk{height:44px;flex:none}.mob .tk-tag{padding:0 12px;font-size:10px;letter-spacing:.08em}.mob .tk-run{font-size:14px;gap:40px}.mob .tk-run .v{font-size:15px}\n</style>\n</head>\n<body>\n<div class=\"tv team\" id=\"tv\"></div>\n<script>\nvar DEMO='__DEMO__';\nvar brl=function(v){return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});};\nvar pct=function(v){return Math.round((v||0)*100)+'%';};\nvar pct1=function(v){return (Math.round((v||0)*1000)/10).toString().replace('.',',')+'%';};\nvar esc=function(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});};\nvar CONF='<span class=\"conf\" aria-hidden=\"true\">'+Array.from({length:14},function(_,i){return '<i style=\"left:'+((i*7.3+3)%100)+'%;animation-delay:'+((i*0.37)%2.6)+'s;background:'+['#FF811B','#1E1A17','#FFB277','#A84A0A','#FFC233'][i%5]+'\"></i>';}).join('')+'</span>';\nvar HEAD=function(k,a,b,sub){return '<header class=\"hd\"><img src=\"__LOGO__\" alt=\"OPTAS\"><div><div class=\"k\">'+k+'</div><h1>'+a+' <span>'+b+'</span></h1></div><div class=\"sub\" id=\"sub\">'+sub+'</div><button class=\"fs\" onclick=\"TELA()\">Tela cheia</button><div class=\"clock\"><div class=\"t\" id=\"clk\"></div><div class=\"d\" id=\"dt\"></div></div></header>';};\nfunction TICK(){var d=new Date(),a=document.getElementById('clk'),b=document.getElementById('dt');if(a)a.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(b)b.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});}\nsetInterval(TICK,1000);\n// v186b: ocupa a tela toda — escala pela largura (1920) e a altura acompanha a tela; tela baixa demais → escala pela altura e a largura cresce. Celular → layout em coluna.\nfunction FIT(){var r=document.getElementById('tv');if(!r)return;var de=document.documentElement,W=innerWidth||de.clientWidth,H=innerHeight||de.clientHeight;if(!W||!H){requestAnimationFrame(FIT);return;}\nvar mob=W<1000||(W<1200&&H>W);de.classList.toggle('mob',mob);if(mob){r.style.transform='';r.style.width='';r.style.height='';return;}\nvar need=1000,s=W/1920,h=H/s;if(h<need){h=need;s=H/h;}\nfunction ap(){r.style.width=(W/s)+'px';r.style.height=h+'px';r.style.transform='scale('+s+')';}ap();\n// v187b: se algum bloco não couber (linhas do ranking, jornada, funil…), aumenta a área virtual até tudo caber — nada fica sobreposto\nfunction cheio(){var els=r.querySelectorAll('.rk-r,.gr-r,.jr,.fn,.fn-body,.tm,.kpi,.big,.rk-body,.gr-b');for(var i=0;i<els.length;i++){if(els[i].scrollHeight>els[i].clientHeight+1)return true;}return false;}\nfor(var i=0;i<40&&cheio();i++){h+=24;s=H/h;ap();}}\naddEventListener('resize',FIT);addEventListener('load',FIT);addEventListener('orientationchange',function(){setTimeout(FIT,300);});document.addEventListener('fullscreenchange',function(){setTimeout(FIT,200);});\ntry{if(window.ResizeObserver)new ResizeObserver(FIT).observe(document.documentElement);}catch(e){}try{document.fonts.ready.then(FIT);}catch(e){}\nfunction TELA(){var el=document.documentElement;try{if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){alert('Aperte F11 para tela cheia');});}else{alert('Aperte F11 para tela cheia');}}catch(e){alert('Aperte F11 para tela cheia');}}\n// Comemoração de tela cheia quando o time bate a meta: aparece 0,6 s depois de abrir, fica 14 s e repete a cada 3 min. Um clique fecha.\nwindow.PARTY={hit:false,nome:''};\n(function(){var o,cv,cx,P=[],raf,on=false,bt,ht;var C=['#FF811B','#FFB277','#FFE3CC','#FFFDFB','#FFC233','#A84A0A'];\nfunction monta(){var root=document.getElementById('tv');if(o&&o.parentNode===root)return;o=document.createElement('div');o.className='party';\no.innerHTML='<canvas></canvas><div class=\"party-c\"><img src=\"__LOGO_B__\" alt=\"\"><div class=\"party-k\"></div><div class=\"party-t\">META<br>BATIDA!</div><div class=\"party-s\">Vendeu, girou, ganhou! O time chegou lá.</div></div>';\nroot.appendChild(o);window.PARTY.el=o;cv=o.querySelector('canvas');cx=cv.getContext('2d');cv.width=1920;cv.height=1080;o.addEventListener('click',hide);}\nfunction burst(){for(var i=0;i<220;i++){var l=i%2===0;P.push({x:l?-20:1940,y:1080*(.55+Math.random()*.4),vx:(l?1:-1)*(8+Math.random()*14),vy:-(14+Math.random()*16),r:6+Math.random()*10,a:Math.random()*6,va:(Math.random()-.5)*.3,c:C[i%C.length],s:Math.random()<.5});}}\nfunction step(){cx.clearRect(0,0,1920,1080);P.forEach(function(p){p.vy+=.42;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;if(p.s)cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);else{cx.beginPath();cx.arc(0,0,p.r/2.4,0,7);cx.fill();}cx.restore();});P=P.filter(function(p){return p.y<1200;});if(on||P.length)raf=requestAnimationFrame(step);}\nfunction show(){if(!window.PARTY.hit)return;monta();o.querySelector('.party-k').textContent='Equipe '+window.PARTY.nome;on=true;o.classList.add('on');burst();cancelAnimationFrame(raf);step();clearInterval(bt);bt=setInterval(burst,2200);clearTimeout(ht);ht=setTimeout(hide,14000);}\nfunction hide(){on=false;clearInterval(bt);if(o)o.classList.remove('on');}\nsetTimeout(show,600);setInterval(show,180000);})();\n\n// v186c: barra de progresso com a % DENTRO da barra (texto no fim do preenchimento; se a barra é curta, logo depois dela)\nfunction BAR(p,cor,txt,h,fs,cls,lim){var w=Math.max(0,Math.min(p||0,1))*100,inn=w>=(lim||28);return '<div class=\"pb '+(cls||'')+'\" style=\"height:'+h+'px;font-size:'+fs+'px\"><i style=\"width:'+w+'%;background:'+cor+'\"></i><span class=\"'+(inn?'in':'out')+'\" style=\"'+(inn?'right:calc('+(100-w)+'% + 9px)':'left:calc('+w+'% + 9px)')+'\">'+txt+'</span></div>';}\n\nfunction RENDER(D){\nif(!D||!D.vendedores)return;\nvar root=document.getElementById('tv'),pe=window.PARTY.el;\nvar M1v=function(v){return v.meta||7500;};\nvar MVv=function(v){return v.metaVidas||15;};   // v251: meta de VIDAS por vendedor (Em contrato + Implantado no mês)\n// período: o mês fecha dia 05 (sábado → sexta, domingo → segunda) e recomeça no dia seguinte\nvar MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];\nvar now=new Date();var FECH=function(y,m){var d=new Date(y,m,5),w=d.getDay();if(w===6)d.setDate(4);else if(w===0)d.setDate(6);return d;};\nvar hoje0=new Date(now.getFullYear(),now.getMonth(),now.getDate());\nvar mi=now.getMonth(),yy=now.getFullYear();if(hoje0<=FECH(yy,mi)){mi--;if(mi<0){mi=11;yy--;}}\nif(yy===2026&&mi<=9){mi=10;yy=2026;}\nvar fecha=FECH(mi===11?yy+1:yy,(mi+1)%12),reco=new Date(fecha.getTime()+864e5);\nvar dd=function(x){return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');};\n// v251: o período vem do servidor (mesmo ciclo da planilha — ex.: Dezembro 2026 começa em 03/12); sem ele, cálculo local acima\nif(D.ciclo&&/^\\d{4}-\\d{2}$/.test(D.ciclo.chave||'')&&/^\\d{4}-\\d{2}-\\d{2}$/.test(D.ciclo.fim||'')){var ck=D.ciclo.chave.split('-'),cf=D.ciclo.fim.split('-');yy=+ck[0];mi=+ck[1]-1;fecha=new Date(+cf[0],+cf[1]-1,+cf[2]);reco=new Date(fecha.getTime()+864e5);}\nvar periodo=MESES[mi]+' '+yy+' · até '+dd(fecha);\n// ranking e meta\nvar vs=D.vendedores.map(function(v){return Object.assign({},v);}).sort(function(a,b){return b.valor-a.valor;});\nif(DEMO&&vs.length)vs[0].valor=Math.max(vs[0].valor,M1v(vs[0]));   // &demo=vendedor ou &demo=time: força o 1º a 100%\nvar meta1=vs.reduce(function(a,v){return a+M1v(v);},0);\nvar feito=vs.reduce(function(s,v){return s+v.valor;},0)+(D.extra?D.extra.valor:0);\nvar proj=vs.reduce(function(s,v){return s+(v.proj!=null?v.proj:v.valor);},0)+(D.extra?D.extra.valor:0);\nif(DEMO==='time'){feito=Math.max(feito,meta1+820);proj=Math.max(proj,feito);}\nvar metaVid=vs.reduce(function(a,v){return a+MVv(v);},0),vid=vs.reduce(function(a,v){return a+(v.vidas||0);},0),vidP=vs.reduce(function(a,v){return a+(v.vidasProj!=null?v.vidasProj:(v.vidas||0));},0);\nif(DEMO==='time'){vid=Math.max(vid,metaVid);vidP=Math.max(vidP,vid);}\nvar PV=metaVid?vid/metaVid:0,PVP=metaVid?vidP/metaVid:0,hitV=metaVid>0&&vid>=metaVid;\nvar P=meta1?feito/meta1:0,PP=meta1?proj/meta1:0,hit=meta1>0&&feito>=meta1;\nwindow.PARTY.hit=hit;window.PARTY.nome=D.equipe;\nvar k=D.kpis,park=k.parados;\nvar HAP=k.contratoImpl?k.contratoImpl.valor:0,FORA=D.fora?D.fora.valor:0,FQ=D.fora?D.fora.qtd:0;\nif(DEMO==='time')HAP=feito-FORA;\nvar kpis='<section class=\"kpis\">'\n+'<div class=\"kpi\"><div class=\"lbl\">Hapvida · contrato + impl.</div><div class=\"row\"><span class=\"n\">'+k.contratoImpl.qtd+'</span><span class=\"u\">propostas</span></div><div class=\"s\"><b class=\"or\">'+brl(k.contratoImpl.valor)+'</b>/mês · '+k.contratoImpl.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Implantados no mês</div><div class=\"row\"><span class=\"n\">'+k.implantados.qtd+'</span><span class=\"u\">propostas</span></div><div class=\"s\"><b>'+brl(k.implantados.valor)+'</b>/mês · '+k.implantados.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Previsão · ag. doc.</div><div class=\"row\"><span class=\"n\">'+k.previsao.qtd+'</span><span class=\"u\">propostas</span>'+(k.previsao.mais5?'<span class=\"warn\">'+k.previsao.mais5+' há +5 dias</span>':'')+'</div><div class=\"s\"><b>'+brl(k.previsao.valor)+'</b> · '+k.previsao.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Leads no mês</div><div class=\"row\"><span class=\"n\">'+Number(k.leads.mes).toLocaleString('pt-BR')+'</span><span class=\"u\">+'+k.leads.hoje+' hoje</span></div><div class=\"s\">Conv. mês <b class=\"or\">'+pct1(k.leads.conv)+'</b> · projeto <b>'+pct1(k.leads.convT)+'</b></div></div>'\n+'<div class=\"kpi '+(park>0?'alert':'')+'\"><div class=\"lbl\">Esperando contato</div><div class=\"row\"><span class=\"n\">'+(park||0)+'</span><span class=\"u\">em Novo lead</span></div><div class=\"s\">'+(park>0?'<b>Liguem agora!</b>':'<b class=\"gr\">Nenhum parado</b>')+'</div></div></section>';\nvar pTxt=hit?'<b>100%</b> da meta batida · '+pct(P-1)+' ultrapassada':'<b>'+pct(P)+'</b> da meta batida';\nvar jr='<section class=\"box jr\"><div class=\"lbl\">Jornada da meta do time<em>meta = Projeto Hapvida + fora do projeto (Em contrato + Implantado) · faixa dourada = projeção (+ Ag. documentação + Standby)</em></div>'\n+'<div class=\"jr-figs\"><div class=\"fig\"><span class=\"h\">Projeto Hapvida</span><span class=\"v\">'+brl(HAP)+'</span><span class=\"m\">'+k.contratoImpl.qtd+' '+(k.contratoImpl.qtd===1?'proposta':'propostas')+' · '+k.contratoImpl.vidas+' vidas</span></div>'\n+'<div class=\"fig\"><span class=\"h\">Fora do projeto</span><span class=\"v\">'+brl(FORA)+'</span><span class=\"m\">'+FQ+' '+(FQ===1?'fechado':'fechados')+' · carteira ativa + vendas próprias</span></div>'\n+'<div class=\"fig tot\"><span class=\"h\">Total · conta na meta</span><span class=\"v\">'+brl(feito)+'</span><span class=\"m\">'+pTxt+'</span></div>'\n+(hit?'<div class=\"fig left hit\"><p><span class=\"serif\">META BATIDA!</span><br>O time chegou lá · '+brl(feito-meta1)+' acima</p></div>':'<div class=\"fig left\"><p>Faltam <span class=\"serif\">'+brl(Math.max(meta1-feito,0))+'</span><br>para a META 1</p></div>')+'</div>'\n+(function(){var fw=Math.min(P,1)*100,pw=Math.max(Math.min(PP,1)*100,fw),fin=fw>12,fpos=fin?'right:calc('+(100-fw)+'% + 12px)':'left:calc('+fw+'% + 12px)';\n var gp=pw-fw>14?'<span class=\"gpct\" style=\"right:calc('+(100-pw)+'% + 12px)\">projeção '+pct(PP)+'</span>':(pw<86&&(fin||pw-fw>0)?'<span class=\"gpct\" style=\"left:calc('+pw+'% + 12px)\">projeção '+pct(PP)+'</span>':'');\n var left=hit?'<b class=\"gr\">'+pct(P-1)+' da meta ultrapassada</b> · '+brl(feito-meta1)+' acima da meta':'<b>'+pct(P)+'</b> da meta batida · faltam <b>'+brl(Math.max(meta1-feito,0))+'</b>';\n return '<div class=\"bar\"><div class=\"bar-l\"><span>R$ 0,00</span><span>META 1 · <b>'+brl(meta1)+'</b></span></div>'\n +'<div class=\"track big2\"><div class=\"gfill\" style=\"width:'+pw+'%\"></div><div class=\"fill\" style=\"width:'+fw+'%;'+(hit?'background:var(--green)':'')+'\"></div><span class=\"fpct'+(fin?'':' out')+'\" style=\"'+fpos+'\">'+pct(P)+'</span>'+gp+'</div>'\n +'<div class=\"lgd\"><span>'+left+'</span><span class=\"lgs\"><span><i class=\"lr\"></i>real <b>'+pct(P)+'</b></span><span class=\"gp\"><i class=\"lp\"></i>projeção (+ Ag. doc. + Standby) <b>'+pct(PP)+'</b>'+(PP>=1&&!hit?' · dá para bater! 🎯':'')+'</span></span></div></div>';})()\n+(function(){var fw=Math.min(PV,1)*100,pw=Math.max(Math.min(PVP,1)*100,fw),fin=fw>12,fpos=fin?'right:calc('+(100-fw)+'% + 12px)':'left:calc('+fw+'% + 12px)';\n var gp=pw-fw>14?'<span class=\"gpct\" style=\"right:calc('+(100-pw)+'% + 12px)\">projeção '+vidP+' vidas</span>':(pw<86&&(fin||pw-fw>0)?'<span class=\"gpct\" style=\"left:calc('+pw+'% + 12px)\">projeção '+vidP+' vidas</span>':'');\n return '<div class=\"bar\"><div class=\"bar-l\"><span>'+(hitV?'<b class=\"gr\">META DE VIDAS BATIDA! 🎉</b> · '+(vid-metaVid)+' acima':'<b>'+vid+'</b> '+(vid===1?'vida':'vidas')+' · faltam <b>'+Math.max(metaVid-vid,0)+'</b>')+'</span><span>META DE VIDAS · <b>'+metaVid+' vidas</b> ('+MVv(vs[0]||{})+' por vendedor)</span></div>'\n +'<div class=\"track vid\"><div class=\"gfill\" style=\"width:'+pw+'%\"></div><div class=\"fill\" style=\"width:'+fw+'%;'+(hitV?'background:var(--green)':'')+'\"></div><span class=\"fpct'+(fin?'':' out')+'\" style=\"'+fpos+'\">'+vid+' · '+pct(PV)+'</span>'+gp+'</div></div></section>';})();\nvar rk=vs.map(function(v,i){var M1=M1v(v),pv=v.valor/M1,pp=(v.proj!=null?v.proj:v.valor)/M1,h=pv>=1,MV=MVv(v),vv=(v.vidas||0),hv=vv>=MV;\n return '<div class=\"rk-r'+(h?' hit':'')+'\">'+(h?CONF:'')+'<div class=\"pos\">'+(i+1)+'º</div><div class=\"nm\"><span>'+esc(v.nome)+'</span>'+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+(hv?'<span class=\"hit-v\">Meta de vidas!</span>':'')+'</div>'\n +'<div class=\"vl\"><div class=\"a\">'+brl(v.valor)+'</div><div class=\"b\">'+v.qtd+' '+(v.qtd===1?'proposta':'propostas')+(v.fora?' · <span class=\"fo\">'+brl(v.fora)+' fora</span>':'')+'</div></div>'\n +'<div class=\"mt\">'+BAR(pv,h?'#1F9D5C':'#FF811B',pct(pv),24,16)+BAR(pp,'#F2B632','projeção '+pct(pp),18,12,'gold',40)+BAR(vv/MV,hv?'#1F9D5C':'#1E1A17',vv+' de '+MV+' vidas',18,12,'',40)+'<div class=\"mt-m\">'+(h?'<b>META 1 conquistada</b>'+(pv>1?' · '+pct(pv-1)+' ultrapassada':''):'faltam <b>'+brl(M1-v.valor)+'</b> p/ META 1')+' · '+(hv?'<b>meta de vidas batida</b>':'faltam <b>'+(MV-vv)+'</b> '+(MV-vv===1?'vida':'vidas'))+'</div></div>'\n +'<div class=\"num\" data-l=\"Implantado\">'+(v.implantados||0)+'<div class=\"iv\">'+brl(v.implValor||0)+'</div></div><div class=\"num sm\" data-l=\"Previsão\">'+(v.previsao?brl(v.previsao):'<span class=\"mu\">—</span>')+'</div><div class=\"num\" data-l=\"Leads\">'+v.leads+'</div><div class=\"num\" data-l=\"Conv.\">'+(v.leads?pct1(v.convV!=null?v.convV:0):'<span class=\"mu\">—</span>')+'</div>'\n +'<div class=\"stall '+(v.parado?'on':'off')+'\" data-l=\"Parado\">'+(v.parado||'0')+'</div></div>';}).join('');\nvar F=D.funil||[],mx=Math.max.apply(null,F.map(function(f){return f[1];}).concat([1]));\nvar fn=F.map(function(f,i){var l=f[0],c=f[1],cls=i===0&&c>0?'alert':(l==='Em contrato'||l==='Standby')?'win':l==='Implantado'?'imp':'';return '<div class=\"fn-r '+cls+'\"><span class=\"l\">'+l+'</span><span class=\"b\"><i style=\"width:'+c/mx*100+'%\"></i></span><span class=\"n\">'+c+'</span></div>';}).join('');\nvar P5=(k.parados5)||[];\nvar p5=P5.length?'<div class=\"fn-a\"><div class=\"h\">Há +5 dias em aguardando doc.</div>'+P5.slice(0,3).map(function(o){return '<div><b>'+esc(o.cli)+'</b> · '+esc(o.vend)+' · '+o.dias+' dias</div>';}).join('')+((k.previsao.mais5||0)>3?'<div>+ '+(k.previsao.mais5-3)+' outro(s)</div>':'')+'</div>':'';\nvar items=(D.conquistas&&D.conquistas.length)?D.conquistas.map(function(c){return '<span><b>'+esc(c.vendedor)+'</b> levou <b>'+esc(c.cliente)+'</b> para '+esc(c.etapa)+' · <span class=\"v\">'+brl(c.valor)+'</span>'+(c.totEtapa?' · '+esc(c.vendedor)+' soma <span class=\"v\">'+brl(c.totEtapa)+'</span> em '+esc(c.etapaCurta):'')+' · <span class=\"ts\">'+esc(c.quando)+'</span></span>';}):['<span>Cada ligação conta. Bora pra cima, time!</span>'];\nvar tk=items.join('');\nroot.innerHTML=HEAD('OPTAS · Painel de vendas','Equipe',esc(D.equipe),periodo)+kpis+jr\n+'<section class=\"main\"><div class=\"box rk\"><div class=\"lbl\">Ranking do mês</div><div class=\"rk-h\"><div class=\"c\">#</div><div>Vendedor</div><div>Contrato + impl.</div><div>Meta individual · R$ e vidas</div><div class=\"c\">Implantado</div><div class=\"c\">Previsão</div><div class=\"c\">Leads</div><div class=\"c\">Conv.</div><div class=\"c\">Parado</div></div><div class=\"rk-body\">'+rk+'</div></div>'\n+'<div class=\"box dk fn\"><div class=\"lbl\">Funil da equipe agora</div><div class=\"fn-body\">'+fn+'</div>'+p5+'</div></section>'\n+'<section class=\"tk\"><div class=\"tk-tag\">'+((D.conquistas&&D.conquistas.length)?'Últimas 72h':'Bora, time')+'</div><div class=\"tk-w\"><div class=\"tk-run\" id=\"tkr\">'+tk+tk+'</div></div></section>'\n+'<footer class=\"ft\"><span>Dados do PipeRun e do ASI · atualizado às '+esc(D.atualizado)+'</span><span>O mês fecha em '+dd(fecha)+' · a jornada recomeça do zero em '+dd(reco)+'</span></footer>';\nif(pe)root.appendChild(pe);\nvar t=document.getElementById('tkr');if(t){var w=t.scrollWidth/2;t.style.animationDuration=Math.max(40,w/55)+'s';}\nTICK();FIT();\n}\nRENDER(__DADOS__);\nsetInterval(function(){try{google.script.run.withSuccessHandler(function(d){if(d)RENDER(d);}).tvDadosWeb('__CHAVE__','__K__');}catch(e){}},__SEG__*1000);\nsetTimeout(function(){try{window.top.location.reload();}catch(e){location.reload();}},6*3600*1000);\n</script>\n</body>\n</html>\n";   // v186: tema claro OPTAS · v187b: % dentro das barras · v200: conversão = vidas ÷ leads
+const TV_LOGO = "data:image/png;base64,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";
+const TV_LOGO_BRANCO = "data:image/png;base64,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";
 
+const TV_HTML = "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Painel de Vendas · OPTAS</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n:root{--bg:#FBF7F3;--card:#FFFDFB;--tint:#F4ECE4;--tint-2:#FAF3EC;--peach:#FFE3CC;--line:#E8DDD2;--line-2:#E6DCD2;--ink:#1E1A17;--ink-2:#4A4038;--mute:#6E625A;--or:#FF811B;--or-d:#A84A0A;--or-m:#C9580B;--green:#1F9D5C;--red:#D93A2B;--red-t:#FDE6E2;--gold:#FFC233;--head:'Montserrat',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}\n*{box-sizing:border-box;margin:0;padding:0}\nhtml,body{height:100%;background:var(--bg);overflow:hidden}\nbody{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}\n.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;padding:30px 48px 20px;display:grid;gap:18px;background:var(--bg);overflow:hidden}\n.tv.team{grid-template-rows:84px 136px 300px minmax(0,1fr) 52px 18px}\n.tv.ger{grid-template-rows:84px 214px 292px minmax(0,1fr) 18px}\n.or{color:var(--or-d)}.gr{color:var(--green)}.rd{color:var(--red)}.mu{color:var(--mute)}\n.serif{font-family:var(--head);font-weight:800}\n.lbl{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--or-d)}\n.lbl em{font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;color:var(--mute)}\n.box{position:relative;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);border-top:5px solid var(--or)}\n.box.dk{border-top-color:var(--ink)}\n.hd{display:flex;align-items:center;gap:22px}\n.hd img{height:74px;width:auto;flex:none}\n.hd .k{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--or-d)}\n.hd h1{font-family:var(--head);font-weight:800;font-size:50px;line-height:1.05;letter-spacing:-.01em;display:flex;align-items:baseline;gap:14px}\n.hd h1 span{color:var(--or)}\n.hd .sub{align-self:center;margin-left:14px;font-size:16px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;white-space:nowrap}\n.fs{margin-left:auto;font:600 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;white-space:nowrap}\n.fs:hover{border-color:var(--or);color:var(--or-d)}\n.clock{text-align:right;margin-left:28px}\n.clock .t{font-family:var(--head);font-weight:800;font-size:60px;line-height:1}\n.clock .d{font-size:16px;font-weight:500;color:var(--mute);margin-top:2px}.clock .d::first-letter{text-transform:uppercase}\n.track{position:relative;height:16px;background:var(--tint);border-radius:999px;overflow:hidden}\n.fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.pfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFD57A 0 10px,#FFE3A8 10px 20px)}\n.fig{display:flex;flex-direction:column;gap:2px;padding:10px 18px;border-radius:12px;background:var(--tint-2);min-width:0}\n.fig .h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}\n.fig .v{font-family:var(--head);font-weight:800;font-size:40px;line-height:1.1;white-space:nowrap}\n.fig .m{font-size:15px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.fig.tot{background:var(--peach)}\n.fig.tot .v{color:var(--or-d)}\n.fig .m b{color:var(--ink);font-weight:700}\n.ft{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:500}\n/* comemoração individual */\n.rk-r,.gr-r{position:relative;overflow:hidden}\n.rk-r>*:not(.conf),.gr-r>*:not(.conf){position:relative;z-index:1}\n.rk-r.hit,.gr-r.hit{background:linear-gradient(100deg,#FFD9B5,#FFF1E3 55%,#FFD9B5)!important;background-size:200% 100%!important;animation:shine 3.5s ease-in-out infinite;box-shadow:inset 0 0 0 2px var(--or)}\n.rk-r.hit .pos,.gr-r.hit .p{animation:pop 1.6s ease-in-out infinite}\n.gr-r.hit .p{color:var(--or-d)}\n.hit-b{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px;padding:3px 10px;animation:pop 1.6s ease-in-out infinite;white-space:nowrap}\n.conf{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}\n.conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;opacity:.85;animation:fall 2.8s linear infinite}\n.conf i:nth-child(3n){width:7px;height:7px;border-radius:50%}\n@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(140px) rotate(540deg);opacity:0}}\n@keyframes shine{0%,100%{background-position:0 0}50%{background-position:100% 0}}\n@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}\n/* comemoração do time (tela toda) */\n.party{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#FF9A45,#FF811B 45%,#C9580B);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;cursor:pointer}\n.party.on{opacity:1;visibility:visible}\n.party canvas{position:absolute;inset:0;width:100%;height:100%}\n.party-c{position:relative;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px}\n.party.on .party-c{animation:rise .9s cubic-bezier(.2,1.4,.4,1) both}\n.party-c img{height:120px;margin-bottom:10px}\n.party-k{font-family:var(--head);font-weight:800;font-size:44px;letter-spacing:.14em;text-transform:uppercase;background:#1E1A17;border-radius:999px;padding:8px 34px}\n.party-t{font-family:var(--head);font-weight:800;font-size:250px;line-height:.9;letter-spacing:-.02em;text-shadow:0 10px 0 #A84A0A;animation:pop 1.4s ease-in-out infinite}\n.party-s{font-size:34px;font-weight:600;margin-top:16px}\n@keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}to{transform:none;opacity:1}}\n\n/* v186b: celular (tela estreita ou em pé) — layout em coluna, com rolagem */\nhtml.mob,html.mob body{height:auto;overflow:auto}\n.mob .tv{position:static;width:auto!important;height:auto!important;transform:none!important;padding:14px 12px 18px;display:flex;flex-direction:column;gap:12px;overflow:visible}\n.mob .hd{flex-wrap:wrap;gap:8px 12px}.mob .hd img{height:42px}.mob .hd .k{font-size:10px}.mob .hd h1{font-size:26px;gap:8px}\n.mob .hd .sub{order:5;margin-left:0;font-size:12px;padding:6px 12px}.mob .fs{display:none}\n.mob .clock{margin-left:auto}.mob .clock .t{font-size:28px}.mob .clock .d{font-size:11px}\n.mob .lbl{flex-wrap:wrap;font-size:11px;gap:4px 10px}.mob .lbl em{font-size:11px}\n.mob .fig{padding:8px 10px}.mob .fig .h{font-size:10px}.mob .fig .v{font-size:21px;white-space:normal}.mob .fig .m{font-size:11px;white-space:normal}\n.mob .track{height:12px}\n.mob .party{position:fixed}.mob .party-c img{height:64px}.mob .party-k{font-size:5.5vw;padding:6px 18px}.mob .party-t{font-size:21vw;text-shadow:0 5px 0 #A84A0A}.mob .party-s{font-size:4.6vw;padding:0 16px}\n.mob [data-l]::before{content:attr(data-l);display:block;font-family:var(--body);font-size:9px;font-weight:700;letter-spacing:0;white-space:nowrap;text-transform:uppercase;color:var(--mute);margin-bottom:3px}\n.mob .ft{flex-direction:column;gap:4px;font-size:11px}\n\n/* v186c: projeção como antes — faixa dourada própria com a % da projeção */\n:root{--gold-t:#9A6700}\n.gfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFE7A8 0 10px,#FFF1C9 10px 20px);box-shadow:inset 0 0 0 2px #F2B632}\n.gfill::after{content:\"\";position:absolute;right:-1px;top:-6px;bottom:-6px;width:4px;border-radius:4px;background:#E9A400}\n.track.big2{height:30px;overflow:visible}\n.track.big2 .fill{min-width:30px}\n.fpct,.gpct{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;z-index:2}\n.fpct{font-size:17px;color:#fff}.fpct.out{color:var(--ink)}\n.gpct{font-size:15px;color:var(--gold-t)}\n.pbar{position:relative;height:10px;background:var(--tint);border-radius:999px;overflow:hidden}\n.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.lgd{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:15px;font-weight:500;color:var(--ink-2)}\n.lgd b{color:var(--ink);font-weight:700}.lgd .lgs{display:flex;gap:24px}\n.lgd i{display:inline-block;width:24px;height:11px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.lgd .lr{background:var(--or)}.lgd .lp{background:#FFE7A8;box-shadow:inset 0 0 0 2px #F2B632}.lgd .gp b{color:var(--gold-t)}\n.mob .lgd{flex-direction:column;align-items:flex-start;gap:4px;font-size:11px}.mob .lgd .lgs{flex-wrap:wrap;gap:4px 12px}\n.mob .track.big2{height:22px}.mob .fpct{font-size:12px}.mob .gpct{font-size:11px}\n.pb{position:relative;background:var(--tint);border-radius:999px;overflow:hidden;flex:none}\n.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.pb span{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;line-height:1}\n.pb .in{color:#fff}.pb .out{color:var(--ink)}\n.pb.gold .in{color:#4A3300}.pb.gold .out{color:var(--gold-t)}\n.big .pb,.rk-r .pb{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}\n</style>\n<style>\n.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}\n.kpi{background:var(--card);border-radius:14px;border-top:5px solid var(--or);box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);padding:14px 22px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}\n.kpi .lbl{font-size:13px;letter-spacing:.1em}\n.kpi .row{display:flex;align-items:baseline;gap:10px}\n.kpi .n{font-family:var(--head);font-weight:800;font-size:54px;line-height:1}\n.kpi .u{font-size:17px;color:var(--mute);font-weight:500}\n.kpi .warn{font-size:14px;font-weight:700;color:var(--red);background:var(--red-t);border-radius:999px;padding:3px 10px;margin-left:4px;align-self:center;white-space:nowrap}\n.kpi .s{font-size:17px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.kpi .s b{color:var(--ink);font-weight:700}.kpi .s b.or{color:var(--or-d)}.kpi .s b.gr{color:var(--green)}\n.kpi.alert{background:var(--red-t);border-top-color:var(--red)}\n.kpi.alert .lbl,.kpi.alert .n,.kpi.alert .s b{color:var(--red)}\n.jr{padding:14px 28px 16px;display:grid;grid-template-rows:auto auto auto;align-content:space-between;gap:8px}\n.jr-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:16px}\n.fig.left{background:var(--ink);color:var(--bg);justify-content:center}\n.fig.left p{font-size:22px;font-weight:600;line-height:1.25}\n.fig.left p .serif{font-size:40px;color:var(--or)}\n.fig.left.hit{background:var(--or);animation:pop 2s ease-in-out infinite}\n.fig.left.hit p{color:#fff}.fig.left.hit p .serif{color:#fff;font-size:38px}\n.bar{display:flex;flex-direction:column;gap:6px}\n.bar-l{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;color:var(--mute)}\n.bar-l b{color:var(--ink);font-weight:700}\n.bar-l .lg{display:flex;gap:22px}.bar-l .lg i{display:inline-block;width:22px;height:10px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:18px;min-height:0}\n.rk{padding:16px 24px;display:flex;flex-direction:column;min-height:0}\n.rk-h,.rk-r{display:grid;grid-template-columns:56px 180px 225px minmax(0,1fr) 100px 125px 60px 60px 60px;align-items:center;column-gap:14px}\n.rk-h{padding:12px 10px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}\n.c{text-align:center}\n.rk-body{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}\n.rk-r{flex:1 1 0;min-height:76px;max-height:120px;padding:6px 10px;border-radius:12px;background:var(--tint-2)}\n.rk-r:nth-child(1){background:var(--peach)}\n.pos{font-family:var(--head);font-weight:800;font-size:20px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;justify-self:center;background:var(--card);color:var(--ink-2);border:1px solid var(--line)}\n.rk-r:nth-child(1) .pos{background:var(--or);color:#fff;border-color:var(--or)}\n.rk-r:nth-child(2) .pos,.rk-r:nth-child(3) .pos{background:var(--ink);color:var(--bg);border-color:var(--ink)}\n.nm{font-family:var(--head);font-size:23px;font-weight:700;display:flex;flex-direction:column;justify-content:center;line-height:1.1;min-width:0}\n.nm>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vl .a{font-family:var(--head);font-weight:800;font-size:25px;line-height:1.1;white-space:nowrap}\n.vl{min-width:0}.vl .b{overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--mute);font-weight:500;white-space:nowrap}\n.vl .b .fo{color:var(--or-d);font-weight:700}\n.mt{display:flex;flex-direction:column;gap:4px;min-width:0}\n.mt-top{display:flex;align-items:center;gap:12px}\n.mt-tr{position:relative;flex:1;height:10px;background:var(--card);border-radius:999px;border:1px solid var(--line);overflow:hidden}\n.mt-fi{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.mt-pf{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.mt-tr.pj{height:7px;background:var(--tint);border:0}.mt-p.pj{font-size:15px;color:var(--gold-t);width:auto;min-width:64px}.mt-p.pj::before{content:'proj. ';font-family:var(--body);font-size:11px;font-weight:600}\n.mob .mt-p.pj{font-size:12px}\n.mt-p{font-family:var(--head);font-weight:800;font-size:21px;width:64px;text-align:right;line-height:1}\n.mt-m{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.mt-m b{color:var(--ink);font-weight:700}\n.hit-v{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}\n.track.vid{height:24px;overflow:visible}.track.vid .fill{min-width:24px;background:var(--ink)}.track.vid .fpct{font-size:14px}\n.mob .track.vid{height:18px}\n.rk-r.hit .mt-fi{background:var(--green)}.rk-r.hit .mt-p,.rk-r.hit .mt-m b{color:var(--green)}\n.num{font-family:var(--head);font-weight:700;font-size:24px;text-align:center;line-height:1.1}\n.num.sm{font-size:19px}.num .iv{font-family:var(--body);font-size:13px;font-weight:600;color:var(--mute)}\n.stall{justify-self:center;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--head);font-size:18px;font-weight:800}\n.stall.on{background:var(--red);color:#fff}\n.stall.off{color:var(--green);background:var(--card);border:1px solid #B9E3CB}\n.fn{padding:16px 24px 14px;display:flex;flex-direction:column;min-height:0}\n.fn-body{flex:1;display:flex;flex-direction:column;justify-content:space-around;margin-top:6px;min-height:0}\n.fn-r{display:grid;grid-template-columns:180px minmax(0,1fr) 52px;align-items:center;gap:12px}\n.fn-r .l{font-size:16px;font-weight:500;color:var(--ink-2);white-space:nowrap}\n.fn-r .b{height:10px;background:var(--tint);border-radius:999px;position:relative}\n.fn-r .b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#CBB5A3}\n.fn-r .n{font-family:var(--head);font-weight:800;font-size:22px;text-align:right;line-height:1}\n.fn-r.alert .b i{background:var(--red)}.fn-r.alert .n,.fn-r.alert .l{color:var(--red);font-weight:700}\n.fn-r.win .b i{background:var(--or)}.fn-r.win .l,.fn-r.imp .l{color:var(--ink);font-weight:700}\n.fn-r.imp .b i{background:var(--ink)}\n.fn-a{border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:14px;line-height:1.5;color:var(--ink-2)}\n.fn-a .h{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:2px}\n.fn-a b{color:var(--ink);font-weight:700}\n.tk{display:flex;align-items:center;overflow:hidden;background:var(--ink);color:var(--bg);border-radius:999px}\n.tk-tag{flex:none;height:100%;display:flex;align-items:center;padding:0 26px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px}\n.tk-w{flex:1;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}\n.tk-run{display:inline-flex;gap:80px;padding-left:40px;font-size:20px;font-weight:500;animation:run 60s linear infinite}\n.tk-run b{font-weight:700}.tk-run .v{color:var(--or);font-family:var(--head);font-weight:800;font-size:21px}.tk-run .ts{color:#B8AEA6}\n@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}\n.mob .kpis{grid-template-columns:1fr 1fr;gap:10px}.mob .kpi{padding:10px 12px;gap:4px}.mob .kpi .lbl{font-size:10px}.mob .kpi .n{font-size:30px}.mob .kpi .u{font-size:12px}.mob .kpi .s{font-size:12px;white-space:normal}.mob .kpi .warn{font-size:11px;padding:2px 8px}\n.mob .kpi:last-child{grid-column:1/-1}\n.mob .jr{padding:12px 14px;gap:10px}.mob .jr-figs{grid-template-columns:1fr 1fr;gap:8px}.mob .fig.left p{font-size:14px}.mob .fig.left p .serif,.mob .fig.left.hit p .serif{font-size:19px;white-space:nowrap}\n.mob .bar-l{flex-wrap:wrap;gap:4px 10px;font-size:11px}.mob .bar-l .lg{flex-wrap:wrap;gap:4px 12px;order:3;width:100%}\n.mob .main{display:flex;flex-direction:column;gap:12px}\n.mob .rk,.mob .fn{padding:12px 12px}.mob .rk-h{display:none}.mob .rk-body{gap:8px;margin-top:8px}\n.mob .rk-r{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;row-gap:10px;column-gap:6px;padding:10px;max-height:none;flex:none}\n.mob .rk-r .pos{grid-column:1;width:36px;height:36px;font-size:15px;justify-self:start}.mob .rk-r .nm{grid-column:2/4;font-size:17px}.mob .rk-r .vl{grid-column:4/6;text-align:right}\n.mob .vl .a{font-size:17px}.mob .vl .b{font-size:11px;white-space:normal}.mob .rk-r .mt{grid-column:1/-1}.mob .mt-p{font-size:16px;width:50px}.mob .mt-m{font-size:11px;white-space:normal}\n.mob .num{font-size:16px;white-space:nowrap}.mob .num.sm{font-size:11px;padding-top:3px}.mob .num .iv{font-size:9px;white-space:nowrap}.mob .stall{width:30px;height:30px;font-size:14px;justify-self:center}.mob .stall[data-l]::before{display:none}\n.mob .fn-body{gap:8px}.mob .fn-r{grid-template-columns:130px minmax(0,1fr) 40px;gap:8px}.mob .fn-r .l{font-size:13px}.mob .fn-r .n{font-size:17px}\n.mob .tk{height:44px;flex:none}.mob .tk-tag{padding:0 12px;font-size:10px;letter-spacing:.08em}.mob .tk-run{font-size:14px;gap:40px}.mob .tk-run .v{font-size:15px}\n</style>\n</head>\n<body>\n<div class=\"tv team\" id=\"tv\"></div>\n<script>\nvar DEMO='__DEMO__';\nvar brl=function(v){return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});};\nvar pct=function(v){return Math.round((v||0)*100)+'%';};\nvar pct1=function(v){return (Math.round((v||0)*1000)/10).toString().replace('.',',')+'%';};\nvar esc=function(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});};\nvar CONF='<span class=\"conf\" aria-hidden=\"true\">'+Array.from({length:14},function(_,i){return '<i style=\"left:'+((i*7.3+3)%100)+'%;animation-delay:'+((i*0.37)%2.6)+'s;background:'+['#FF811B','#1E1A17','#FFB277','#A84A0A','#FFC233'][i%5]+'\"></i>';}).join('')+'</span>';\nvar HEAD=function(k,a,b,sub){return '<header class=\"hd\"><img src=\"__LOGO__\" alt=\"OPTAS\"><div><div class=\"k\">'+k+'</div><h1>'+a+' <span>'+b+'</span></h1></div><div class=\"sub\" id=\"sub\">'+sub+'</div><button class=\"fs\" onclick=\"TELA()\">Tela cheia</button><div class=\"clock\"><div class=\"t\" id=\"clk\"></div><div class=\"d\" id=\"dt\"></div></div></header>';};\nfunction TICK(){var d=new Date(),a=document.getElementById('clk'),b=document.getElementById('dt');if(a)a.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(b)b.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});}\nsetInterval(TICK,1000);\n// v186b: ocupa a tela toda — escala pela largura (1920) e a altura acompanha a tela; tela baixa demais → escala pela altura e a largura cresce. Celular → layout em coluna.\nfunction FIT(){var r=document.getElementById('tv');if(!r)return;var de=document.documentElement,W=innerWidth||de.clientWidth,H=innerHeight||de.clientHeight;if(!W||!H){requestAnimationFrame(FIT);return;}\nvar mob=W<1000||(W<1200&&H>W);de.classList.toggle('mob',mob);if(mob){r.style.transform='';r.style.width='';r.style.height='';return;}\nvar need=1000,s=W/1920,h=H/s;if(h<need){h=need;s=H/h;}\nfunction ap(){r.style.width=(W/s)+'px';r.style.height=h+'px';r.style.transform='scale('+s+')';}ap();\n// v187b: se algum bloco não couber (linhas do ranking, jornada, funil…), aumenta a área virtual até tudo caber — nada fica sobreposto\nfunction cheio(){var els=r.querySelectorAll('.rk-r,.gr-r,.jr,.fn,.fn-body,.tm,.kpi,.big,.rk-body,.gr-b');for(var i=0;i<els.length;i++){if(els[i].scrollHeight>els[i].clientHeight+1)return true;}return false;}\nfor(var i=0;i<40&&cheio();i++){h+=24;s=H/h;ap();}}\naddEventListener('resize',FIT);addEventListener('load',FIT);addEventListener('orientationchange',function(){setTimeout(FIT,300);});document.addEventListener('fullscreenchange',function(){setTimeout(FIT,200);});\ntry{if(window.ResizeObserver)new ResizeObserver(FIT).observe(document.documentElement);}catch(e){}try{document.fonts.ready.then(FIT);}catch(e){}\nfunction TELA(){var el=document.documentElement;try{if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){alert('Aperte F11 para tela cheia');});}else{alert('Aperte F11 para tela cheia');}}catch(e){alert('Aperte F11 para tela cheia');}}\n// Comemoração de tela cheia quando o time bate a meta: aparece 0,6 s depois de abrir, fica 14 s e repete a cada 3 min. Um clique fecha.\nwindow.PARTY={hit:false,nome:''};\n(function(){var o,cv,cx,P=[],raf,on=false,bt,ht;var C=['#FF811B','#FFB277','#FFE3CC','#FFFDFB','#FFC233','#A84A0A'];\nfunction monta(){var root=document.getElementById('tv');if(o&&o.parentNode===root)return;o=document.createElement('div');o.className='party';\no.innerHTML='<canvas></canvas><div class=\"party-c\"><img src=\"__LOGO_B__\" alt=\"\"><div class=\"party-k\"></div><div class=\"party-t\">META<br>BATIDA!</div><div class=\"party-s\">Vendeu, girou, ganhou! O time chegou lá.</div></div>';\nroot.appendChild(o);window.PARTY.el=o;cv=o.querySelector('canvas');cx=cv.getContext('2d');cv.width=1920;cv.height=1080;o.addEventListener('click',hide);}\nfunction burst(){for(var i=0;i<220;i++){var l=i%2===0;P.push({x:l?-20:1940,y:1080*(.55+Math.random()*.4),vx:(l?1:-1)*(8+Math.random()*14),vy:-(14+Math.random()*16),r:6+Math.random()*10,a:Math.random()*6,va:(Math.random()-.5)*.3,c:C[i%C.length],s:Math.random()<.5});}}\nfunction step(){cx.clearRect(0,0,1920,1080);P.forEach(function(p){p.vy+=.42;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;if(p.s)cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);else{cx.beginPath();cx.arc(0,0,p.r/2.4,0,7);cx.fill();}cx.restore();});P=P.filter(function(p){return p.y<1200;});if(on||P.length)raf=requestAnimationFrame(step);}\nfunction show(){if(!window.PARTY.hit)return;monta();o.querySelector('.party-k').textContent='Equipe '+window.PARTY.nome;on=true;o.classList.add('on');burst();cancelAnimationFrame(raf);step();clearInterval(bt);bt=setInterval(burst,2200);clearTimeout(ht);ht=setTimeout(hide,14000);}\nfunction hide(){on=false;clearInterval(bt);if(o)o.classList.remove('on');}\nsetTimeout(show,600);setInterval(show,180000);})();\n\n// v186c: barra de progresso com a % DENTRO da barra (texto no fim do preenchimento; se a barra é curta, logo depois dela)\nfunction BAR(p,cor,txt,h,fs,cls,lim){var w=Math.max(0,Math.min(p||0,1))*100,inn=w>=(lim||28);return '<div class=\"pb '+(cls||'')+'\" style=\"height:'+h+'px;font-size:'+fs+'px\"><i style=\"width:'+w+'%;background:'+cor+'\"></i><span class=\"'+(inn?'in':'out')+'\" style=\"'+(inn?'right:calc('+(100-w)+'% + 9px)':'left:calc('+w+'% + 9px)')+'\">'+txt+'</span></div>';}\n\nfunction RENDER(D){\nif(!D||!D.vendedores)return;\nvar root=document.getElementById('tv'),pe=window.PARTY.el;\nvar M1v=function(v){return v.meta||7500;};\nvar MVv=function(v){return v.metaVidas||15;};   // v251: meta de VIDAS por vendedor (Em contrato + Implantado no mês)\n// período: o mês fecha dia 05 (sábado → sexta, domingo → segunda) e recomeça no dia seguinte\nvar MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];\nvar now=new Date();var FECH=function(y,m){var d=new Date(y,m,5),w=d.getDay();if(w===6)d.setDate(4);else if(w===0)d.setDate(6);return d;};\nvar hoje0=new Date(now.getFullYear(),now.getMonth(),now.getDate());\nvar mi=now.getMonth(),yy=now.getFullYear();if(hoje0<=FECH(yy,mi)){mi--;if(mi<0){mi=11;yy--;}}\nif(yy===2026&&mi<=9){mi=10;yy=2026;}\nvar fecha=FECH(mi===11?yy+1:yy,(mi+1)%12),reco=new Date(fecha.getTime()+864e5);\nvar dd=function(x){return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');};\n// v251: o período vem do servidor (mesmo ciclo da planilha — ex.: Dezembro 2026 começa em 03/12); sem ele, cálculo local acima\nif(D.ciclo&&/^\\d{4}-\\d{2}$/.test(D.ciclo.chave||'')&&/^\\d{4}-\\d{2}-\\d{2}$/.test(D.ciclo.fim||'')){var ck=D.ciclo.chave.split('-'),cf=D.ciclo.fim.split('-');yy=+ck[0];mi=+ck[1]-1;fecha=new Date(+cf[0],+cf[1]-1,+cf[2]);reco=new Date(fecha.getTime()+864e5);}\nvar periodo=MESES[mi]+' '+yy+' · até '+dd(fecha);\n// ranking e meta\nvar vs=D.vendedores.map(function(v){return Object.assign({},v);}).sort(function(a,b){return b.valor-a.valor;});\nif(DEMO&&vs.length)vs[0].valor=Math.max(vs[0].valor,M1v(vs[0]));   // &demo=vendedor ou &demo=time: força o 1º a 100%\nvar meta1=vs.reduce(function(a,v){return a+M1v(v);},0);\nvar feito=vs.reduce(function(s,v){return s+v.valor;},0)+(D.extra?D.extra.valor:0);\nvar proj=vs.reduce(function(s,v){return s+(v.proj!=null?v.proj:v.valor);},0)+(D.extra?D.extra.valor:0);\nif(DEMO==='time'){feito=Math.max(feito,meta1+820);proj=Math.max(proj,feito);}\nvar metaVid=vs.reduce(function(a,v){return a+MVv(v);},0),vid=vs.reduce(function(a,v){return a+(v.vidas||0);},0),vidP=vs.reduce(function(a,v){return a+(v.vidasProj!=null?v.vidasProj:(v.vidas||0));},0);\nif(DEMO==='time'){vid=Math.max(vid,metaVid);vidP=Math.max(vidP,vid);}\nvar PV=metaVid?vid/metaVid:0,PVP=metaVid?vidP/metaVid:0,hitV=metaVid>0&&vid>=metaVid;\nvar P=meta1?feito/meta1:0,PP=meta1?proj/meta1:0,hit=meta1>0&&feito>=meta1;\nwindow.PARTY.hit=hit;window.PARTY.nome=D.equipe;\nvar k=D.kpis,park=k.parados;\nvar HAP=k.contratoImpl?k.contratoImpl.valor:0,FORA=D.fora?D.fora.valor:0,FQ=D.fora?D.fora.qtd:0;\nif(DEMO==='time')HAP=feito-FORA;\nvar kpis='<section class=\"kpis\">'\n+'<div class=\"kpi\"><div class=\"lbl\">Hapvida · contrato + impl.</div><div class=\"row\"><span class=\"n\">'+k.contratoImpl.qtd+'</span><span class=\"u\">propostas</span></div><div class=\"s\"><b class=\"or\">'+brl(k.contratoImpl.valor)+'</b>/mês · '+k.contratoImpl.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Implantados no mês</div><div class=\"row\"><span class=\"n\">'+k.implantados.qtd+'</span><span class=\"u\">propostas</span></div><div class=\"s\"><b>'+brl(k.implantados.valor)+'</b>/mês · '+k.implantados.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Previsão · ag. doc.</div><div class=\"row\"><span class=\"n\">'+k.previsao.qtd+'</span><span class=\"u\">propostas</span>'+(k.previsao.mais5?'<span class=\"warn\">'+k.previsao.mais5+' há +5 dias</span>':'')+'</div><div class=\"s\"><b>'+brl(k.previsao.valor)+'</b> · '+k.previsao.vidas+' vidas</div></div>'\n+'<div class=\"kpi\"><div class=\"lbl\">Leads no mês</div><div class=\"row\"><span class=\"n\">'+Number(k.leads.mes).toLocaleString('pt-BR')+'</span><span class=\"u\">+'+k.leads.hoje+' hoje</span></div><div class=\"s\">Conv. mês <b class=\"or\">'+pct1(k.leads.conv)+'</b> · projeto <b>'+pct1(k.leads.convT)+'</b></div></div>'\n+'<div class=\"kpi '+(park>0?'alert':'')+'\"><div class=\"lbl\">Esperando contato</div><div class=\"row\"><span class=\"n\">'+(park||0)+'</span><span class=\"u\">em Novo lead</span></div><div class=\"s\">'+(park>0?'<b>Liguem agora!</b>':'<b class=\"gr\">Nenhum parado</b>')+'</div></div></section>';\nvar pTxt=hit?'<b>100%</b> da meta batida · '+pct(P-1)+' ultrapassada':'<b>'+pct(P)+'</b> da meta batida';\nvar jr='<section class=\"box jr\"><div class=\"lbl\">Jornada da meta do time<em>meta = Projeto Hapvida + fora do projeto (Em contrato + Implantado) · faixa dourada = projeção (+ Ag. documentação + Standby)</em></div>'\n+'<div class=\"jr-figs\"><div class=\"fig\"><span class=\"h\">Projeto Hapvida</span><span class=\"v\">'+brl(HAP)+'</span><span class=\"m\">'+k.contratoImpl.qtd+' '+(k.contratoImpl.qtd===1?'proposta':'propostas')+' · '+k.contratoImpl.vidas+' vidas</span></div>'\n+'<div class=\"fig\"><span class=\"h\">Fora do projeto</span><span class=\"v\">'+brl(FORA)+'</span><span class=\"m\">'+FQ+' '+(FQ===1?'fechado':'fechados')+' · carteira ativa + vendas próprias</span></div>'\n+'<div class=\"fig tot\"><span class=\"h\">Total · conta na meta</span><span class=\"v\">'+brl(feito)+'</span><span class=\"m\">'+pTxt+'</span></div>'\n+(hit?'<div class=\"fig left hit\"><p><span class=\"serif\">META BATIDA!</span><br>O time chegou lá · '+brl(feito-meta1)+' acima</p></div>':'<div class=\"fig left\"><p>Faltam <span class=\"serif\">'+brl(Math.max(meta1-feito,0))+'</span><br>para a META 1</p></div>')+'</div>'\n+(function(){var fw=Math.min(P,1)*100,pw=Math.max(Math.min(PP,1)*100,fw),fin=fw>12,fpos=fin?'right:calc('+(100-fw)+'% + 12px)':'left:calc('+fw+'% + 12px)';\n var gp=pw-fw>14?'<span class=\"gpct\" style=\"right:calc('+(100-pw)+'% + 12px)\">projeção '+pct(PP)+'</span>':(pw<86&&(fin||pw-fw>0)?'<span class=\"gpct\" style=\"left:calc('+pw+'% + 12px)\">projeção '+pct(PP)+'</span>':'');\n var left=hit?'<b class=\"gr\">'+pct(P-1)+' da meta ultrapassada</b> · '+brl(feito-meta1)+' acima da meta':'<b>'+pct(P)+'</b> da meta batida · faltam <b>'+brl(Math.max(meta1-feito,0))+'</b>';\n return '<div class=\"bar\"><div class=\"bar-l\"><span>R$ 0,00</span><span>META 1 · <b>'+brl(meta1)+'</b></span></div>'\n +'<div class=\"track big2\"><div class=\"gfill\" style=\"width:'+pw+'%\"></div><div class=\"fill\" style=\"width:'+fw+'%;'+(hit?'background:var(--green)':'')+'\"></div><span class=\"fpct'+(fin?'':' out')+'\" style=\"'+fpos+'\">'+pct(P)+'</span>'+gp+'</div>'\n +'<div class=\"lgd\"><span>'+left+'</span><span class=\"lgs\"><span><i class=\"lr\"></i>real <b>'+pct(P)+'</b></span><span class=\"gp\"><i class=\"lp\"></i>projeção (+ Ag. doc. + Standby) <b>'+pct(PP)+'</b>'+(PP>=1&&!hit?' · dá para bater! 🎯':'')+'</span></span></div></div>';})()\n+(function(){var fw=Math.min(PV,1)*100,pw=Math.max(Math.min(PVP,1)*100,fw),fin=fw>12,fpos=fin?'right:calc('+(100-fw)+'% + 12px)':'left:calc('+fw+'% + 12px)';\n var gp=pw-fw>14?'<span class=\"gpct\" style=\"right:calc('+(100-pw)+'% + 12px)\">projeção '+vidP+' vidas</span>':(pw<86&&(fin||pw-fw>0)?'<span class=\"gpct\" style=\"left:calc('+pw+'% + 12px)\">projeção '+vidP+' vidas</span>':'');\n return '<div class=\"bar\"><div class=\"bar-l\"><span>'+(hitV?'<b class=\"gr\">META DE VIDAS BATIDA! 🎉</b> · '+(vid-metaVid)+' acima':'<b>'+vid+'</b> '+(vid===1?'vida':'vidas')+' · faltam <b>'+Math.max(metaVid-vid,0)+'</b>')+'</span><span>META DE VIDAS · <b>'+metaVid+' vidas</b> ('+MVv(vs[0]||{})+' por vendedor)</span></div>'\n +'<div class=\"track vid\"><div class=\"gfill\" style=\"width:'+pw+'%\"></div><div class=\"fill\" style=\"width:'+fw+'%;'+(hitV?'background:var(--green)':'')+'\"></div><span class=\"fpct'+(fin?'':' out')+'\" style=\"'+fpos+'\">'+vid+' · '+pct(PV)+'</span>'+gp+'</div></div></section>';})();\nvar rk=vs.map(function(v,i){var M1=M1v(v),pv=v.valor/M1,pp=(v.proj!=null?v.proj:v.valor)/M1,h=pv>=1,MV=MVv(v),vv=(v.vidas||0),hv=vv>=MV;\n return '<div class=\"rk-r'+(h?' hit':'')+'\">'+(h?CONF:'')+'<div class=\"pos\">'+(i+1)+'º</div><div class=\"nm\"><span>'+esc(v.nome)+'</span>'+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+(hv?'<span class=\"hit-v\">Meta de vidas!</span>':'')+'</div>'\n +'<div class=\"vl\"><div class=\"a\">'+brl(v.valor)+'</div><div class=\"b\">'+v.qtd+' '+(v.qtd===1?'proposta':'propostas')+(v.fora?' · <span class=\"fo\">'+brl(v.fora)+' fora</span>':'')+'</div></div>'\n +'<div class=\"mt\">'+BAR(pv,h?'#1F9D5C':'#FF811B',pct(pv),24,16)+BAR(pp,'#F2B632','projeção '+pct(pp),18,12,'gold',40)+BAR(vv/MV,hv?'#1F9D5C':'#1E1A17',vv+' de '+MV+' vidas',18,12,'',40)+'<div class=\"mt-m\">'+(h?'<b>META 1 conquistada</b>'+(pv>1?' · '+pct(pv-1)+' ultrapassada':''):'faltam <b>'+brl(M1-v.valor)+'</b> p/ META 1')+' · '+(hv?'<b>meta de vidas batida</b>':'faltam <b>'+(MV-vv)+'</b> '+(MV-vv===1?'vida':'vidas'))+'</div></div>'\n +'<div class=\"num\" data-l=\"Implantado\">'+(v.implantados||0)+'<div class=\"iv\">'+brl(v.implValor||0)+'</div></div><div class=\"num sm\" data-l=\"Previsão\">'+(v.previsao?brl(v.previsao):'<span class=\"mu\">—</span>')+'</div><div class=\"num\" data-l=\"Leads\">'+v.leads+'</div><div class=\"num\" data-l=\"Conv.\">'+(v.leads?pct1(v.convV!=null?v.convV:0):'<span class=\"mu\">—</span>')+'</div>'\n +'<div class=\"stall '+(v.parado?'on':'off')+'\" data-l=\"Parado\">'+(v.parado||'0')+'</div></div>';}).join('');\nvar F=D.funil||[],mx=Math.max.apply(null,F.map(function(f){return f[1];}).concat([1]));\nvar fn=F.map(function(f,i){var l=f[0],c=f[1],cls=i===0&&c>0?'alert':(l==='Em contrato'||l==='Standby')?'win':l==='Implantado'?'imp':'';return '<div class=\"fn-r '+cls+'\"><span class=\"l\">'+l+'</span><span class=\"b\"><i style=\"width:'+c/mx*100+'%\"></i></span><span class=\"n\">'+c+'</span></div>';}).join('');\nvar P5=(k.parados5)||[];\nvar p5=P5.length?'<div class=\"fn-a\"><div class=\"h\">Há +5 dias em aguardando doc.</div>'+P5.slice(0,3).map(function(o){return '<div><b>'+esc(o.cli)+'</b> · '+esc(o.vend)+' · '+o.dias+' dias</div>';}).join('')+((k.previsao.mais5||0)>3?'<div>+ '+(k.previsao.mais5-3)+' outro(s)</div>':'')+'</div>':'';\nvar items=(D.conquistas&&D.conquistas.length)?D.conquistas.map(function(c){return '<span><b>'+esc(c.vendedor)+'</b> levou <b>'+esc(c.cliente)+'</b> para '+esc(c.etapa)+' · <span class=\"v\">'+brl(c.valor)+'</span>'+(c.totEtapa?' · '+esc(c.vendedor)+' soma <span class=\"v\">'+brl(c.totEtapa)+'</span> em '+esc(c.etapaCurta):'')+' · <span class=\"ts\">'+esc(c.quando)+'</span></span>';}):['<span>Cada ligação conta. Bora pra cima, time!</span>'];\nvar tk=items.join('');\nroot.innerHTML=HEAD('OPTAS · Painel de vendas','Equipe',esc(D.equipe),periodo)+kpis+jr\n+'<section class=\"main\"><div class=\"box rk\"><div class=\"lbl\">Ranking do mês</div><div class=\"rk-h\"><div class=\"c\">#</div><div>Vendedor</div><div>Contrato + impl.</div><div>Meta individual · R$ e vidas</div><div class=\"c\">Implantado</div><div class=\"c\">Previsão</div><div class=\"c\">Leads</div><div class=\"c\">Conv.</div><div class=\"c\">Parado</div></div><div class=\"rk-body\">'+rk+'</div></div>'\n+'<div class=\"box dk fn\"><div class=\"lbl\">Funil da equipe agora</div><div class=\"fn-body\">'+fn+'</div>'+p5+'</div></section>'\n+'<section class=\"tk\"><div class=\"tk-tag\">'+((D.conquistas&&D.conquistas.length)?'Últimas 72h':'Bora, time')+'</div><div class=\"tk-w\"><div class=\"tk-run\" id=\"tkr\">'+tk+tk+'</div></div></section>'\n+'<footer class=\"ft\"><span>Dados do PipeRun e do ASI · atualizado às '+esc(D.atualizado)+'</span><span>O mês fecha em '+dd(fecha)+' · a jornada recomeça do zero em '+dd(reco)+'</span></footer>';\nif(pe)root.appendChild(pe);\nvar t=document.getElementById('tkr');if(t){var w=t.scrollWidth/2;t.style.animationDuration=Math.max(40,w/55)+'s';}\nTICK();FIT();\n}\nRENDER(__DADOS__);\nsetInterval(function(){try{google.script.run.withSuccessHandler(function(d){if(d)RENDER(d);}).tvDadosWeb('__CHAVE__','__K__');}catch(e){}},__SEG__*1000);\nsetTimeout(function(){try{window.top.location.reload();}catch(e){location.reload();}},6*3600*1000);\n</script>\n</body>\n</html>\n";
 
 // ===================== v127: GESTÃO DE LEADS — FILA DE RETRABALHO =====================
-/*
- * Regras (documento "CRM COMERCIAL W3G — REGRAS E AJUSTES", Kalyl 09/11/2026):
- *  - Fila única, do mais antigo para o mais novo (coluna "Entrou na fila em"). Lead novo nunca passa na frente.
- *  - Só fica LIVRE 4 meses depois da perda (6 meses a partir da 2ª perda). Livre ≠ enviado: só sai quando o Kalyl
- *    define quantos leads por dia cada vendedor recebe (aba "Retrabalho" da planilha principal). Zero = não recebe.
- *  - Nunca volta para quem já atendeu ("Já atendido por"). Passou por todos os vendedores → ESGOTADO.
- *  - BLACKLIST (aba da planilha principal): nome, CPF ou telefone bloqueiam para sempre.
- *  - Todo card PERDIDO no PipeRun (de qualquer origem, desde 04/11/2026) entra sozinho no fim da fila.
- *  - Base de fora só entra quando o Kalyl manda (menu "Retrabalho: importar base").
- *  - Entrega: card "ABORDAGEM ATIVA" no PipeRun, em Novo lead, no funil da equipe do vendedor, com a ficha e o histórico em nota.
- *    Ao virar card o lead SAI da fila (vai para a aba "Em atendimento"); só volta se o card for perdido de novo (outro vendedor, 6 meses).
- *  - Mesmo cliente nunca fica duplicado: base nova que traz quem já está na fila ou em atendimento não cria linha nova.
- */
+
 const RETRAB_COLS = ['ID', 'Entrou na fila em', 'Livre a partir de', 'Situação', 'Perdas', 'Nome', 'Tipo', 'CPF', 'CNPJ', 'Telefone',
   'Outros telefones', 'E-mail', 'Cidade', 'UF', 'Produto', 'Vidas', 'Origem', 'Detalhe da origem', 'Sistema de origem', 'Primeiro registro',
   'Última atividade', 'Data da perda', 'Motivo da perda', 'Status original', 'Já atendido por', 'Último envio', 'Enviado para', 'Card PipeRun',
@@ -7679,10 +7377,10 @@ const RETRAB_SITUACOES = { fila: 'Na fila', enviado: 'Enviado', esgotado: 'Esgot
 /** v132: as torneiras são ligadas/desligadas pelo menu (Propriedades do script); sem escolha no menu vale o CFG. */
 function retrabTorneira_(chave, padrao) { try { const v = PropertiesService.getScriptProperties().getProperty(chave); if (v === '1') return true; if (v === '0') return false; } catch (e) {} return padrao === true; }
 function retrabCfg_() { const c = retrabCfgBase_(); c.envioLigado = retrabTorneira_('FILA_ATIVA_LIGADA', c.envioLigado); c.trocaLigada = retrabTorneira_('FILA_HAP_LIGADA', c.trocaLigada);
-  const V = retrabVend_(); if (V) { const gil = CFG.VENDEDORAS_GILEADE || []; c.envioLigado = Object.keys(V).some(v => V[v].ativa > 0); c.trocaLigada = Object.keys(V).some(v => gil.indexOf(v) < 0 && V[v].hap > 0); }   // v189: por vendedor
+  const V = retrabVend_(); if (V) { const gil = CFG.VENDEDORAS_GILEADE || []; c.envioLigado = Object.keys(V).some(v => V[v].ativa > 0); c.trocaLigada = Object.keys(V).some(v => gil.indexOf(v) < 0 && V[v].hap > 0); }
   return c; }
 function retrabCfgBase_() { return Object.assign({ envioLigado: false, trocaLigada: false, trocaDesde: '2026-10-20', esperaMeses1: 4, esperaMesesDepois: 6, perdidosDesde: '2026-11-04', horaEnvio: 9, origemPipeRun: 'Abordagem ativa',
-  equipes: ['VENDEDORAS_MOGI', 'VENDEDORAS_CONSOLACAO', 'VENDEDORAS_GILEADE'] }, CFG.RETRABALHO || {}); }   // v189: Gileade (Guilherme) volta para o retrabalho — quem recebe é definido POR VENDEDOR (menu 👥)
+  equipes: ['VENDEDORAS_MOGI', 'VENDEDORAS_CONSOLACAO', 'VENDEDORAS_GILEADE'] }, CFG.RETRABALHO || {}); }
 /** Vendedores que podem receber retrabalho (todas as equipes). */
 function retrabPool_() { const out = []; retrabCfg_().equipes.forEach(k => (CFG[k] || []).forEach(v => { if (out.indexOf(v) < 0) out.push(v); })); return out; }
 /** Chave do telefone: DDD + últimos 8 dígitos (pega com ou sem o 9 e com ou sem 55). */
@@ -7708,12 +7406,11 @@ function retrabData_(v) {
 /** Esgotado = todos os vendedores do pool já atenderam. */
 function retrabEsgotado_(lista) { const pool = retrabPool_(); return pool.length > 0 && pool.every(v => retrabJaAtendeu_(lista, v)); }
 
-// ---------- planilha da fila (separada: 40 mil+ linhas não pesam a planilha principal) ----------
 function retrabPlanilha_(criar) {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('RETRAB_PLANILHA');
   if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { if (!criar) throw e; } }
-  if (!criar || (criar !== 'menu' && !contaPrincipal_())) return null;              // só a conta principal cria (fica dona); a outra conta entra como editora
+  if (!criar || (criar !== 'menu' && !contaPrincipal_())) return null;
   const ss = SpreadsheetApp.create('Retrabalho — Gestão de Leads W3G (fila)');
   const sh = ss.getSheets()[0]; sh.setName('Fila');
   if (sh.getMaxColumns() < RETRAB_COLS.length) sh.insertColumnsAfter(sh.getMaxColumns(), RETRAB_COLS.length - sh.getMaxColumns());
@@ -7745,7 +7442,7 @@ function retrabGravarTudo_(sh, rows) {
 /** Grava só o que mudou: linhas alteradas no lugar; as que voltaram para o fim da fila saem do meio e vão para o final, junto com as novas (em ordem de data). */
 function retrabGravarMudancas_(sh, rows, mexidos, movidos, novosIdx, removidos) {
   removidos = removidos || {};
-  const n0 = rows.length - novosIdx.length;                // linhas que já estavam na planilha (índices 0..n0-1)
+  const n0 = rows.length - novosIdx.length;
   Object.keys(mexidos).map(Number).filter(i => i < n0 && !movidos[i] && !removidos[i]).forEach(i => sh.getRange(i + 2, 1, 1, RETRAB_COLS.length).setValues([rows[i]]));
   const mov = Object.keys(movidos).map(Number).filter(i => i < n0).sort((a, b) => b - a);
   Object.keys(Object.assign({}, movidos, removidos)).map(Number).filter(i => i < n0).sort((a, b) => b - a).forEach(i => sh.deleteRows(i + 2, 1));
@@ -7776,7 +7473,6 @@ function retrabAchar_(ix, r) {
   return -1;
 }
 
-// ---------- abas na planilha principal: controle (quantos por dia) e blacklist ----------
 function retrabAbaControle_() {
   const ss = SpreadsheetApp.getActive();
   let aba = ss.getSheetByName(ABA_RETRAB_CTRL);
@@ -7788,7 +7484,7 @@ function retrabAbaControle_() {
       .setFontWeight('bold').setBackground('#1F3864').setFontColor('#FFFFFF');
     aba.setFrozenRows(5); [220, 120, 190, 120, 170, 150, 150].forEach((w, i) => aba.setColumnWidth(i + 1, w));
   }
-  if (String(aba.getRange(5, 8).getValue()) !== 'Troca de equipe por dia (você define)') {   // v128: torneira da troca de equipe
+  if (String(aba.getRange(5, 8).getValue()) !== 'Troca de equipe por dia (você define)') {
     aba.getRange(5, 8, 1, 2).setValues([['Troca de equipe por dia (você define)', 'Troca recebidos hoje']]).setFontWeight('bold').setBackground('#065F46').setFontColor('#FFFFFF');
     try { aba.setColumnWidth(8, 230); aba.setColumnWidth(9, 160); } catch (e) {}
   }
@@ -7799,14 +7495,14 @@ function retrabAbaControle_() {
 }
 /** v133: o Kalyl define o TOTAL por dia no menu (ao abrir a fila) e ele é dividido igualmente entre os vendedores OPTAS. Sem total no menu, vale a aba (legado). */
 function retrabDividir_(total, col) {
-  const gil0 = CFG.VENDEDORAS_GILEADE || [], pool = retrabPool_().filter(v => gil0.indexOf(v) < 0), q = {}; const base = Math.floor(total / Math.max(pool.length, 1)); let resto = total - base * pool.length;   // legado (sem config por vendedor): só OPTAS
+  const gil0 = CFG.VENDEDORAS_GILEADE || [], pool = retrabPool_().filter(v => gil0.indexOf(v) < 0), q = {}; const base = Math.floor(total / Math.max(pool.length, 1)); let resto = total - base * pool.length;
   pool.forEach(v => { q[v] = base + (resto > 0 ? 1 : 0); if (resto > 0) resto--; });
-  if (col === 8) (CFG.VENDEDORAS_GILEADE || []).forEach(v => { delete q[v]; });   // legado: a Gileade tem a fila própria
+  if (col === 8) (CFG.VENDEDORAS_GILEADE || []).forEach(v => { delete q[v]; });
   try { const aba = retrabAbaControle_(), n = aba.getLastRow(); if (n >= 6) { const nomes = aba.getRange(6, 1, n - 5, 1).getValues().map(x => String(x[0])); aba.getRange(6, col, nomes.length, 1).setValues(nomes.map(v => [q[v] || 0])); } } catch (e) {}
   return q;
 }
 function retrabQuantidades_() {
-  const V = retrabVend_(); if (V) { const q = {}; retrabPool_().forEach(v => { if (V[v] && V[v].ativa > 0) q[v] = V[v].ativa; }); return q; }   // v189: por vendedor
+  const V = retrabVend_(); if (V) { const q = {}; retrabPool_().forEach(v => { if (V[v] && V[v].ativa > 0) q[v] = V[v].ativa; }); return q; }
   const tot = Number(PropertiesService.getScriptProperties().getProperty('FILA_ATIVA_QTD') || 0);
   if (tot > 0) return retrabDividir_(tot, 3);
   const aba = retrabAbaControle_(), n = aba.getLastRow(), q = {};
@@ -7814,7 +7510,7 @@ function retrabQuantidades_() {
   return q;
 }
 function trocaQuantidades_() {
-  const V = retrabVend_(); if (V) { const q = {}, gil = CFG.VENDEDORAS_GILEADE || []; retrabPool_().forEach(v => { if (gil.indexOf(v) < 0 && V[v] && V[v].hap > 0) q[v] = V[v].hap; }); return q; }   // v189: por vendedor (Gileade tem a fila própria: mais recentes, sem esperar)
+  const V = retrabVend_(); if (V) { const q = {}, gil = CFG.VENDEDORAS_GILEADE || []; retrabPool_().forEach(v => { if (gil.indexOf(v) < 0 && V[v] && V[v].hap > 0) q[v] = V[v].hap; }); return q; }
   const tot = Number(PropertiesService.getScriptProperties().getProperty('FILA_HAP_QTD') || 0);
   if (tot > 0) return retrabDividir_(tot, 8);
   const aba = retrabAbaControle_(), n = aba.getLastRow(), q = {};
@@ -7835,7 +7531,7 @@ function retrabAbaBlacklist_() {
 function retrabBlacklist_() {
   const aba = retrabAbaBlacklist_(), n = aba.getLastRow(), b = { nome: {}, cpf: {}, tel: {} };
   if (n >= 2) aba.getRange(2, 1, n - 1, 3).getValues().forEach(r => {
-    const nm = semAcento_(r[0]).replace(/\s+/g, ' ').trim(); if (nm.split(' ').length >= 2) b.nome[nm] = 1;   // só nome completo (2+ palavras) bloqueia por nome
+    const nm = semAcento_(r[0]).replace(/\s+/g, ' ').trim(); if (nm.split(' ').length >= 2) b.nome[nm] = 1;
     const c = soNumeros_(r[1]); if (c.length >= 11) b.cpf[c] = 1;
     String(r[2] || '').split(/[;,\n]+/).map(retrabTelKey_).filter(Boolean).forEach(k => { b.tel[k] = 1; });
   });
@@ -7847,7 +7543,6 @@ function retrabNaBlacklist_(b, row) {
   const nm = semAcento_(row[RC['Nome']]).replace(/\s+/g, ' ').trim(); return !!(nm && b.nome[nm]);
 }
 
-// ---------- importação de base (CSV no Drive, formato RETRAB_COLS) ----------
 function retrabImportarMenu() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Retrabalho: importar base', 'Cole o link (ou o ID) do arquivo CSV da base no Google Drive.\nO mesmo cliente não entra duas vezes: quem já está na fila só ganha os vendedores que já atenderam.', ui.ButtonSet.OK_CANCEL);
@@ -7883,10 +7578,10 @@ function retrabImportar_(props, segMax) {
       if (!r[RC['Entrou na fila em']]) r[RC['Entrou na fila em']] = r[RC['Data da perda']] || new Date();
       r[RC['Situação']] = r[RC['Situação']] || (r[RC['Telefone']] ? RETRAB_SITUACOES.fila : RETRAB_SITUACOES.semTel);
       r[RC['Perdas']] = Number(r[RC['Perdas']]) || 1;
-      if (/hapvida/i.test(String(r[RC['Origem']] || '')) && !/^PR-/.test(String(r[RC['ID']]))) { st.hapvida = (st.hapvida || 0) + 1; continue; }   // v130: lead da Hapvida só entra pelo caminho automático (perdido → troca de equipe → perdido de novo)
-      if (retrabAchar_(emAt, r) >= 0) { st.juntados++; continue; }   // já está com um vendedor agora (abordagem ativa em andamento): não entra de novo
+      if (/hapvida/i.test(String(r[RC['Origem']] || '')) && !/^PR-/.test(String(r[RC['ID']]))) { st.hapvida = (st.hapvida || 0) + 1; continue; }
+      if (retrabAchar_(emAt, r) >= 0) { st.juntados++; continue; }
       const i = retrabAchar_(ix, r);
-      if (i >= 0) {                                         // mesmo cliente: junta quem já atendeu e o histórico, não duplica
+      if (i >= 0) {
         const o = rows[i];
         String(r[RC['Já atendido por']] || '').split(/;\s*/).forEach(v => { o[RC['Já atendido por']] = retrabAddAtendido_(o[RC['Já atendido por']], v.trim()); });
         if (r[RC['Histórico']] && String(o[RC['Histórico']]).indexOf(String(r[RC['Histórico']]).slice(0, 60)) < 0) o[RC['Histórico']] = (String(o[RC['Histórico']] || '') + ' || ' + r[RC['Histórico']]).slice(0, 5000);
@@ -7908,7 +7603,6 @@ function retrabImportar_(props, segMax) {
   return st;
 }
 
-// ---------- perdidos no CRM entram sozinhos (1x por dia, todos os funis das equipes) ----------
 function retrabOrigens_(props) {
   let c = null; try { c = JSON.parse(props.getProperty('RETRAB_ORIGENS') || 'null'); } catch (e) {}
   if (c && Date.now() - c.ts < 24 * 3600000) return c.o;
@@ -7946,13 +7640,13 @@ function retrabPerdidos_(props, segMax) {
   const paIds = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(x => { paIds[String(x[0])] = 1; }); } catch (e) {}
   const vAba = abaOculta_(ABA_RETRAB_VISTOS, ['ID oportunidade', 'Registrado em', 'Como']), vn = vAba.getLastRow(), vistos = {}, vistosNovos = [];
   if (vn >= 2) vAba.getRange(2, 1, vn - 1, 1).getValues().forEach(x => { vistos[String(x[0])] = 1; });
-  try { Object.assign(vistos, victorAntigos_()); } catch (e) {}   // v293: card antigo do Victor já foi para a Consolação
+  try { Object.assign(vistos, victorAntigos_()); } catch (e) {}
   const visto = (id, como) => { vistos[id] = 1; vistosNovos.push([id, agora, como]); };
   const vistosPag = {};
   while (st.p < pipes.length && (Date.now() - t0) / 1000 < (segMax || 120)) {
     const lista = prLista_(pr_('get', `/deals?show=200&page=${st.pag}&pipeline_id=${pipes[st.p]}`));
     const k = pipes[st.p]; vistosPag[k] = vistosPag[k] || {};
-    if (!lista.length || lista.every(d => vistosPag[k][String(d.id)])) { st.p++; st.pag = 1; continue; }   // acabou (ou a API repetiu a última página)
+    if (!lista.length || lista.every(d => vistosPag[k][String(d.id)])) { st.p++; st.pag = 1; continue; }
     lista.forEach(d => { vistosPag[k][String(d.id)] = 1; });
     lista.forEach(d => {
       const s = Number(d.status), id = String(d.id), iCard = cardEnv[id];
@@ -7960,7 +7654,7 @@ function retrabPerdidos_(props, segMax) {
       if (s !== 2 && s !== 3 || vistos[id]) return;
       const quando = retrabDataDeal_(d, ['lost_at', 'closed_at', 'updated_at']) || agora;
       const dono = usuarios[String(d.owner_id)] || '';
-      if (iCard != null) {                                   // abordagem ativa perdida de novo → volta para o FIM da fila, 6 meses, outro vendedor
+      if (iCard != null) {
         const o = env[iCard].slice(5);
         o[RC['Perdas']] = (Number(o[RC['Perdas']]) || 1) + 1; o[RC['Data da perda']] = quando; o[RC['Entrou na fila em']] = quando; o[RC['Última atividade']] = quando;
         o[RC['Livre a partir de']] = retrabMaisMeses_(quando, cfg.esperaMesesDepois);
@@ -7976,15 +7670,15 @@ function retrabPerdidos_(props, segMax) {
       }
       const ehHap = !!leadDoDeal[id], tr = trocados[id];
       if (tr && String(tr[0]) === id && String(tr[7]) === 'trocado') { visto(id, 'card antigo (lead foi para a troca de equipe)'); return; }
-      // v128: perdido da Hapvida ainda NÃO trocado de equipe espera a troca (não entra na fila agora); Ponto de atenção vai direto p/ a fila
+
       if (ehHap && !paIds[id] && (!tr || String(tr[7]) !== 'trocado')) return;
-      if (tr && String(tr[7]) === 'trocado') { const dt = retrabData_(tr[6]); if (dt && quando < dt) return; }   // perda antiga (antes da troca): espera a nova
+      if (tr && String(tr[7]) === 'trocado') { const dt = retrabData_(tr[6]); if (dt && quando < dt) return; }
       if (!quando || quando < (ehHap ? desdeHap : desde) || ix['id:PR-' + id] != null) return;
       const depoisTroca = !!(tr && String(tr[7]) === 'trocado');
-      // card perdido novo (qualquer origem): monta a linha com o máximo de dados
+
       if (!pl) { try { pl = leadsDaPlanilha_(); } catch (e) { pl = {}; } }
       const L = pl[leadDoDeal[id]] || null;
-      if (!FH) FH = hapFechados_();   // v142: cliente que já fechou na Hapvida (ASI) não entra na fila de retrabalho
+      if (!FH) FH = hapFechados_();
       if (FH.porDeal[id] != null || (L && FH.porTel[telChave_(L.tel || L.telFmt)] != null)) { visto(id, 'já fechado na Hapvida (ASI)'); return; }
       const partes = String(d.title || '').split('|').map(x => x.trim());
       const tel = L ? (L.telFmt || L.tel) : (partes.find(x => soNumeros_(x).length >= 10) || '');
@@ -8000,13 +7694,13 @@ function retrabPerdidos_(props, segMax) {
         [RC['Última atividade']]: quando, [RC['Data da perda']]: quando, [RC['Motivo da perda']]: motivo, [RC['Status original']]: 'Perdido',
         [RC['Já atendido por']]: retrabAddAtendido_(depoisTroca ? String(tr[2] || '') : '', nomeVendedora_(dono) || dono), [RC['Histórico']]: [hist, L && L.obs ? 'Obs planilha: ' + L.obs : ''].filter(Boolean).join(' || ').slice(0, 3000),
         [RC['Link original']]: 'https://app.pipe.run/v2/pipeline/deal/' + id, [RC['Valor (R$)']]: valorDeal_(d) || '' });
-      if (retrabAchar_(emAt, r) >= 0) { visto(id, 'cliente em abordagem ativa agora'); return; }   // o card ativo dele é que conta
+      if (retrabAchar_(emAt, r) >= 0) { visto(id, 'cliente em abordagem ativa agora'); return; }
       const i = retrabAchar_(ix, r);
-      if (i >= 0) {                                          // cliente que já estava na fila (ex.: base antiga) perdeu de novo → fim da fila, 6 meses
+      if (i >= 0) {
         const o = rows[i];
         if (o[RC['Situação']] === RETRAB_SITUACOES.black) { visto(id, 'blacklist'); return; }
-        // perda nova de verdade (cliente voltou e foi perdido de novo, mais de 30 dias depois da perda anterior) = 6 meses; mesma perda (base de 04/11) = 4 meses
-        const antes = retrabData_(o[RC['Data da perda']]), novaPerda = !depoisTroca && !!(antes && quando.getTime() - antes.getTime() > 30 * 86400000);   // depois da troca de equipe = regra padrão (4 meses)
+
+        const antes = retrabData_(o[RC['Data da perda']]), novaPerda = !depoisTroca && !!(antes && quando.getTime() - antes.getTime() > 30 * 86400000);
         if (novaPerda) o[RC['Perdas']] = (Number(o[RC['Perdas']]) || 1) + 1;
         o[RC['Data da perda']] = quando; o[RC['Entrou na fila em']] = quando; o[RC['Última atividade']] = quando;
         o[RC['Livre a partir de']] = retrabMaisMeses_(quando, !depoisTroca && (novaPerda || Number(o[RC['Perdas']]) > 1) ? cfg.esperaMesesDepois : cfg.esperaMeses1);
@@ -8032,9 +7726,6 @@ function retrabPerdidos_(props, segMax) {
   return st;
 }
 
-// ---------- envio diário: card no PipeRun para quem ainda não atendeu ----------
-// v178 (Kalyl 13/11 21h28): FILA FECHADA trava TUDO (lead novo, retrabalho e troca de equipe). No plantão (FILA_PRIORIDADE com "so"),
-// retrabalho e troca vão SÓ para as plantonistas (sem a Gileade), inclusive sábado e domingo, das 9h às 17h59 — 1 envio por dia.
 function retrabPermitidos_(agora) {
   const t = (agora || new Date()).getTime(), fora = foraDaFila_(t), p = prioridadeDe_(t), gil = CFG.VENDEDORAS_GILEADE || [];
   const plantao = p && p.so ? p.so.filter(v => gil.indexOf(v) < 0) : null;
@@ -8049,12 +7740,12 @@ function retrabOrdemEnvio_(rows) {
   const prio = (CFG.RETRABALHO_PRIORIDADE_ORIGENS || []).map(o => semAcento_(o)), pOrd = r => { const k = prio.indexOf(semAcento_(String(r[RC['Origem']] || ''))); return k < 0 ? prio.length : k; };
   return rows.map((r, k) => k).sort((a, b) => pOrd(rows[a]) - pOrd(rows[b]) || a - b);
 }
-function retrabDistribuir_(props, segMax, forcar, extra) {   // v198: extra = { vendedor: N } → remessa EXTRA agora (além da cota do dia), pedida pelo menu
-  cardsPorTel_.__c = null;   // v172
+function retrabDistribuir_(props, segMax, forcar, extra) {
+  cardsPorTel_.__c = null;
   const agora = new Date(), hoje = Utilities.formatDate(agora, CFG.TZ, 'yyyy-MM-dd');
-  const RP = retrabPermitidos_(agora);   // v178
+  const RP = retrabPermitidos_(agora);
   if (!forcar && (!RP.podeHoje || Number(Utilities.formatDate(agora, CFG.TZ, 'H')) < retrabCfg_().horaEnvio)) return null;
-  if (!extra && retrabCfg_().envioLigado !== true) return null;     // só envia quando o Kalyl mandar ligar (CFG.RETRABALHO.envioLigado)
+  if (!extra && retrabCfg_().envioLigado !== true) return null;
   if (!extra && props.getProperty('RETRAB_ENVIO_DIA') === hoje) return null;
   let hj = null; try { hj = JSON.parse(props.getProperty('RETRAB_HOJE') || 'null'); } catch (e) {}
   if (!hj || hj.dia !== hoje) hj = { dia: hoje, por: {}, erros: 0 };
@@ -8064,14 +7755,14 @@ function retrabDistribuir_(props, segMax, forcar, extra) {   // v198: extra = { 
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const t0 = Date.now(), sh = retrabFila_(false); if (!sh) return null;
   const rows = retrabLer_(sh), bl = retrabBlacklist_();
-  // cliente com card ABERTO agora no CRM (projeto Hapvida) não recebe retrabalho
+
   const abertos = {}; try { const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; }); const pl = leadsDaPlanilha_(), reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
     if (reg) lerRegistros_(reg).forEach(r => { const f = foto[String(r[7])]; if (f && String(f[6]) === 'Aberta' && pl[String(r[0])]) { const k = retrabTelKey_(pl[String(r[0])].tel); if (k) abertos[k] = 1; } }); } catch (e) {}
-  const vends = Object.keys(qtd).filter(v => qtd[v] > 0 && mapaV[v] && retrabPool_().indexOf(v) >= 0 && RP.ok(v));   // v178: fila fechada / fora do plantão não recebe
+  const vends = Object.keys(qtd).filter(v => qtd[v] > 0 && mapaV[v] && retrabPool_().indexOf(v) >= 0 && RP.ok(v));
   const falta = v => qtd[v] - (hj.por[v] || 0);
   const origemId = retrabOrigemId_(props);
   const mexidos = {}, removidos = {}, envNovos = [];
-  // v194 (Kalyl 18/11): origens PRIORITÁRIAS saem primeiro (na ordem da lista); dentro de cada grupo continua do mais antigo para o mais novo
+
   for (const i of retrabOrdemEnvio_(rows)) {
     if ((Date.now() - t0) / 1000 > (segMax || 150)) break;
     const precisa = vends.filter(v => falta(v) > 0); if (!precisa.length) break;
@@ -8081,7 +7772,7 @@ function retrabDistribuir_(props, segMax, forcar, extra) {   // v198: extra = { 
     if (retrabNaBlacklist_(bl, r)) { r[RC['Situação']] = RETRAB_SITUACOES.black; mexidos[i] = 1; continue; }
     if (retrabTels_(r).some(k => abertos[k])) continue;
     const CTa = cardsPorTel_.__c || (cardsPorTel_.__c = cardsPorTel_()), csA = [].concat.apply([], retrabTels_(r).map(k => CTa[telChave_(k)] || []));
-    if (csA.some(x => x.aberto)) continue;   // v172: card aberto no CRM com esse telefone (qualquer origem) = em atendimento
+    if (csA.some(x => x.aberto)) continue;
     if (retrabEsgotado_(r[RC['Já atendido por']])) { r[RC['Situação']] = RETRAB_SITUACOES.esgotado; mexidos[i] = 1; continue; }
     const cand = precisa.filter(v => !retrabJaAtendeu_(r[RC['Já atendido por']], v) && !csA.some(x => semAcento_(x.dono) === semAcento_(v))).sort((a, b) => (hj.por[a] || 0) - (hj.por[b] || 0) || vends.indexOf(a) - vends.indexOf(b));
     if (!cand.length) continue;
@@ -8091,14 +7782,14 @@ function retrabDistribuir_(props, segMax, forcar, extra) {   // v198: extra = { 
       const quando = new Date();
       r[RC['Situação']] = RETRAB_SITUACOES.enviado; r[RC['Último envio']] = quando; r[RC['Enviado para']] = v; r[RC['Card PipeRun']] = String(dealId);
       r[RC['Já atendido por']] = retrabAddAtendido_(r[RC['Já atendido por']], v);
-      hj.por[v] = (hj.por[v] || 0) + 1; removidos[i] = 1;     // sai da fila → "Em atendimento"
+      hj.por[v] = (hj.por[v] || 0) + 1; removidos[i] = 1;
       envNovos.push([quando, String(dealId), v, 'Em atendimento', quando].concat(r));
     } catch (e) { hj.erros++; Logger.log('Retrabalho card: ' + e); if (hj.erros >= 5) break; }
   }
   if (envNovos.length) { const a = retrabAbaEnviados_(), ini = a.getLastRow() + 1; garantirLinhas_(a, ini + envNovos.length - 1); a.getRange(ini, 1, envNovos.length, RETRAB_ENV_COLS.length).setValues(envNovos); }
   retrabGravarMudancas_(sh, rows, mexidos, {}, [], removidos);
   const completo = vends.every(v => falta(v) <= 0) || !vends.length;
-  // terminou a fila de livres ou atingiu as quantidades → não tenta mais hoje
+
   const passou = rows.length === 0 || (Date.now() - t0) / 1000 <= (segMax || 150);
   if (!extra && (completo || passou)) props.setProperty('RETRAB_ENVIO_DIA', hoje);
   if (extra) hj.extra = Object.keys(extra).reduce((o, v) => { o[v] = (hj.por[v] || 0) - (antes[v] || 0); return o; }, {});
@@ -8159,7 +7850,6 @@ function retrabEnviarAgoraMenu() {
 }
 function retrabAbasMenu() { retrabPlanilha_('menu'); retrabAbaControle_(); retrabAbaBlacklist_(); let u = ''; try { u = retrabPlanilha_(false).getUrl(); } catch (e) {} SpreadsheetApp.getUi().alert('Prontas: abas "Retrabalho" (quantos por dia) e "Blacklist" aqui, e a planilha da fila: ' + u); }
 
-// ---------- origem: todo lead que entrou pela automação (Planium) é HAPVIDA ----------
 function origemHapvidaAbas_() {
   abasMes_().forEach(aba => {
     let m = mapaColunas_(aba); const n = aba.getLastRow();
@@ -8188,20 +7878,12 @@ function retrabRodada_(props, t0) {
   try { const s = JSON.parse(props.getProperty('RETRAB_IMPORT') || 'null'); if (s && !s.fim && Date.now() - t0 < 120000) retrabImportar_(props, 120); } catch (e) { Logger.log('Retrabalho importar: ' + e); }
   try { if (!cotaEsgotada_(props) && Number(Utilities.formatDate(new Date(), CFG.TZ, 'H')) >= 6 && Date.now() - t0 < 180000) retrabPerdidos_(props, 90); } catch (e) { Logger.log('Retrabalho perdidos: ' + e); }
   try { if (props.getProperty('RETRAB_PLANILHA') && Date.now() - t0 < 200000) retrabDistribuir_(props, 90); } catch (e) { Logger.log('Retrabalho envio: ' + e); }
-  try { if (Date.now() - t0 < 200000) trocaDistribuir_(props, 60, false, true); } catch (e) { Logger.log('Retrabalho Hapvida Gileade: ' + e); }   // v188
+  try { if (Date.now() - t0 < 200000) trocaDistribuir_(props, 60, false, true); } catch (e) { Logger.log('Retrabalho Hapvida Gileade: ' + e); }
   try { if (Date.now() - t0 < 210000) trocaDistribuir_(props, 90); } catch (e) { Logger.log('Troca de equipe: ' + e); }
 }
 
 // ===================== v128: TROCA DE EQUIPE (perdidos da Hapvida) =====================
-/*
- * Pedido do Kalyl (09/11): todo lead da HAPVIDA dado como perdido ganha UMA nova chance com a OUTRA equipe, antes da fila de retrabalho:
- *   perdido por Mogi → Consolação · perdido pela Consolação → Mogi · perdido pela Gileade → Mogi ou Consolação.
- *   Troca a equipe E o vendedor. Para o vendedor parecer LEAD NOVO (abordagem com mais ímpeto): cria um CARD NOVO (pessoa nova, sem histórico,
- *   ficha sem a data antiga, abordagem inicial de lead novo). O card antigo continua perdido onde estava (conta para quem perdeu).
- *   TORNEIRA: só abre quando o Kalyl mandar (CFG.RETRABALHO.trocaLigada) e na quantidade por dia de cada vendedor (aba Retrabalho, coluna H).
- *   Se for perdido de novo depois da troca → fila de retrabalho, regra padrão de 4 meses.
- *   Fora da troca: Ponto de atenção (cliente já fechou com outro), proposta já implantada na Hapvida, blacklist.
- */
+
 const ABA_TROCA = '_troca_equipe';
 function trocaAba_() { const a = abaOculta_(ABA_TROCA, ['Oportunidade', 'Lead', 'Perdido por', 'Equipe de origem', 'Foi para', 'Equipe nova', 'Trocado em', 'Resultado', 'Card novo', 'ID do lead', 'Vendedora do lead (antes)']);
   if (a.getMaxColumns() < 11) a.insertColumnsAfter(a.getMaxColumns(), 11 - a.getMaxColumns()); return a; }
@@ -8210,7 +7892,7 @@ function trocaMapas_() {
   const out = { leadOrig: {}, cardNovo: {} };
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_TROCA); if (!a || a.getLastRow() < 2) return out;
     a.getRange(2, 1, a.getLastRow() - 1, 11).getValues().forEach(r => { if (String(r[7]) !== 'trocado') return; if (r[8] !== '' && r[8] != null) out.cardNovo[String(r[8])] = String(r[2] || ''); if (r[9] !== '' && r[9] != null && !out.leadOrig[String(r[9])]) out.leadOrig[String(r[9])] = String(r[10] || r[2] || ''); }); } catch (e) {}
-  try { Object.keys(victorIds_(true)).forEach(id => { out.cardNovo[id] = VICTOR_NOME; }); } catch (e) {}   // v293: card novo dos leads do Victor não conta como card recebido
+  try { Object.keys(victorIds_(true)).forEach(id => { out.cardNovo[id] = VICTOR_NOME; }); } catch (e) {}
   return out;
 }
 /** Trocas feitas: pelo card antigo e pelo card novo (r[8]). */
@@ -8220,7 +7902,7 @@ function trocaDestino_(u) {
   const nome = u ? u.nome : '';
   if (nome === 'Mogi') return ['VENDEDORAS_CONSOLACAO'];
   if (nome === 'Consolação') return ['VENDEDORAS_MOGI'];
-  return ['VENDEDORAS_MOGI', 'VENDEDORAS_CONSOLACAO'];             // Gileade (e qualquer outra) → as duas
+  return ['VENDEDORAS_MOGI', 'VENDEDORAS_CONSOLACAO'];
 }
 /** Perdidos da Hapvida esperando a troca (do mais antigo para o mais novo). */
 /** v172: cards do CRM por telefone (do título do card): { telKey: [{ id, dono, aberto }] } — para nunca mandar para retrabalho quem já está em atendimento
@@ -8230,18 +7912,18 @@ function cardsPorTel_() {
     (m[k] = m[k] || []).push({ id: String(f[0]), dono: nomeVendedora_(String(f[4] || '')) || String(f[4] || ''), aberto: String(f[6]) === 'Aberta' && !/perdid/.test(semAcento_(f[3])) }); });
   return m;
 }
-function trocaPendentes_(op) {   // v188: op = { semEspera, maisRecentes } (fila da Gileade)
+function trocaPendentes_(op) {
   op = op || {};
   const foto = lerFotoFunil_(), feitos = trocaFeitos_();
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), leadDoDeal = {};
   if (reg) lerRegistros_(reg).forEach(r => { if (r[7] && r[3] === 'Verdadeiro') leadDoDeal[String(r[7])] = String(r[0]); });
   const pa = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(x => { pa[String(x[0])] = 1; }); } catch (e) {}
-  const impl = {}; try { const a = SpreadsheetApp.getActive().getSheetByName('_implantacao'); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(x => { if (x[7] && [3, 8, 9, 12].indexOf(hapCod_(x[3])) >= 0) impl[String(x[7])] = 1; }); } catch (e) {}   // v242: a aba agora tem propostas em andamento; aqui continua só o que já fechou
-  const F = hapFechados_(), pl = leadsDaPlanilha_();   // v140: lead já fechado/em andamento na Hapvida (ASI) NÃO vai para retrabalho
+  const impl = {}; try { const a = SpreadsheetApp.getActive().getSheetByName('_implantacao'); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(x => { if (x[7] && [3, 8, 9, 12].indexOf(hapCod_(x[3])) >= 0) impl[String(x[7])] = 1; }); } catch (e) {}
+  const F = hapFechados_(), pl = leadsDaPlanilha_();
   const fechado = f => { const id = String(f[0]), L = pl[leadDoDeal[id]] || {}; return F.porDeal[id] != null || F.porTel[telChave_(L.tel || L.telFmt)] != null; };
-  // v173 (pedido do Kalyl 13/11): o lead só é retrabalhado quando completar CFG.TROCA_DIAS_MIN (40) dias na lista de retrabalho (desde que foi perdido)
+
   const naLista = {}; try { const v = SpreadsheetApp.getActive().getSheetByName(ABA_RETRAB_VISTOS); if (v && v.getLastRow() > 1) v.getRange(2, 1, v.getLastRow() - 1, 2).getValues().forEach(x => { const d = retrabData_(x[1]); if (x[0] !== '' && d && (!naLista[String(x[0])] || d < naLista[String(x[0])])) naLista[String(x[0])] = d; }); } catch (e) {}
-  const vicA = victorAntigos_();   // v293
+  const vicA = victorAntigos_();
   const lista = foto.filter(f => String(f[6]) === 'Perdida' && !vicA[String(f[0])] && !/outra\s*promotoria/.test(semAcento_(String(f[3] || ''))) && leadDoDeal[String(f[0])] && !feitos[String(f[0])] && !pa[String(f[0])] && !impl[String(f[0])] && !ehPontoAtencao_(f[3]) && !fechado(f))
     .map(f => { const dp = retrabData_(f[8]), dl = naLista[String(f[0])], desde = [dp, dl].filter(Boolean).sort((a, b) => a - b)[0] || new Date();
       return { id: String(f[0]), lead: leadDoDeal[String(f[0])], titulo: String(f[1] || ''), dono: nomeVendedora_(String(f[4] || '')) || String(f[4] || ''), desde, liberaEm: new Date(desde.getTime() + (CFG.TROCA_DIAS_MIN != null ? CFG.TROCA_DIAS_MIN : 40) * 86400000) }; })
@@ -8254,13 +7936,12 @@ function trocaPendentes_(op) {   // v188: op = { semEspera, maisRecentes } (fila
 function trocaResumo_() {
   try {
     const p = trocaPendentes_(), por = {}; p.forEach(x => { const u = (unidadeDe_(x.dono) || {}).nome || '?'; por[u] = (por[u] || 0) + 1; });
-    const n = Object.keys(trocaMapas_().cardNovo).length;   // v138: 1 por troca (antes contava o card antigo e o novo)
+    const n = Object.keys(trocaMapas_().cardNovo).length;
     return `${retrabCfg_().trocaLigada === true ? 'FILA ABERTA (Hapvida)' : 'FILA FECHADA (Hapvida)'} · ${p.length} perdido(s) da Hapvida LIBERADOS para troca — já completaram ${CFG.TROCA_DIAS_MIN || 40} dias na lista (` + Object.keys(por).map(k => `${k} ${por[k]}`).join(', ') + `) · ${trocaPendentes_.__aguardando || 0} ainda aguardando os ${CFG.TROCA_DIAS_MIN || 40} dias · ${n} já trocado(s)`;
   } catch (e) { return 'erro: ' + e.message; }
 }
 // ===================== v189: RETRABALHO POR VENDEDOR (Kalyl 17/11) =====================
-// Cada vendedor(a) tem 2 quantidades por dia: retrabalho da Hapvida (perdidos do projeto) e retrabalho carteira ativa (não Hapvida). 0 = fechado para ele(a).
-// Guardado em RETRAB_VEND (Script Properties). Os menus "ABRIR/FECHAR fila … para todos" continuam e gravam aqui.
+
 function retrabVend_() { try { const o = JSON.parse(PropertiesService.getScriptProperties().getProperty('RETRAB_VEND') || 'null'); if (!o || typeof o !== 'object') return null;
   Object.keys(o).forEach(v => { o[v] = { hap: Math.max(0, Math.floor(Number((o[v] || {}).hap) || 0)), ativa: Math.max(0, Math.floor(Number((o[v] || {}).ativa) || 0)) }; }); return o; } catch (e) { return null; } }
 function retrabVendGravar_(V) {
@@ -8329,7 +8010,7 @@ function retrabVendSalvar(o) {
   const props = PropertiesService.getScriptProperties(), sH = pool.reduce((s, v) => s + V[v].hap, 0), sA = pool.reduce((s, v) => s + V[v].ativa, 0);
   retrabVendGravar_(V);
   props.setProperty('FILA_HAP_LIGADA', sH > 0 ? '1' : '0'); props.setProperty('FILA_ATIVA_LIGADA', sA > 0 ? '1' : '0'); props.setProperty('FILA_HAP_QTD', String(sH)); props.setProperty('FILA_ATIVA_QTD', String(sA));
-  props.deleteProperty('TROCA_DIA'); props.deleteProperty('TROCA_DIA_GIL'); props.deleteProperty('RETRAB_ENVIO_DIA');   // mudou → pode enviar hoje de novo (o que já foi hoje conta)
+  props.deleteProperty('TROCA_DIA'); props.deleteProperty('TROCA_DIA_GIL'); props.deleteProperty('RETRAB_ENVIO_DIA');
   const ab = c => pool.filter(v => V[v][c] > 0).map(v => v.split(' ')[0] + ' ' + V[v][c]);
   return '✅ Salvo. Hapvida: ' + (ab('hap').join(', ') || 'fechado') + ' · Carteira ativa: ' + (ab('ativa').join(', ') || 'fechado');
 }
@@ -8339,7 +8020,7 @@ function trocaGileadeCfg_() {
   const l = p.getProperty('FILA_GIL_LIGADA'); if (l === '1') G.ligado = true; else if (l === '0') G.ligado = false;
   const q = Number(p.getProperty('FILA_GIL_QTD') || 0); if (q > 0) G.porDia = q;
   G.qtd = {}; (G.vendedores || []).forEach(v => { G.qtd[v] = Number(G.porDia) || 0; });
-  const V = retrabVend_(); if (V) { G.vendedores = (CFG.VENDEDORAS_GILEADE || []).filter(v => V[v] && V[v].hap > 0); G.qtd = {}; G.vendedores.forEach(v => { G.qtd[v] = V[v].hap; }); G.ligado = G.vendedores.length > 0; G.porDia = G.vendedores.reduce((s, v) => s + G.qtd[v], 0); }   // v189: por vendedor
+  const V = retrabVend_(); if (V) { G.vendedores = (CFG.VENDEDORAS_GILEADE || []).filter(v => V[v] && V[v].hap > 0); G.qtd = {}; G.vendedores.forEach(v => { G.qtd[v] = V[v].hap; }); G.ligado = G.vendedores.length > 0; G.porDia = G.vendedores.reduce((s, v) => s + G.qtd[v], 0); }
   return G;
 }
 function abrirFilaGileadeMenu() {
@@ -8361,14 +8042,14 @@ function filaGileadeAgoraMenu() {
   const hj = trocaDistribuir_(props, 250, true, true);
   ui.alert(hj ? `✅ Retrabalho Hapvida do Guilherme hoje: ${Object.keys(hj.por).map(v => v.split(' ')[0] + ' ' + hj.por[v]).join(', ') || 'nenhum'} de ${trocaGileadeCfg_().porDia}` + (hj.pulados ? ` · ${hj.pulados} pulado(s) (cliente com card aberto/blacklist)` : '') + (hj.erros ? ` · ${hj.erros} erro(s)` : '') : 'Nada enviado agora (fila fechada, fila do Guilherme travada ou sem leads).');
 }
-function trocaDistribuir_(props, segMax, forcar, gil, extra) {   // v188: gil = fila da Gileade (CFG.TROCA_GILEADE) · v198: extra = { vendedor: N } remessa extra agora
+function trocaDistribuir_(props, segMax, forcar, gil, extra) {
   const agora = new Date(), hoje = Utilities.formatDate(agora, CFG.TZ, 'yyyy-MM-dd'), G = trocaGileadeCfg_(), SUF = gil ? '_GIL' : '';
   if (!extra && (gil ? G.ligado !== true : retrabCfg_().trocaLigada !== true)) return null;
-  const RP = retrabPermitidos_(agora);   // v178
+  const RP = retrabPermitidos_(agora);
   if (!forcar && (!RP.podeHoje || Number(Utilities.formatDate(agora, CFG.TZ, 'H')) < retrabCfg_().horaEnvio)) return null;
   if (!extra && props.getProperty('TROCA_DIA' + SUF) === hoje) return null;
   const aba = gil ? null : retrabAbaControle_(), n = aba ? aba.getLastRow() : 0, qtd = {};
-  if (extra) { /* quantidades depois de ler o dia */ } else if (gil) (G.vendedores || []).forEach(v => { qtd[v] = Number((G.qtd || {})[v]) || 0; }); else Object.assign(qtd, trocaQuantidades_());
+  if (extra) {   } else if (gil) (G.vendedores || []).forEach(v => { qtd[v] = Number((G.qtd || {})[v]) || 0; }); else Object.assign(qtd, trocaQuantidades_());
   if (!extra && !Object.keys(qtd).some(v => qtd[v] > 0)) return null;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   let hj = null; try { hj = JSON.parse(props.getProperty('TROCA_HOJE' + SUF) || 'null'); } catch (e) {}
@@ -8388,13 +8069,13 @@ function trocaDistribuir_(props, segMax, forcar, gil, extra) {   // v188: gil = 
   for (const c of pend) {
     if ((Date.now() - t0) / 1000 > (segMax || 150)) break;
     const uOrig = unidadeDe_(c.dono), alvo = [];
-    if (gil) (extra ? Object.keys(extra) : (G.vendedores || [])).forEach(v => { if (alvo.indexOf(v) < 0 && RP.ok(v)) alvo.push(v); });   // v188: só o(s) da Gileade
-    else trocaDestino_(uOrig).forEach(k => (CFG[k] || []).forEach(v => { if (alvo.indexOf(v) < 0 && RP.ok(v) && (!extra || extra[v] != null)) alvo.push(v); }));   // v178 · v198
+    if (gil) (extra ? Object.keys(extra) : (G.vendedores || [])).forEach(v => { if (alvo.indexOf(v) < 0 && RP.ok(v)) alvo.push(v); });
+    else trocaDestino_(uOrig).forEach(k => (CFG[k] || []).forEach(v => { if (alvo.indexOf(v) < 0 && RP.ok(v) && (!extra || extra[v] != null)) alvo.push(v); }));
     const cand = alvo.filter(v => falta(v) > 0 && mapaV[v] && semAcento_(v) !== semAcento_(c.dono)).sort((a, b) => (hj.por[a] || 0) - (hj.por[b] || 0) || alvo.indexOf(a) - alvo.indexOf(b));
     if (!alvo.some(v => falta(v) > 0)) { if (Object.keys(qtd).every(v => falta(v) <= 0)) break; continue; }
     if (!cand.length) continue;
     const L = pl[c.lead] || {};
-    // v172: cliente com OUTRO card ABERTO no CRM (ex.: Contato iniciado) não foi perdido → não vai para retrabalho; e nunca volta para quem já atendeu
+
     const CT = trocaPendentes_.__ct || (trocaPendentes_.__ct = cardsPorTel_()), cs = (CT[telChave_(L.tel || L.telFmt)] || []).filter(x => x.id !== c.id);
     if (cs.some(x => x.aberto)) { novasLinhas.push([c.id, c.titulo, c.dono, uOrig ? uOrig.nome : '', '', '', agora, 'não trocado — cliente já tem card aberto (' + cs.filter(x => x.aberto).map(x => x.id + ' ' + primeiroNome_(x.dono)).join(', ') + ')', '', c.lead, L.vendedora || '']); hj.pulados++; continue; }
     const jaAtend = cs.map(x => semAcento_(x.dono));
@@ -8405,20 +8086,20 @@ function trocaDistribuir_(props, segMax, forcar, gil, extra) {   // v188: gil = 
     const v = cand[0], dono = mapaV[v], fu = funilUnidade_(props, unidadeDe_(v)), stage = novoLead(fu.pipeline);
     const i = linhaDeal[c.id]; if (i == null) { hj.pulados++; continue; }
     try {
-      // card NOVO, sem histórico: pessoa nova, título padrão de lead novo, ficha sem a data antiga, abordagem de lead novo
+
       const corpoP = { name: L.nome || 'Lead' }; if (L.tel) corpoP.contactPhones = [L.telFmt || L.tel]; if (/@/.test(String(L.email || ''))) corpoP.contactEmails = [String(L.email).trim()];
       const pessoa = prId_(pr_('post', '/persons', corpoP)); if (!pessoa) throw new Error('PipeRun não devolveu a pessoa');
       const tituloAntigo = `${CFG.PIPERUN_PROJETO}${L.pj ? ' PJ' : ''} | ${L.nome || 'Lead'} | ${L.telFmt || 'Lead #' + c.lead}`;
-      const titulo = trocaTitulo_(L.pj, L.nome, L.telFmt || 'Lead #' + c.lead);   // v140: "ATIVA HAPVIDA | …" = retrabalho da Hapvida (só "Hapvida | …" = lead novo chegando)
-      try { pr_('put', '/deals/' + c.id, { title: tituloAntigo + ' · perdido (antes da troca de equipe)' }); } catch (e) {}   // o PipeRun usa o título contra duplicidade: o antigo muda de nome
+      const titulo = trocaTitulo_(L.pj, L.nome, L.telFmt || 'Lead #' + c.lead);
+      try { pr_('put', '/deals/' + c.id, { title: tituloAntigo + ' · perdido (antes da troca de equipe)' }); } catch (e) {}
       const deal = { pipeline_id: Number(fu.pipeline), stage_id: stage, person_id: Number(pessoa), owner_id: Number(dono.id), title: titulo, reference: 'planium-' + c.lead + '-t' };
       const origem = garantirOrigemHapvida_(props); if (origem) deal.origin_id = origem;
       const campoProj = props.getProperty('PIPERUN_CAMPO_PROJETO'); if (campoProj) deal.custom_fields = [{ id: Number(campoProj), value: props.getProperty('PIPERUN_CAMPO_PROJETO_VALOR') || CFG.PIPERUN_PROJETO }];
       const novoId = String(prId_(pr_('post', '/deals', deal)) || ''); if (!novoId || novoId === c.id) throw new Error('PipeRun não criou o card novo');
-      if (cardsPorTel_.__ids && cardsPorTel_.__ids[novoId]) { novasLinhas.push([c.id, c.titulo, c.dono, uOrig ? uOrig.nome : '', '', '', agora, 'não trocado — o PipeRun devolveu um card que já existia (' + novoId + ')', '', c.lead, L.vendedora || '']); hj.pulados++; continue; }   // v172: PipeRun junta por título/pessoa — não sobrescreve card existente
+      if (cardsPorTel_.__ids && cardsPorTel_.__ids[novoId]) { novasLinhas.push([c.id, c.titulo, c.dono, uOrig ? uOrig.nome : '', '', '', agora, 'não trocado — o PipeRun devolveu um card que já existia (' + novoId + ')', '', c.lead, L.vendedora || '']); hj.pulados++; continue; }
       if (fu.proprio) marcarDealExtra_(props, novoId, fu.pipeline);
-      reg.getRange(i + 2, 7, 1, 3).setValues([[pessoa, novoId, v]]);          // _registros: pessoa, oportunidade e vendedora novas (o card novo é o que conta daqui pra frente)
-      const o = ondeId[c.lead]; if (o) { o.a.getRange(o.linha, o.col).setValue(v); if (o.obs) o.a.getRange(o.linha, o.obs).setValue(''); }   // planilha: vendedora nova e sem as observações antigas (ficam no card antigo)
+      reg.getRange(i + 2, 7, 1, 3).setValues([[pessoa, novoId, v]]);
+      const o = ondeId[c.lead]; if (o) { o.a.getRange(o.linha, o.col).setValue(v); if (o.obs) o.a.getRange(o.linha, o.obs).setValue(''); }
       const Lsem = Object.assign({}, L, { vendedora: v, ficha: (L.ficha || []).filter(([k]) => ['Recebido em', 'Observações', 'Status', 'Vendedora'].indexOf(k) < 0) });
       try { postarFicha_(novoId, Lsem, true); try { reg.getRange(i + 2, 12).setValue('ok'); } catch (e) {} } catch (e) { Logger.log('Ficha troca: ' + e); }
       novasLinhas.push([c.id, c.titulo, c.dono, uOrig ? uOrig.nome : '', v, (unidadeDe_(v) || {}).nome || '', agora, 'trocado', novoId, c.lead, L.vendedora || c.dono]);
@@ -8437,13 +8118,13 @@ function trocaDistribuir_(props, segMax, forcar, gil, extra) {   // v188: gil = 
 function trocaEnviarAgoraMenu() {
   if (retrabCfg_().trocaLigada !== true && trocaGileadeCfg_().ligado !== true) return SpreadsheetApp.getUi().alert('A TROCA DE EQUIPE está com a torneira FECHADA (fica pronta, esperando o Kalyl mandar abrir).\n\n' + trocaResumo_());
   const props = PropertiesService.getScriptProperties(); props.deleteProperty('TROCA_DIA'); props.deleteProperty('TROCA_DIA_GIL');
-  let hg = null; try { hg = trocaDistribuir_(props, 120, true, true); } catch (e) { Logger.log('Troca Gileade: ' + e); }   // v189
+  let hg = null; try { hg = trocaDistribuir_(props, 120, true, true); } catch (e) { Logger.log('Troca Gileade: ' + e); }
   const hj = trocaDistribuir_(props, 200, true); if (hj && hg) Object.keys(hg.por).forEach(v => { hj.por[v] = (hj.por[v] || 0) + hg.por[v]; });
   SpreadsheetApp.getUi().alert(hj ? '✅ Troca de equipe de hoje: ' + (Object.keys(hj.por).map(v => `${v.split(' ')[0]} ${hj.por[v]}`).join(', ') || 'nenhum') + (hj.erros ? ` · ${hj.erros} erro(s)` : '') : 'Nada a trocar: defina a quantidade por dia na aba "Retrabalho" (coluna H).');
 }
 
 // ===================== v128: DESEMPENHO — NÃO HAPVIDA (abordagem ativa / retrabalho) =====================
-// Não conta nas metas nem no desempenho do Projeto Hapvida. Fonte: cards ATIVA criados pela fila de retrabalho (aba "Em atendimento").
+
 const ABA_NAO_HAP = 'Desempenho — Não Hapvida', ABA_ATIVA_ST = '_ativa_status';
 const ATIVA_ST_COLS = ['Card', 'Vendedor(a)', 'Enviado em', 'Etapa', 'Situação', 'Valor', 'Ganhou em', 'Atualizado em'];
 /** Atualiza etapa/situação/valor dos cards ATIVA (a cada 2h, em lotes). */
@@ -8484,7 +8165,7 @@ function painelNaoHapvida_() {
   const cel = p => p[0] ? `${p[0]} · ${brl(p[1])}` : '0';
   const V = {}; const novo = () => ({ dia: 0, mes: 0, tot: 0, aberto: 0, ag: [0, 0], ganhoMes: [0, 0], ganhoTot: [0, 0], perd: 0, man: [0, 0] });
   retrabPool_().forEach(v => { V[v] = novo(); });
-  try { const M = foraManualPorVendedor_(); Object.keys(M).forEach(v => { if (!V[v]) V[v] = novo(); V[v].man = [M[v].qtd, M[v].valor]; }); } catch (e) {}   // v138
+  try { const M = foraManualPorVendedor_(); Object.keys(M).forEach(v => { if (!V[v]) V[v] = novo(); V[v].man = [M[v].qtd, M[v].valor]; }); } catch (e) {}
   rows.forEach(r => {
     const v = nomeVendedora_(String(r[1])) || String(r[1]); if (!V[v]) V[v] = novo(); const x = V[v];
     const env = retrabData_(r[2]), sit = String(r[4] || ''), pe = painelEtapa_(String(r[3] || '')), val = Number(r[5]) || 0, ganhou = retrabData_(r[6]);
@@ -8503,7 +8184,7 @@ function painelNaoHapvida_() {
   const todos = [];
   (CFG.UNIDADES || []).forEach(u => { const vs = (CFG[u.chave] || []).filter(v => V[v]); if (!vs.length) return;
     out.push([`EQUIPE ${String(u.nome).toUpperCase()}`]); const xs = vs.map(v => V[v]); vs.forEach(v => { out.push(linha(v, V[v])); todos.push(V[v]); });
-    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { const x = novo(); x.man = [g.qtd, g.valor]; out.push(linha('Kalyl Soares (gestor) — PME sem vendedora', x)); xs.push(x); todos.push(x); } } catch (e) {}   // v236
+    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { const x = novo(); x.man = [g.qtd, g.valor]; out.push(linha('Kalyl Soares (gestor) — PME sem vendedora', x)); xs.push(x); todos.push(x); } } catch (e) {}
     out.push(linha(`TOTAL ${u.nome}`, soma(xs))); out.push(['']); });
   out.push(linha('TOTAL GERAL', soma(todos)));
   const larg = cab.length, dados = out.map(r => r.concat(Array(larg - r.length).fill('')).slice(0, larg));
@@ -8516,14 +8197,14 @@ function painelNaoHapvida_() {
 
 // ===================== v129: PAINEL GERENCIAL (TV) + resultado fora do projeto =====================
 /** Resultado FORA do projeto Hapvida (abordagem ativa) por vendedor(a), no mês atual. */
-function foraPorVendedor_() {   /* v300: no fechamento que a base do MoviMenta manda, fora do projeto = propostas de outras operadoras na carteira */
+function foraPorVendedor_() {
   const out = foraPorVendedorPR_();
   try { const B = mmBaseCiclo_(new Date()); if (B.manda) { Object.keys(out).forEach(v => { out[v].qtd = 0; out[v].valor = 0; out[v].manQ = 0; out[v].manV = 0; });
       Object.keys(B.vend).forEach(v => { const f = B.vend[v].fora, x = out[v] = out[v] || { rec: 0, aberto: 0 }; x.qtd = f[0]; x.valor = f[1]; x.manQ = f[0]; x.manV = f[1]; }); } } catch (e) { Logger.log('Base MoviMenta (fora): ' + e); }
   return out;
 }
 function foraPorVendedorPR_() {
-  const out = {}, M = (() => { try { return foraManualPorVendedor_(); } catch (e) { return {}; } })();   // v138: + vendas lançadas à mão
+  const out = {}, M = (() => { try { return foraManualPorVendedor_(); } catch (e) { return {}; } })();
   Object.keys(M).forEach(v => { out[v] = { rec: 0, qtd: M[v].qtd, valor: M[v].valor, aberto: 0, manQ: M[v].qtd, manV: M[v].valor }; });
   const st = SpreadsheetApp.getActive().getSheetByName(ABA_ATIVA_ST); if (!st || st.getLastRow() < 2) return out;
   const ciclo = cicloImpl_(new Date()).chave;
@@ -8547,7 +8228,7 @@ function tvGerFormato_(P, FP) {
     const fora = { qtd: 0, valor: 0, rec: 0, aberto: 0, man: 0 };
     D.vend.forEach(v => { const f = FP[v.full] || {}; fora.man += f.manQ || 0; fora.qtd += f.qtd || 0; fora.valor += f.valor || 0; fora.rec += f.rec || 0; fora.aberto += f.aberto || 0;
       vendedores.push({ nome: v.nome.length > 14 ? v.nome.split(' ')[0] : v.nome, equipe: u.nome, hap: Math.round(v.fat[1] * 100) / 100, proj: Math.round((v.fat[1] + v.prev[1] + v.sb[1]) * 100) / 100, fora: Math.round((f.valor || 0) * 100) / 100, meta: v.meta || 0 }); });
-    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { fora.qtd += g.qtd; fora.man += g.qtd; fora.valor += g.valor; } } catch (e) {}   // v236
+    try { const g = gestorForaPorUnidade_()[u.nome]; if (g) { fora.qtd += g.qtd; fora.man += g.qtd; fora.valor += g.valor; } } catch (e) {}
     fora.valor = Math.round(fora.valor * 100) / 100;
     equipes.push({ nome: u.nome, hap, fora });
     ['qtd', 'valor', 'vidas', 'meta', 'leads', 'leadsT', 'convT', 'proj', 'vidImp', 'vidImpT'].forEach(x => { G.hap[x] += hap[x]; }); ['qtd', 'valor', 'rec', 'aberto', 'man'].forEach(x => { G.fora[x] += fora[x]; });
@@ -8559,7 +8240,7 @@ function tvGerHtml_(demo) {
   const dados = JSON.stringify(tvPronto_('gerencial', null)).replace(/</g, '\\u003c');
   return tvMontar_(TV_GER_HTML, { __LOGO__: TV_LOGO, __LOGO_B__: TV_LOGO_BRANCO, __DADOS__: dados, __K__: k.replace(/[^A-Za-z0-9]/g, ''), __SEG__: String(CFG.TV.atualizarSeg || 120), __DEMO__: tvDemo_(demo) });
 }
-const TV_GER_HTML = "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Painel Gerencial · OPTAS</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n:root{--bg:#FBF7F3;--card:#FFFDFB;--tint:#F4ECE4;--tint-2:#FAF3EC;--peach:#FFE3CC;--line:#E8DDD2;--line-2:#E6DCD2;--ink:#1E1A17;--ink-2:#4A4038;--mute:#6E625A;--or:#FF811B;--or-d:#A84A0A;--or-m:#C9580B;--green:#1F9D5C;--red:#D93A2B;--red-t:#FDE6E2;--gold:#FFC233;--head:'Montserrat',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}\n*{box-sizing:border-box;margin:0;padding:0}\nhtml,body{height:100%;background:var(--bg);overflow:hidden}\nbody{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}\n.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;padding:30px 48px 20px;display:grid;gap:18px;background:var(--bg);overflow:hidden}\n.tv.team{grid-template-rows:84px 136px 236px minmax(0,1fr) 52px 18px}\n.tv.ger{grid-template-rows:84px 214px 292px minmax(0,1fr) 18px}\n.or{color:var(--or-d)}.gr{color:var(--green)}.rd{color:var(--red)}.mu{color:var(--mute)}\n.serif{font-family:var(--head);font-weight:800}\n.lbl{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--or-d)}\n.lbl em{font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;color:var(--mute)}\n.box{position:relative;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);border-top:5px solid var(--or)}\n.box.dk{border-top-color:var(--ink)}\n.hd{display:flex;align-items:center;gap:22px}\n.hd img{height:74px;width:auto;flex:none}\n.hd .k{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--or-d)}\n.hd h1{font-family:var(--head);font-weight:800;font-size:50px;line-height:1.05;letter-spacing:-.01em;display:flex;align-items:baseline;gap:14px}\n.hd h1 span{color:var(--or)}\n.hd .sub{align-self:center;margin-left:14px;font-size:16px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;white-space:nowrap}\n.fs{margin-left:auto;font:600 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;white-space:nowrap}\n.fs:hover{border-color:var(--or);color:var(--or-d)}\n.clock{text-align:right;margin-left:28px}\n.clock .t{font-family:var(--head);font-weight:800;font-size:60px;line-height:1}\n.clock .d{font-size:16px;font-weight:500;color:var(--mute);margin-top:2px}.clock .d::first-letter{text-transform:uppercase}\n.track{position:relative;height:16px;background:var(--tint);border-radius:999px;overflow:hidden}\n.fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.pfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFD57A 0 10px,#FFE3A8 10px 20px)}\n.fig{display:flex;flex-direction:column;gap:2px;padding:10px 18px;border-radius:12px;background:var(--tint-2);min-width:0}\n.fig .h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}\n.fig .v{font-family:var(--head);font-weight:800;font-size:40px;line-height:1.1;white-space:nowrap}\n.fig .m{font-size:15px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.fig.tot{background:var(--peach)}\n.fig.tot .v{color:var(--or-d)}\n.fig .m b{color:var(--ink);font-weight:700}\n.ft{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:500}\n/* comemoração individual */\n.rk-r,.gr-r{position:relative;overflow:hidden}\n.rk-r>*:not(.conf),.gr-r>*:not(.conf){position:relative;z-index:1}\n.rk-r.hit,.gr-r.hit{background:linear-gradient(100deg,#FFD9B5,#FFF1E3 55%,#FFD9B5)!important;background-size:200% 100%!important;animation:shine 3.5s ease-in-out infinite;box-shadow:inset 0 0 0 2px var(--or)}\n.rk-r.hit .pos,.gr-r.hit .p{animation:pop 1.6s ease-in-out infinite}\n.gr-r.hit .p{color:var(--or-d)}\n.hit-b{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px;padding:3px 10px;animation:pop 1.6s ease-in-out infinite;white-space:nowrap}\n.conf{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}\n.conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;opacity:.85;animation:fall 2.8s linear infinite}\n.conf i:nth-child(3n){width:7px;height:7px;border-radius:50%}\n@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(140px) rotate(540deg);opacity:0}}\n@keyframes shine{0%,100%{background-position:0 0}50%{background-position:100% 0}}\n@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}\n/* comemoração do time (tela toda) */\n.party{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#FF9A45,#FF811B 45%,#C9580B);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;cursor:pointer}\n.party.on{opacity:1;visibility:visible}\n.party canvas{position:absolute;inset:0;width:100%;height:100%}\n.party-c{position:relative;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px}\n.party.on .party-c{animation:rise .9s cubic-bezier(.2,1.4,.4,1) both}\n.party-c img{height:120px;margin-bottom:10px}\n.party-k{font-family:var(--head);font-weight:800;font-size:44px;letter-spacing:.14em;text-transform:uppercase;background:#1E1A17;border-radius:999px;padding:8px 34px}\n.party-t{font-family:var(--head);font-weight:800;font-size:250px;line-height:.9;letter-spacing:-.02em;text-shadow:0 10px 0 #A84A0A;animation:pop 1.4s ease-in-out infinite}\n.party-s{font-size:34px;font-weight:600;margin-top:16px}\n@keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}to{transform:none;opacity:1}}\n\n/* v186b: celular (tela estreita ou em pé) — layout em coluna, com rolagem */\nhtml.mob,html.mob body{height:auto;overflow:auto}\n.mob .tv{position:static;width:auto!important;height:auto!important;transform:none!important;padding:14px 12px 18px;display:flex;flex-direction:column;gap:12px;overflow:visible}\n.mob .hd{flex-wrap:wrap;gap:8px 12px}.mob .hd img{height:42px}.mob .hd .k{font-size:10px}.mob .hd h1{font-size:26px;gap:8px}\n.mob .hd .sub{order:5;margin-left:0;font-size:12px;padding:6px 12px}.mob .fs{display:none}\n.mob .clock{margin-left:auto}.mob .clock .t{font-size:28px}.mob .clock .d{font-size:11px}\n.mob .lbl{flex-wrap:wrap;font-size:11px;gap:4px 10px}.mob .lbl em{font-size:11px}\n.mob .fig{padding:8px 10px}.mob .fig .h{font-size:10px}.mob .fig .v{font-size:21px;white-space:normal}.mob .fig .m{font-size:11px;white-space:normal}\n.mob .track{height:12px}\n.mob .party{position:fixed}.mob .party-c img{height:64px}.mob .party-k{font-size:5.5vw;padding:6px 18px}.mob .party-t{font-size:21vw;text-shadow:0 5px 0 #A84A0A}.mob .party-s{font-size:4.6vw;padding:0 16px}\n.mob [data-l]::before{content:attr(data-l);display:block;font-family:var(--body);font-size:9px;font-weight:700;letter-spacing:0;white-space:nowrap;text-transform:uppercase;color:var(--mute);margin-bottom:3px}\n.mob .ft{flex-direction:column;gap:4px;font-size:11px}\n\n/* v186c: projeção como antes — faixa dourada própria com a % da projeção */\n:root{--gold-t:#9A6700}\n.gfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFE7A8 0 10px,#FFF1C9 10px 20px);box-shadow:inset 0 0 0 2px #F2B632}\n.gfill::after{content:\"\";position:absolute;right:-1px;top:-6px;bottom:-6px;width:4px;border-radius:4px;background:#E9A400}\n.track.big2{height:30px;overflow:visible}\n.track.big2 .fill{min-width:30px}\n.fpct,.gpct{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;z-index:2}\n.fpct{font-size:17px;color:#fff}.fpct.out{color:var(--ink)}\n.gpct{font-size:15px;color:var(--gold-t)}\n.pbar{position:relative;height:10px;background:var(--tint);border-radius:999px;overflow:hidden}\n.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.lgd{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:15px;font-weight:500;color:var(--ink-2)}\n.lgd b{color:var(--ink);font-weight:700}.lgd .lgs{display:flex;gap:24px}\n.lgd i{display:inline-block;width:24px;height:11px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.lgd .lr{background:var(--or)}.lgd .lp{background:#FFE7A8;box-shadow:inset 0 0 0 2px #F2B632}.lgd .gp b{color:var(--gold-t)}\n.mob .lgd{flex-direction:column;align-items:flex-start;gap:4px;font-size:11px}.mob .lgd .lgs{flex-wrap:wrap;gap:4px 12px}\n.mob .track.big2{height:22px}.mob .fpct{font-size:12px}.mob .gpct{font-size:11px}\n.pb{position:relative;background:var(--tint);border-radius:999px;overflow:hidden;flex:none}\n.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.pb span{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;line-height:1}\n.pb .in{color:#fff}.pb .out{color:var(--ink)}\n.pb.gold .in{color:#4A3300}.pb.gold .out{color:var(--gold-t)}\n.big .pb,.rk-r .pb{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}\n</style>\n<style>\n.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}\n.big{padding:14px 28px;display:flex;flex-direction:column;gap:3px;min-width:0}\n.big .v{font-family:var(--head);font-weight:800;font-size:58px;line-height:1.05;white-space:nowrap}\n.big .m{font-size:16px;color:var(--ink-2);font-weight:500;line-height:1.4}\n.big .m b{color:var(--ink);font-weight:700}\n.big.tot{background:var(--peach)}\n.big.tot .v{color:var(--or-d)}\n.big .track{height:10px;margin-top:4px;background:var(--card)}\n.lg2{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--ink-2);margin-top:-3px}.lg2 b{font-family:var(--head);font-weight:800;font-size:16px;color:var(--ink)}.lg2.gp b{color:var(--gold-t)}.big .pbar{background:var(--card)}\n.teams{display:grid;grid-template-columns:1fr 1fr;gap:18px}\n.tm{padding:14px 26px;display:flex;flex-direction:column;gap:7px;min-width:0}\n.tm h2{font-family:var(--head);font-weight:800;font-size:32px;line-height:1;display:flex;align-items:center;gap:14px}\n.tm h2 span{color:var(--or)}.tm h2 .hit-b{font-size:13px;margin-top:0;color:#fff}\n.tm-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n.tm-f .fig{padding:8px 14px}\n.tm-f .fig .v{font-size:28px}\n.tm-f .fig .h{font-size:12px}\n.tm-f .fig .m{font-size:13px;white-space:normal;line-height:1.25}\n.tm .track{height:10px}\n.tm-s{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:14px;color:var(--mute);font-weight:500}\n.tm-s b{color:var(--ink);font-weight:700}.tm-s .rd,.tm-s .rd b{color:var(--red)}\n.tm.hit{background:linear-gradient(180deg,#FFE3CC,var(--card) 60%);box-shadow:0 0 0 2px var(--or),0 10px 30px rgba(255,129,27,.2)}\n.gr-t{padding:14px 24px;display:flex;flex-direction:column;min-height:0}\n.gr-h,.gr-r{display:grid;grid-template-columns:44px minmax(0,1.6fr) minmax(0,.7fr) 190px 190px 190px 150px 150px;align-items:center;column-gap:16px}\n.gr-h{padding:10px 10px 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}\n.gr-h .r,.gr-r .r{text-align:right}\n.gr-b{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}\n.gr-r{flex:1 1 0;min-height:36px;max-height:64px;padding:0 10px;border-radius:10px;background:var(--tint-2);font-size:18px}\n.gr-r:nth-child(1){background:var(--peach)}\n.gr-r .p{font-family:var(--head);font-weight:800;font-size:17px;color:var(--ink-2);text-align:center}\n.gr-r .n{font-family:var(--head);font-weight:700;font-size:19px;display:flex;align-items:center;gap:12px;white-space:nowrap;overflow:hidden}\n.gr-r .n .hit-b{margin-top:0}\n.gr-r .e{color:var(--mute);font-weight:500}\n.gr-r .s{font-family:var(--head);font-weight:700;font-size:20px;line-height:1;white-space:nowrap}\n.gr-r .s.or{font-weight:800;color:var(--or-d)}\n.gr-r .pc{display:block}.gr-r .pc .pb{width:100%}\n.mb{display:inline-block;width:60px;height:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}\n.mb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.mob .top3,.mob .teams{grid-template-columns:1fr;gap:12px}.mob .big{padding:12px 14px}.mob .big .v{font-size:30px;white-space:normal}.mob .big .m{font-size:13px}\n.mob .tm{padding:12px 14px}.mob .tm h2{font-size:22px;flex-wrap:wrap}.mob .tm-f{grid-template-columns:1fr 1fr;gap:8px}.mob .tm-f .fig.tot{grid-column:1/-1}.mob .tm-f .fig .v{font-size:20px}.mob .tm-s{font-size:12px}.mob .lg2{flex-wrap:wrap;gap:4px 10px;font-size:11px}\n.mob .gr-t{padding:12px}.mob .gr-h{display:none}.mob .gr-b{gap:8px;margin-top:8px}\n.mob .gr-r{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px;column-gap:8px;padding:10px;max-height:none;flex:none;font-size:14px}\n.mob .gr-r .p{grid-column:1;text-align:left}.mob .gr-r .n{grid-column:2/4;font-size:16px;flex-wrap:wrap;gap:6px;white-space:normal}.mob .gr-r .s{font-size:14px;text-align:left!important}.mob .gr-r .pc{justify-content:flex-start;flex-wrap:wrap}.mob .gr-r .r{text-align:left}\n.mob .mb{width:44px}\n</style>\n</head>\n<body>\n<div class=\"tv ger\" id=\"tv\"></div>\n<script>\nvar DEMO='__DEMO__';\nvar brl=function(v){return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});};\nvar pct=function(v){return Math.round((v||0)*100)+'%';};\nvar pct1=function(v){return (Math.round((v||0)*1000)/10).toString().replace('.',',')+'%';};\nvar esc=function(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});};\nvar CONF='<span class=\"conf\" aria-hidden=\"true\">'+Array.from({length:14},function(_,i){return '<i style=\"left:'+((i*7.3+3)%100)+'%;animation-delay:'+((i*0.37)%2.6)+'s;background:'+['#FF811B','#1E1A17','#FFB277','#A84A0A','#FFC233'][i%5]+'\"></i>';}).join('')+'</span>';\nvar HEAD=function(k,a,b,sub){return '<header class=\"hd\"><img src=\"__LOGO__\" alt=\"OPTAS\"><div><div class=\"k\">'+k+'</div><h1>'+a+' <span>'+b+'</span></h1></div><div class=\"sub\" id=\"sub\">'+sub+'</div><button class=\"fs\" onclick=\"TELA()\">Tela cheia</button><div class=\"clock\"><div class=\"t\" id=\"clk\"></div><div class=\"d\" id=\"dt\"></div></div></header>';};\nfunction TICK(){var d=new Date(),a=document.getElementById('clk'),b=document.getElementById('dt');if(a)a.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(b)b.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});}\nsetInterval(TICK,1000);\n// v186b: ocupa a tela toda — escala pela largura (1920) e a altura acompanha a tela; tela baixa demais → escala pela altura e a largura cresce. Celular → layout em coluna.\nfunction FIT(){var r=document.getElementById('tv');if(!r)return;var de=document.documentElement,W=innerWidth||de.clientWidth,H=innerHeight||de.clientHeight;if(!W||!H){requestAnimationFrame(FIT);return;}\nvar mob=W<1000||(W<1200&&H>W);de.classList.toggle('mob',mob);if(mob){r.style.transform='';r.style.width='';r.style.height='';return;}\nvar need=1000,s=W/1920,h=H/s;if(h<need){h=need;s=H/h;}\nfunction ap(){r.style.width=(W/s)+'px';r.style.height=h+'px';r.style.transform='scale('+s+')';}ap();\n// v187b: se algum bloco não couber (linhas do ranking, jornada, funil…), aumenta a área virtual até tudo caber — nada fica sobreposto\nfunction cheio(){var els=r.querySelectorAll('.rk-r,.gr-r,.jr,.fn,.fn-body,.tm,.kpi,.big,.rk-body,.gr-b');for(var i=0;i<els.length;i++){if(els[i].scrollHeight>els[i].clientHeight+1)return true;}return false;}\nfor(var i=0;i<40&&cheio();i++){h+=24;s=H/h;ap();}}\naddEventListener('resize',FIT);addEventListener('load',FIT);addEventListener('orientationchange',function(){setTimeout(FIT,300);});document.addEventListener('fullscreenchange',function(){setTimeout(FIT,200);});\ntry{if(window.ResizeObserver)new ResizeObserver(FIT).observe(document.documentElement);}catch(e){}try{document.fonts.ready.then(FIT);}catch(e){}\nfunction TELA(){var el=document.documentElement;try{if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){alert('Aperte F11 para tela cheia');});}else{alert('Aperte F11 para tela cheia');}}catch(e){alert('Aperte F11 para tela cheia');}}\n// Comemoração de tela cheia quando o time bate a meta: aparece 0,6 s depois de abrir, fica 14 s e repete a cada 3 min. Um clique fecha.\nwindow.PARTY={hit:false,nome:''};\n(function(){var o,cv,cx,P=[],raf,on=false,bt,ht;var C=['#FF811B','#FFB277','#FFE3CC','#FFFDFB','#FFC233','#A84A0A'];\nfunction monta(){var root=document.getElementById('tv');if(o&&o.parentNode===root)return;o=document.createElement('div');o.className='party';\no.innerHTML='<canvas></canvas><div class=\"party-c\"><img src=\"__LOGO_B__\" alt=\"\"><div class=\"party-k\"></div><div class=\"party-t\">META<br>BATIDA!</div><div class=\"party-s\">Vendeu, girou, ganhou! O time chegou lá.</div></div>';\nroot.appendChild(o);window.PARTY.el=o;cv=o.querySelector('canvas');cx=cv.getContext('2d');cv.width=1920;cv.height=1080;o.addEventListener('click',hide);}\nfunction burst(){for(var i=0;i<220;i++){var l=i%2===0;P.push({x:l?-20:1940,y:1080*(.55+Math.random()*.4),vx:(l?1:-1)*(8+Math.random()*14),vy:-(14+Math.random()*16),r:6+Math.random()*10,a:Math.random()*6,va:(Math.random()-.5)*.3,c:C[i%C.length],s:Math.random()<.5});}}\nfunction step(){cx.clearRect(0,0,1920,1080);P.forEach(function(p){p.vy+=.42;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;if(p.s)cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);else{cx.beginPath();cx.arc(0,0,p.r/2.4,0,7);cx.fill();}cx.restore();});P=P.filter(function(p){return p.y<1200;});if(on||P.length)raf=requestAnimationFrame(step);}\nfunction show(){if(!window.PARTY.hit)return;monta();o.querySelector('.party-k').textContent='Equipe '+window.PARTY.nome;on=true;o.classList.add('on');burst();cancelAnimationFrame(raf);step();clearInterval(bt);bt=setInterval(burst,2200);clearTimeout(ht);ht=setTimeout(hide,14000);}\nfunction hide(){on=false;clearInterval(bt);if(o)o.classList.remove('on');}\nsetTimeout(show,600);setInterval(show,180000);})();\n\n// v186c: barra de progresso com a % DENTRO da barra (texto no fim do preenchimento; se a barra é curta, logo depois dela)\nfunction BAR(p,cor,txt,h,fs,cls,lim){var w=Math.max(0,Math.min(p||0,1))*100,inn=w>=(lim||28);return '<div class=\"pb '+(cls||'')+'\" style=\"height:'+h+'px;font-size:'+fs+'px\"><i style=\"width:'+w+'%;background:'+cor+'\"></i><span class=\"'+(inn?'in':'out')+'\" style=\"'+(inn?'right:calc('+(100-w)+'% + 9px)':'left:calc('+w+'% + 9px)')+'\">'+txt+'</span></div>';}\n\nfunction RENDER(D){\nif(!D||!D.equipes)return;\nvar root=document.getElementById('tv'),pe=window.PARTY.el;\nvar q=function(n,s,p){return n+' '+(n===1?s:p);};\nvar G=D.geral,eqs=D.equipes.map(function(e){return {nome:e.nome,hap:Object.assign({},e.hap),fora:Object.assign({},e.fora)};});\nvar vs=D.vendedores.map(function(v){return Object.assign({},v);}).sort(function(a,b){return (b.hap+b.fora)-(a.hap+a.fora);});\nif(DEMO&&vs.length)vs[0].hap=Math.max(vs[0].hap,(vs[0].meta||0)-vs[0].fora);   // &demo: força o 1º do ranking a 100%\nif(DEMO==='time'&&eqs.length){var e0=eqs[0];e0.hap.valor=Math.max(e0.hap.valor,e0.hap.meta-e0.fora.valor+820);}\nvar hitNome='';\nvar tm=eqs.map(function(e){var tot=e.hap.valor+e.fora.valor,pm=e.hap.meta?tot/e.hap.meta:0,pp=e.hap.meta?((e.hap.proj||e.hap.valor)+e.fora.valor)/e.hap.meta:0,h=e.hap.meta>0&&tot>=e.hap.meta;if(h&&!hitNome)hitNome=e.nome;\n return '<div class=\"box tm'+(h?' hit':'')+'\"><h2>Equipe <span>'+esc(e.nome)+'</span>'+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+'</h2>'\n +'<div class=\"tm-f\"><div class=\"fig\"><span class=\"h\">Projeto Hapvida</span><span class=\"v\">'+brl(e.hap.valor)+'</span><span class=\"m\">'+q(e.hap.qtd,'proposta','propostas')+' · '+e.hap.vidas+' vidas</span></div>'\n +'<div class=\"fig\"><span class=\"h\">Fora do projeto</span><span class=\"v\">'+brl(e.fora.valor)+'</span><span class=\"m\">'+q(e.fora.qtd,'venda','vendas')+' · '+(e.fora.qtd-e.fora.man)+' da carteira ativa ('+e.fora.rec+' abordagens) + '+e.fora.man+' outros cards</span></div>'\n +'<div class=\"fig tot\"><span class=\"h\">Total</span><span class=\"v\">'+brl(tot)+'</span><span class=\"m\">'+q(e.hap.qtd+e.fora.qtd,'venda','vendas')+' · <b>'+pct(pm)+'</b> da meta</span></div></div>'\n +BAR(pm,h?'#1F9D5C':'#FF811B','real (Em contrato + Implantado) '+pct(pm),24,15,'',45)+BAR(pp,'#F2B632','projeção (+ Ag. doc. + Standby) '+pct(pp),20,13,'gold',50)\n +'<div class=\"tm-s\"><span>Meta do time <b>'+brl(e.hap.meta)+'</b></span><span>Implantados <b>'+e.hap.imp+'</b></span><span>Previsão (ag. doc.) <b>'+brl(e.hap.prev)+'</b></span><span>Leads no mês <b>'+Number(e.hap.leads).toLocaleString('pt-BR')+'</b></span><span>Conversão do mês (vidas ÷ leads) <b>'+pct1(e.hap.leads?(e.hap.vidImp||0)/e.hap.leads:0)+'</b></span><span>Conversão do projeto <b>'+pct1(e.hap.leadsT?(e.hap.vidImpT||0)/e.hap.leadsT:0)+'</b></span><span>Em Novo lead <b>'+e.hap.parados+'</b></span>'+(e.hap.mais5?'<span class=\"rd\">Ag. doc. há +5 dias <b>'+e.hap.mais5+'</b></span>':'')+'</div></div>';}).join('');\nwindow.PARTY.hit=!!hitNome;window.PARTY.nome=hitNome;\nvar GH=G.hap.valor+(DEMO==='time'&&eqs.length?eqs[0].hap.valor-D.equipes[0].hap.valor:0),GT=GH+G.fora.valor,GP=G.hap.meta?GT/G.hap.meta:0,GPP=G.hap.meta?((G.hap.proj||G.hap.valor)+G.fora.valor)/G.hap.meta:0;\nvar top='<section class=\"top3\"><div class=\"box big\"><div class=\"lbl\">Projeto Hapvida</div><div class=\"v\">'+brl(GH)+'</div><div class=\"m\"><b>'+q(G.hap.qtd,'proposta','propostas')+'</b> em contrato + implantado · '+G.hap.vidas+' vidas<br>Conversão do mês (vidas ÷ leads) <b>'+pct1(G.hap.leads?(G.hap.vidImp||0)/G.hap.leads:0)+'</b> · do projeto <b>'+pct1(G.hap.leadsT?(G.hap.vidImpT||0)/G.hap.leadsT:0)+'</b></div></div>'\n+'<div class=\"box big\"><div class=\"lbl\">Fora do projeto</div><div class=\"v\">'+brl(G.fora.valor)+'</div><div class=\"m\"><b>'+q(G.fora.qtd,'venda','vendas')+'</b> no mês: '+(G.fora.qtd-G.fora.man)+' da carteira ativa (de '+q(G.fora.rec,'abordagem','abordagens')+') + '+G.fora.man+' de outros cards<br>'+G.fora.aberto+' abordagens ativas em aberto agora</div></div>'\n+'<div class=\"box big tot\"><div class=\"lbl\">Total · Hapvida + fora do projeto</div><div class=\"v\">'+brl(GT)+'</div><div class=\"m\"><b>'+q(G.hap.qtd+G.fora.qtd,'venda','vendas')+'</b> no mês · <b>'+pct(GP)+'</b> da meta de '+brl(G.hap.meta)+'</div>'\n+'<div style=\"display:flex;flex-direction:column;gap:6px;margin-top:6px\">'+BAR(GP,GP>=1?'#1F9D5C':'#FF811B','real '+pct(GP),24,15)+BAR(GPP,'#F2B632','projeção (+ Ag. doc. + Standby) '+pct(GPP),20,13,'gold',60)+'</div></div></section>';\nvar rk=vs.map(function(v,i){var tot=v.hap+v.fora,pm=v.meta?tot/v.meta:0,pp=v.meta?((v.proj!=null?v.proj:v.hap)+v.fora)/v.meta:0,h=v.meta>0&&pm>=1;\n return '<div class=\"gr-r'+(h?' hit':'')+'\">'+(h?CONF:'')+'<div class=\"p\">'+(i+1)+'º</div><div class=\"n\">'+esc(v.nome)+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+'</div><div class=\"e\" data-l=\"Equipe\">'+esc(v.equipe)+'</div><div class=\"s r\" data-l=\"Projeto Hapvida\">'+brl(v.hap)+'</div><div class=\"s r mu\" data-l=\"Fora do projeto\">'+brl(v.fora)+'</div><div class=\"s r or\" data-l=\"Total\">'+brl(tot)+'</div>'\n +'<div class=\"s pc\" data-l=\"Meta (total)\">'+BAR(pm,h?'#1F9D5C':'#FF811B',pct(pm),22,14,'',42)+'</div><div class=\"s pc\" data-l=\"Projeção\">'+BAR(pp,'#F2B632',pct(pp),22,14,'gold',42)+'</div></div>';}).join('');\nroot.innerHTML=HEAD('OPTAS · Mogi + Consolação','Painel','gerencial',esc(D.rotulo||''))+top+'<section class=\"teams\">'+tm+'</section>'\n+'<section class=\"box gr-t\"><div class=\"lbl\">Ranking geral do mês<em>Projeto Hapvida · fora do projeto · total</em></div><div class=\"gr-h\"><div></div><div>Vendedor(a)</div><div>Equipe</div><div class=\"r\">Projeto Hapvida</div><div class=\"r\">Fora do projeto</div><div class=\"r\">Total</div><div class=\"r\">Meta (total)</div><div class=\"r\">Projeção</div></div><div class=\"gr-b\">'+rk+'</div></section>'\n+'<footer class=\"ft\"><span>Dados do PipeRun e do ASI · atualizado às '+esc(D.atualizado)+'</span><span>Meta = Projeto Hapvida + fora do projeto · Fora do projeto = abordagem ativa / retrabalho</span></footer>';\nif(pe)root.appendChild(pe);\nTICK();FIT();\n}\nRENDER(__DADOS__);\nsetInterval(function(){try{google.script.run.withSuccessHandler(function(d){if(d)RENDER(d);}).tvDadosWeb('gerencial','__K__');}catch(e){}},__SEG__*1000);\nsetTimeout(function(){try{window.top.location.reload();}catch(e){location.reload();}},6*3600*1000);\n</script>\n</body>\n</html>\n";   // v186: tema claro OPTAS · v187b: % dentro das barras · v200: conversão = vidas ÷ leads
+const TV_GER_HTML = "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Painel Gerencial · OPTAS</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n:root{--bg:#FBF7F3;--card:#FFFDFB;--tint:#F4ECE4;--tint-2:#FAF3EC;--peach:#FFE3CC;--line:#E8DDD2;--line-2:#E6DCD2;--ink:#1E1A17;--ink-2:#4A4038;--mute:#6E625A;--or:#FF811B;--or-d:#A84A0A;--or-m:#C9580B;--green:#1F9D5C;--red:#D93A2B;--red-t:#FDE6E2;--gold:#FFC233;--head:'Montserrat',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}\n*{box-sizing:border-box;margin:0;padding:0}\nhtml,body{height:100%;background:var(--bg);overflow:hidden}\nbody{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}\n.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;padding:30px 48px 20px;display:grid;gap:18px;background:var(--bg);overflow:hidden}\n.tv.team{grid-template-rows:84px 136px 236px minmax(0,1fr) 52px 18px}\n.tv.ger{grid-template-rows:84px 214px 292px minmax(0,1fr) 18px}\n.or{color:var(--or-d)}.gr{color:var(--green)}.rd{color:var(--red)}.mu{color:var(--mute)}\n.serif{font-family:var(--head);font-weight:800}\n.lbl{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--or-d)}\n.lbl em{font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;color:var(--mute)}\n.box{position:relative;background:var(--card);border-radius:14px;box-shadow:0 1px 0 var(--line-2),0 6px 20px rgba(110,80,50,.06);border-top:5px solid var(--or)}\n.box.dk{border-top-color:var(--ink)}\n.hd{display:flex;align-items:center;gap:22px}\n.hd img{height:74px;width:auto;flex:none}\n.hd .k{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--or-d)}\n.hd h1{font-family:var(--head);font-weight:800;font-size:50px;line-height:1.05;letter-spacing:-.01em;display:flex;align-items:baseline;gap:14px}\n.hd h1 span{color:var(--or)}\n.hd .sub{align-self:center;margin-left:14px;font-size:16px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;white-space:nowrap}\n.fs{margin-left:auto;font:600 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;white-space:nowrap}\n.fs:hover{border-color:var(--or);color:var(--or-d)}\n.clock{text-align:right;margin-left:28px}\n.clock .t{font-family:var(--head);font-weight:800;font-size:60px;line-height:1}\n.clock .d{font-size:16px;font-weight:500;color:var(--mute);margin-top:2px}.clock .d::first-letter{text-transform:uppercase}\n.track{position:relative;height:16px;background:var(--tint);border-radius:999px;overflow:hidden}\n.fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--or)}\n.pfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFD57A 0 10px,#FFE3A8 10px 20px)}\n.fig{display:flex;flex-direction:column;gap:2px;padding:10px 18px;border-radius:12px;background:var(--tint-2);min-width:0}\n.fig .h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}\n.fig .v{font-family:var(--head);font-weight:800;font-size:40px;line-height:1.1;white-space:nowrap}\n.fig .m{font-size:15px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.fig.tot{background:var(--peach)}\n.fig.tot .v{color:var(--or-d)}\n.fig .m b{color:var(--ink);font-weight:700}\n.ft{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:500}\n/* comemoração individual */\n.rk-r,.gr-r{position:relative;overflow:hidden}\n.rk-r>*:not(.conf),.gr-r>*:not(.conf){position:relative;z-index:1}\n.rk-r.hit,.gr-r.hit{background:linear-gradient(100deg,#FFD9B5,#FFF1E3 55%,#FFD9B5)!important;background-size:200% 100%!important;animation:shine 3.5s ease-in-out infinite;box-shadow:inset 0 0 0 2px var(--or)}\n.rk-r.hit .pos,.gr-r.hit .p{animation:pop 1.6s ease-in-out infinite}\n.gr-r.hit .p{color:var(--or-d)}\n.hit-b{align-self:flex-start;margin-top:4px;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--or);color:#fff;border-radius:999px;padding:3px 10px;animation:pop 1.6s ease-in-out infinite;white-space:nowrap}\n.conf{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}\n.conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;opacity:.85;animation:fall 2.8s linear infinite}\n.conf i:nth-child(3n){width:7px;height:7px;border-radius:50%}\n@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(140px) rotate(540deg);opacity:0}}\n@keyframes shine{0%,100%{background-position:0 0}50%{background-position:100% 0}}\n@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}\n/* comemoração do time (tela toda) */\n.party{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#FF9A45,#FF811B 45%,#C9580B);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;cursor:pointer}\n.party.on{opacity:1;visibility:visible}\n.party canvas{position:absolute;inset:0;width:100%;height:100%}\n.party-c{position:relative;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px}\n.party.on .party-c{animation:rise .9s cubic-bezier(.2,1.4,.4,1) both}\n.party-c img{height:120px;margin-bottom:10px}\n.party-k{font-family:var(--head);font-weight:800;font-size:44px;letter-spacing:.14em;text-transform:uppercase;background:#1E1A17;border-radius:999px;padding:8px 34px}\n.party-t{font-family:var(--head);font-weight:800;font-size:250px;line-height:.9;letter-spacing:-.02em;text-shadow:0 10px 0 #A84A0A;animation:pop 1.4s ease-in-out infinite}\n.party-s{font-size:34px;font-weight:600;margin-top:16px}\n@keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}to{transform:none;opacity:1}}\n\n/* v186b: celular (tela estreita ou em pé) — layout em coluna, com rolagem */\nhtml.mob,html.mob body{height:auto;overflow:auto}\n.mob .tv{position:static;width:auto!important;height:auto!important;transform:none!important;padding:14px 12px 18px;display:flex;flex-direction:column;gap:12px;overflow:visible}\n.mob .hd{flex-wrap:wrap;gap:8px 12px}.mob .hd img{height:42px}.mob .hd .k{font-size:10px}.mob .hd h1{font-size:26px;gap:8px}\n.mob .hd .sub{order:5;margin-left:0;font-size:12px;padding:6px 12px}.mob .fs{display:none}\n.mob .clock{margin-left:auto}.mob .clock .t{font-size:28px}.mob .clock .d{font-size:11px}\n.mob .lbl{flex-wrap:wrap;font-size:11px;gap:4px 10px}.mob .lbl em{font-size:11px}\n.mob .fig{padding:8px 10px}.mob .fig .h{font-size:10px}.mob .fig .v{font-size:21px;white-space:normal}.mob .fig .m{font-size:11px;white-space:normal}\n.mob .track{height:12px}\n.mob .party{position:fixed}.mob .party-c img{height:64px}.mob .party-k{font-size:5.5vw;padding:6px 18px}.mob .party-t{font-size:21vw;text-shadow:0 5px 0 #A84A0A}.mob .party-s{font-size:4.6vw;padding:0 16px}\n.mob [data-l]::before{content:attr(data-l);display:block;font-family:var(--body);font-size:9px;font-weight:700;letter-spacing:0;white-space:nowrap;text-transform:uppercase;color:var(--mute);margin-bottom:3px}\n.mob .ft{flex-direction:column;gap:4px;font-size:11px}\n\n/* v186c: projeção como antes — faixa dourada própria com a % da projeção */\n:root{--gold-t:#9A6700}\n.gfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(135deg,#FFE7A8 0 10px,#FFF1C9 10px 20px);box-shadow:inset 0 0 0 2px #F2B632}\n.gfill::after{content:\"\";position:absolute;right:-1px;top:-6px;bottom:-6px;width:4px;border-radius:4px;background:#E9A400}\n.track.big2{height:30px;overflow:visible}\n.track.big2 .fill{min-width:30px}\n.fpct,.gpct{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;z-index:2}\n.fpct{font-size:17px;color:#fff}.fpct.out{color:var(--ink)}\n.gpct{font-size:15px;color:var(--gold-t)}\n.pbar{position:relative;height:10px;background:var(--tint);border-radius:999px;overflow:hidden}\n.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#F2B632}\n.lgd{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:15px;font-weight:500;color:var(--ink-2)}\n.lgd b{color:var(--ink);font-weight:700}.lgd .lgs{display:flex;gap:24px}\n.lgd i{display:inline-block;width:24px;height:11px;border-radius:999px;margin-right:7px;vertical-align:middle}\n.lgd .lr{background:var(--or)}.lgd .lp{background:#FFE7A8;box-shadow:inset 0 0 0 2px #F2B632}.lgd .gp b{color:var(--gold-t)}\n.mob .lgd{flex-direction:column;align-items:flex-start;gap:4px;font-size:11px}.mob .lgd .lgs{flex-wrap:wrap;gap:4px 12px}\n.mob .track.big2{height:22px}.mob .fpct{font-size:12px}.mob .gpct{font-size:11px}\n.pb{position:relative;background:var(--tint);border-radius:999px;overflow:hidden;flex:none}\n.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.pb span{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--head);font-weight:800;white-space:nowrap;line-height:1}\n.pb .in{color:#fff}.pb .out{color:var(--ink)}\n.pb.gold .in{color:#4A3300}.pb.gold .out{color:var(--gold-t)}\n.big .pb,.rk-r .pb{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}\n</style>\n<style>\n.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}\n.big{padding:14px 28px;display:flex;flex-direction:column;gap:3px;min-width:0}\n.big .v{font-family:var(--head);font-weight:800;font-size:58px;line-height:1.05;white-space:nowrap}\n.big .m{font-size:16px;color:var(--ink-2);font-weight:500;line-height:1.4}\n.big .m b{color:var(--ink);font-weight:700}\n.big.tot{background:var(--peach)}\n.big.tot .v{color:var(--or-d)}\n.big .track{height:10px;margin-top:4px;background:var(--card)}\n.lg2{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--ink-2);margin-top:-3px}.lg2 b{font-family:var(--head);font-weight:800;font-size:16px;color:var(--ink)}.lg2.gp b{color:var(--gold-t)}.big .pbar{background:var(--card)}\n.teams{display:grid;grid-template-columns:1fr 1fr;gap:18px}\n.tm{padding:14px 26px;display:flex;flex-direction:column;gap:7px;min-width:0}\n.tm h2{font-family:var(--head);font-weight:800;font-size:32px;line-height:1;display:flex;align-items:center;gap:14px}\n.tm h2 span{color:var(--or)}.tm h2 .hit-b{font-size:13px;margin-top:0;color:#fff}\n.tm-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n.tm-f .fig{padding:8px 14px}\n.tm-f .fig .v{font-size:28px}\n.tm-f .fig .h{font-size:12px}\n.tm-f .fig .m{font-size:13px;white-space:normal;line-height:1.25}\n.tm .track{height:10px}\n.tm-s{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:14px;color:var(--mute);font-weight:500}\n.tm-s b{color:var(--ink);font-weight:700}.tm-s .rd,.tm-s .rd b{color:var(--red)}\n.tm.hit{background:linear-gradient(180deg,#FFE3CC,var(--card) 60%);box-shadow:0 0 0 2px var(--or),0 10px 30px rgba(255,129,27,.2)}\n.gr-t{padding:14px 24px;display:flex;flex-direction:column;min-height:0}\n.gr-h,.gr-r{display:grid;grid-template-columns:44px minmax(0,1.6fr) minmax(0,.7fr) 190px 190px 190px 150px 150px;align-items:center;column-gap:16px}\n.gr-h{padding:10px 10px 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}\n.gr-h .r,.gr-r .r{text-align:right}\n.gr-b{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}\n.gr-r{flex:1 1 0;min-height:36px;max-height:64px;padding:0 10px;border-radius:10px;background:var(--tint-2);font-size:18px}\n.gr-r:nth-child(1){background:var(--peach)}\n.gr-r .p{font-family:var(--head);font-weight:800;font-size:17px;color:var(--ink-2);text-align:center}\n.gr-r .n{font-family:var(--head);font-weight:700;font-size:19px;display:flex;align-items:center;gap:12px;white-space:nowrap;overflow:hidden}\n.gr-r .n .hit-b{margin-top:0}\n.gr-r .e{color:var(--mute);font-weight:500}\n.gr-r .s{font-family:var(--head);font-weight:700;font-size:20px;line-height:1;white-space:nowrap}\n.gr-r .s.or{font-weight:800;color:var(--or-d)}\n.gr-r .pc{display:block}.gr-r .pc .pb{width:100%}\n.mb{display:inline-block;width:60px;height:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}\n.mb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}\n.mob .top3,.mob .teams{grid-template-columns:1fr;gap:12px}.mob .big{padding:12px 14px}.mob .big .v{font-size:30px;white-space:normal}.mob .big .m{font-size:13px}\n.mob .tm{padding:12px 14px}.mob .tm h2{font-size:22px;flex-wrap:wrap}.mob .tm-f{grid-template-columns:1fr 1fr;gap:8px}.mob .tm-f .fig.tot{grid-column:1/-1}.mob .tm-f .fig .v{font-size:20px}.mob .tm-s{font-size:12px}.mob .lg2{flex-wrap:wrap;gap:4px 10px;font-size:11px}\n.mob .gr-t{padding:12px}.mob .gr-h{display:none}.mob .gr-b{gap:8px;margin-top:8px}\n.mob .gr-r{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px;column-gap:8px;padding:10px;max-height:none;flex:none;font-size:14px}\n.mob .gr-r .p{grid-column:1;text-align:left}.mob .gr-r .n{grid-column:2/4;font-size:16px;flex-wrap:wrap;gap:6px;white-space:normal}.mob .gr-r .s{font-size:14px;text-align:left!important}.mob .gr-r .pc{justify-content:flex-start;flex-wrap:wrap}.mob .gr-r .r{text-align:left}\n.mob .mb{width:44px}\n</style>\n</head>\n<body>\n<div class=\"tv ger\" id=\"tv\"></div>\n<script>\nvar DEMO='__DEMO__';\nvar brl=function(v){return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});};\nvar pct=function(v){return Math.round((v||0)*100)+'%';};\nvar pct1=function(v){return (Math.round((v||0)*1000)/10).toString().replace('.',',')+'%';};\nvar esc=function(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});};\nvar CONF='<span class=\"conf\" aria-hidden=\"true\">'+Array.from({length:14},function(_,i){return '<i style=\"left:'+((i*7.3+3)%100)+'%;animation-delay:'+((i*0.37)%2.6)+'s;background:'+['#FF811B','#1E1A17','#FFB277','#A84A0A','#FFC233'][i%5]+'\"></i>';}).join('')+'</span>';\nvar HEAD=function(k,a,b,sub){return '<header class=\"hd\"><img src=\"__LOGO__\" alt=\"OPTAS\"><div><div class=\"k\">'+k+'</div><h1>'+a+' <span>'+b+'</span></h1></div><div class=\"sub\" id=\"sub\">'+sub+'</div><button class=\"fs\" onclick=\"TELA()\">Tela cheia</button><div class=\"clock\"><div class=\"t\" id=\"clk\"></div><div class=\"d\" id=\"dt\"></div></div></header>';};\nfunction TICK(){var d=new Date(),a=document.getElementById('clk'),b=document.getElementById('dt');if(a)a.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(b)b.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});}\nsetInterval(TICK,1000);\n// v186b: ocupa a tela toda — escala pela largura (1920) e a altura acompanha a tela; tela baixa demais → escala pela altura e a largura cresce. Celular → layout em coluna.\nfunction FIT(){var r=document.getElementById('tv');if(!r)return;var de=document.documentElement,W=innerWidth||de.clientWidth,H=innerHeight||de.clientHeight;if(!W||!H){requestAnimationFrame(FIT);return;}\nvar mob=W<1000||(W<1200&&H>W);de.classList.toggle('mob',mob);if(mob){r.style.transform='';r.style.width='';r.style.height='';return;}\nvar need=1000,s=W/1920,h=H/s;if(h<need){h=need;s=H/h;}\nfunction ap(){r.style.width=(W/s)+'px';r.style.height=h+'px';r.style.transform='scale('+s+')';}ap();\n// v187b: se algum bloco não couber (linhas do ranking, jornada, funil…), aumenta a área virtual até tudo caber — nada fica sobreposto\nfunction cheio(){var els=r.querySelectorAll('.rk-r,.gr-r,.jr,.fn,.fn-body,.tm,.kpi,.big,.rk-body,.gr-b');for(var i=0;i<els.length;i++){if(els[i].scrollHeight>els[i].clientHeight+1)return true;}return false;}\nfor(var i=0;i<40&&cheio();i++){h+=24;s=H/h;ap();}}\naddEventListener('resize',FIT);addEventListener('load',FIT);addEventListener('orientationchange',function(){setTimeout(FIT,300);});document.addEventListener('fullscreenchange',function(){setTimeout(FIT,200);});\ntry{if(window.ResizeObserver)new ResizeObserver(FIT).observe(document.documentElement);}catch(e){}try{document.fonts.ready.then(FIT);}catch(e){}\nfunction TELA(){var el=document.documentElement;try{if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){alert('Aperte F11 para tela cheia');});}else{alert('Aperte F11 para tela cheia');}}catch(e){alert('Aperte F11 para tela cheia');}}\n// Comemoração de tela cheia quando o time bate a meta: aparece 0,6 s depois de abrir, fica 14 s e repete a cada 3 min. Um clique fecha.\nwindow.PARTY={hit:false,nome:''};\n(function(){var o,cv,cx,P=[],raf,on=false,bt,ht;var C=['#FF811B','#FFB277','#FFE3CC','#FFFDFB','#FFC233','#A84A0A'];\nfunction monta(){var root=document.getElementById('tv');if(o&&o.parentNode===root)return;o=document.createElement('div');o.className='party';\no.innerHTML='<canvas></canvas><div class=\"party-c\"><img src=\"__LOGO_B__\" alt=\"\"><div class=\"party-k\"></div><div class=\"party-t\">META<br>BATIDA!</div><div class=\"party-s\">Vendeu, girou, ganhou! O time chegou lá.</div></div>';\nroot.appendChild(o);window.PARTY.el=o;cv=o.querySelector('canvas');cx=cv.getContext('2d');cv.width=1920;cv.height=1080;o.addEventListener('click',hide);}\nfunction burst(){for(var i=0;i<220;i++){var l=i%2===0;P.push({x:l?-20:1940,y:1080*(.55+Math.random()*.4),vx:(l?1:-1)*(8+Math.random()*14),vy:-(14+Math.random()*16),r:6+Math.random()*10,a:Math.random()*6,va:(Math.random()-.5)*.3,c:C[i%C.length],s:Math.random()<.5});}}\nfunction step(){cx.clearRect(0,0,1920,1080);P.forEach(function(p){p.vy+=.42;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;if(p.s)cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);else{cx.beginPath();cx.arc(0,0,p.r/2.4,0,7);cx.fill();}cx.restore();});P=P.filter(function(p){return p.y<1200;});if(on||P.length)raf=requestAnimationFrame(step);}\nfunction show(){if(!window.PARTY.hit)return;monta();o.querySelector('.party-k').textContent='Equipe '+window.PARTY.nome;on=true;o.classList.add('on');burst();cancelAnimationFrame(raf);step();clearInterval(bt);bt=setInterval(burst,2200);clearTimeout(ht);ht=setTimeout(hide,14000);}\nfunction hide(){on=false;clearInterval(bt);if(o)o.classList.remove('on');}\nsetTimeout(show,600);setInterval(show,180000);})();\n\n// v186c: barra de progresso com a % DENTRO da barra (texto no fim do preenchimento; se a barra é curta, logo depois dela)\nfunction BAR(p,cor,txt,h,fs,cls,lim){var w=Math.max(0,Math.min(p||0,1))*100,inn=w>=(lim||28);return '<div class=\"pb '+(cls||'')+'\" style=\"height:'+h+'px;font-size:'+fs+'px\"><i style=\"width:'+w+'%;background:'+cor+'\"></i><span class=\"'+(inn?'in':'out')+'\" style=\"'+(inn?'right:calc('+(100-w)+'% + 9px)':'left:calc('+w+'% + 9px)')+'\">'+txt+'</span></div>';}\n\nfunction RENDER(D){\nif(!D||!D.equipes)return;\nvar root=document.getElementById('tv'),pe=window.PARTY.el;\nvar q=function(n,s,p){return n+' '+(n===1?s:p);};\nvar G=D.geral,eqs=D.equipes.map(function(e){return {nome:e.nome,hap:Object.assign({},e.hap),fora:Object.assign({},e.fora)};});\nvar vs=D.vendedores.map(function(v){return Object.assign({},v);}).sort(function(a,b){return (b.hap+b.fora)-(a.hap+a.fora);});\nif(DEMO&&vs.length)vs[0].hap=Math.max(vs[0].hap,(vs[0].meta||0)-vs[0].fora);   // &demo: força o 1º do ranking a 100%\nif(DEMO==='time'&&eqs.length){var e0=eqs[0];e0.hap.valor=Math.max(e0.hap.valor,e0.hap.meta-e0.fora.valor+820);}\nvar hitNome='';\nvar tm=eqs.map(function(e){var tot=e.hap.valor+e.fora.valor,pm=e.hap.meta?tot/e.hap.meta:0,pp=e.hap.meta?((e.hap.proj||e.hap.valor)+e.fora.valor)/e.hap.meta:0,h=e.hap.meta>0&&tot>=e.hap.meta;if(h&&!hitNome)hitNome=e.nome;\n return '<div class=\"box tm'+(h?' hit':'')+'\"><h2>Equipe <span>'+esc(e.nome)+'</span>'+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+'</h2>'\n +'<div class=\"tm-f\"><div class=\"fig\"><span class=\"h\">Projeto Hapvida</span><span class=\"v\">'+brl(e.hap.valor)+'</span><span class=\"m\">'+q(e.hap.qtd,'proposta','propostas')+' · '+e.hap.vidas+' vidas</span></div>'\n +'<div class=\"fig\"><span class=\"h\">Fora do projeto</span><span class=\"v\">'+brl(e.fora.valor)+'</span><span class=\"m\">'+q(e.fora.qtd,'venda','vendas')+' · '+(e.fora.qtd-e.fora.man)+' da carteira ativa ('+e.fora.rec+' abordagens) + '+e.fora.man+' outros cards</span></div>'\n +'<div class=\"fig tot\"><span class=\"h\">Total</span><span class=\"v\">'+brl(tot)+'</span><span class=\"m\">'+q(e.hap.qtd+e.fora.qtd,'venda','vendas')+' · <b>'+pct(pm)+'</b> da meta</span></div></div>'\n +BAR(pm,h?'#1F9D5C':'#FF811B','real (Em contrato + Implantado) '+pct(pm),24,15,'',45)+BAR(pp,'#F2B632','projeção (+ Ag. doc. + Standby) '+pct(pp),20,13,'gold',50)\n +'<div class=\"tm-s\"><span>Meta do time <b>'+brl(e.hap.meta)+'</b></span><span>Implantados <b>'+e.hap.imp+'</b></span><span>Previsão (ag. doc.) <b>'+brl(e.hap.prev)+'</b></span><span>Leads no mês <b>'+Number(e.hap.leads).toLocaleString('pt-BR')+'</b></span><span>Conversão do mês (vidas ÷ leads) <b>'+pct1(e.hap.leads?(e.hap.vidImp||0)/e.hap.leads:0)+'</b></span><span>Conversão do projeto <b>'+pct1(e.hap.leadsT?(e.hap.vidImpT||0)/e.hap.leadsT:0)+'</b></span><span>Em Novo lead <b>'+e.hap.parados+'</b></span>'+(e.hap.mais5?'<span class=\"rd\">Ag. doc. há +5 dias <b>'+e.hap.mais5+'</b></span>':'')+'</div></div>';}).join('');\nwindow.PARTY.hit=!!hitNome;window.PARTY.nome=hitNome;\nvar GH=G.hap.valor+(DEMO==='time'&&eqs.length?eqs[0].hap.valor-D.equipes[0].hap.valor:0),GT=GH+G.fora.valor,GP=G.hap.meta?GT/G.hap.meta:0,GPP=G.hap.meta?((G.hap.proj||G.hap.valor)+G.fora.valor)/G.hap.meta:0;\nvar top='<section class=\"top3\"><div class=\"box big\"><div class=\"lbl\">Projeto Hapvida</div><div class=\"v\">'+brl(GH)+'</div><div class=\"m\"><b>'+q(G.hap.qtd,'proposta','propostas')+'</b> em contrato + implantado · '+G.hap.vidas+' vidas<br>Conversão do mês (vidas ÷ leads) <b>'+pct1(G.hap.leads?(G.hap.vidImp||0)/G.hap.leads:0)+'</b> · do projeto <b>'+pct1(G.hap.leadsT?(G.hap.vidImpT||0)/G.hap.leadsT:0)+'</b></div></div>'\n+'<div class=\"box big\"><div class=\"lbl\">Fora do projeto</div><div class=\"v\">'+brl(G.fora.valor)+'</div><div class=\"m\"><b>'+q(G.fora.qtd,'venda','vendas')+'</b> no mês: '+(G.fora.qtd-G.fora.man)+' da carteira ativa (de '+q(G.fora.rec,'abordagem','abordagens')+') + '+G.fora.man+' de outros cards<br>'+G.fora.aberto+' abordagens ativas em aberto agora</div></div>'\n+'<div class=\"box big tot\"><div class=\"lbl\">Total · Hapvida + fora do projeto</div><div class=\"v\">'+brl(GT)+'</div><div class=\"m\"><b>'+q(G.hap.qtd+G.fora.qtd,'venda','vendas')+'</b> no mês · <b>'+pct(GP)+'</b> da meta de '+brl(G.hap.meta)+'</div>'\n+'<div style=\"display:flex;flex-direction:column;gap:6px;margin-top:6px\">'+BAR(GP,GP>=1?'#1F9D5C':'#FF811B','real '+pct(GP),24,15)+BAR(GPP,'#F2B632','projeção (+ Ag. doc. + Standby) '+pct(GPP),20,13,'gold',60)+'</div></div></section>';\nvar rk=vs.map(function(v,i){var tot=v.hap+v.fora,pm=v.meta?tot/v.meta:0,pp=v.meta?((v.proj!=null?v.proj:v.hap)+v.fora)/v.meta:0,h=v.meta>0&&pm>=1;\n return '<div class=\"gr-r'+(h?' hit':'')+'\">'+(h?CONF:'')+'<div class=\"p\">'+(i+1)+'º</div><div class=\"n\">'+esc(v.nome)+(h?'<span class=\"hit-b\">Meta batida!</span>':'')+'</div><div class=\"e\" data-l=\"Equipe\">'+esc(v.equipe)+'</div><div class=\"s r\" data-l=\"Projeto Hapvida\">'+brl(v.hap)+'</div><div class=\"s r mu\" data-l=\"Fora do projeto\">'+brl(v.fora)+'</div><div class=\"s r or\" data-l=\"Total\">'+brl(tot)+'</div>'\n +'<div class=\"s pc\" data-l=\"Meta (total)\">'+BAR(pm,h?'#1F9D5C':'#FF811B',pct(pm),22,14,'',42)+'</div><div class=\"s pc\" data-l=\"Projeção\">'+BAR(pp,'#F2B632',pct(pp),22,14,'gold',42)+'</div></div>';}).join('');\nroot.innerHTML=HEAD('OPTAS · Mogi + Consolação','Painel','gerencial',esc(D.rotulo||''))+top+'<section class=\"teams\">'+tm+'</section>'\n+'<section class=\"box gr-t\"><div class=\"lbl\">Ranking geral do mês<em>Projeto Hapvida · fora do projeto · total</em></div><div class=\"gr-h\"><div></div><div>Vendedor(a)</div><div>Equipe</div><div class=\"r\">Projeto Hapvida</div><div class=\"r\">Fora do projeto</div><div class=\"r\">Total</div><div class=\"r\">Meta (total)</div><div class=\"r\">Projeção</div></div><div class=\"gr-b\">'+rk+'</div></section>'\n+'<footer class=\"ft\"><span>Dados do PipeRun e do ASI · atualizado às '+esc(D.atualizado)+'</span><span>Meta = Projeto Hapvida + fora do projeto · Fora do projeto = abordagem ativa / retrabalho</span></footer>';\nif(pe)root.appendChild(pe);\nTICK();FIT();\n}\nRENDER(__DADOS__);\nsetInterval(function(){try{google.script.run.withSuccessHandler(function(d){if(d)RENDER(d);}).tvDadosWeb('gerencial','__K__');}catch(e){}},__SEG__*1000);\nsetTimeout(function(){try{window.top.location.reload();}catch(e){location.reload();}},6*3600*1000);\n</script>\n</body>\n</html>\n";
 
 // ===================== v132: BOTÕES DO MENU PARA ABRIR/FECHAR AS FILAS =====================
 function filaTorneiraMenu_(chave, ligar, nome, colQtd) {
@@ -8573,7 +8254,7 @@ function filaTorneiraMenu_(chave, ligar, nome, colQtd) {
     props.setProperty(chQtd, String(q));
   }
   props.setProperty(chave, ligar ? '1' : '0');
-  { const campo = chave === 'FILA_ATIVA_LIGADA' ? 'ativa' : 'hap', V = retrabVend_() || retrabVendSemente_(), pool = retrabPool_();   // v189: "para todos" = todos os vendedores (inclusive Guilherme)
+  { const campo = chave === 'FILA_ATIVA_LIGADA' ? 'ativa' : 'hap', V = retrabVend_() || retrabVendSemente_(), pool = retrabPool_();
     const tot = Number(props.getProperty(chQtd) || 0), base = Math.floor(tot / Math.max(pool.length, 1)); let resto = tot - base * pool.length;
     pool.forEach(v => { V[v] = V[v] || { hap: 0, ativa: 0 }; V[v][campo] = ligar ? base + (resto > 0 ? 1 : 0) : 0; if (ligar && resto > 0) resto--; });
     retrabVendGravar_(V); if (campo === 'hap') props.deleteProperty('TROCA_DIA_GIL'); }
@@ -8640,12 +8321,7 @@ function avisoAgDoc5_(teste) {
 function avisoAgDoc5Menu() { const n = avisoAgDoc5_(true); SpreadsheetApp.getUi().alert(n ? `✅ Teste enviado para você (${n} e-mail(s), um por equipe que tem caso).` : 'Nenhum card há mais de 5 dias em Aguardando documentação em Mogi ou Consolação agora.'); }
 
 // ===================== v136: AUTOCORREÇÕES (rodam sozinhas a cada 30 min, sem ação humana) =====================
-// 1) Proposta PROCESSADA na Hapvida (= implantada) com o card ainda em EM CONTRATO → move para IMPLANTADO.
-// 2) Proposta PROCESSADA com o card PERDIDO → reabre como ganho e põe em IMPLANTADO.
-// 3) Card EXCLUÍDO no PipeRun (lead válido) → o lead volta para a criação de card (mesma vendedora, mesma data de chegada).
-// 4) Card positivo sem vidas registradas → grava as vidas informadas no lead (ou 1, o mínimo); proposta/ASI corrigem depois se tiverem o número real.
-// 5) Card duplicado do mesmo lead (criado 2x) → fica com quem recebeu (autorizado pelo Kalyl) e é registrado; o lead conta 1x só.
-// Tudo fica anotado na aba oculta _auto_correcoes e na linha "Autocorreções" do Status.
+
 const ABA_AUTO = '_auto_correcoes';
 function autoLog_(linhas) {
   if (!linhas.length) return;
@@ -8660,9 +8336,9 @@ function autoResumo_() {
 function autoCorrecoes_(props, t0, forcar) {
   t0 = t0 || Date.now();
   if (!props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return null;
-  if (!forcar && !contaLivre_(props)) return null;                                       // v162: qualquer conta com cota (horário compartilhado: não duplica)
+  if (!forcar && !contaLivre_(props)) return null;
   if (!forcar && Date.now() - Number(props.getProperty('AUTO_CORR_ULTIMA') || 0) < (CFG.AUTO_CORR_MIN || 30) * 60000) return null;
-  const foto = lerFotoFunil_(); if (foto.length < (CFG.AUTO_CORR_FOTO_MIN || 200)) return null;   // foto incompleta: não mexe em nada
+  const foto = lerFotoFunil_(); if (foto.length < (CFG.AUTO_CORR_FOTO_MIN || 200)) return null;
   props.setProperty('AUTO_CORR_ULTIMA', String(Date.now()));
   const log = [], res = { implantados: 0, reabertos: 0, recriados: 0, vidas: 0, duplicados: 0, vidasMovidas: 0 };
   try { autoImplantar_(props, foto, log, res, t0); } catch (e) { Logger.log('Auto implantar: ' + e); marcarCota_(props, e); }
@@ -8677,7 +8353,7 @@ function autoQuando_() { return Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/
 function autoValor_(v) { return typeof v === 'number' ? v : Number(String(v || '').replace(/\./g, '').replace(',', '.')) || 0; }
 function autoImplantar_(props, foto, log, res, t0) {
   const HSD = hapStatusPorDeal_(), feitos = asiJson_(props.getProperty('AUTO_IMPL_FEITOS') || '{}') || {};
-  const CANC = cancelamentos_();   // v171: a equipe cancelou (positivo → Perdido): não reabre
+  const CANC = cancelamentos_();
   const alvos = foto.filter(f => { const id = String(f[0]); if (HSD[id] !== 9 || (feitos[id] || 0) >= 3 || /outra\s*promotoria/.test(semAcento_(String(f[3] || '')))) return false;
     if (CANC[id] && (/perdid/i.test(String(f[6] || '')) || /perdid|ponto\s*de\s*atencao/.test(semAcento_(f[3])))) return false;
     return /perdid/i.test(String(f[6] || '')) || painelEtapa_(f[3]) === 'Em contrato'; });
@@ -8689,21 +8365,21 @@ function autoImplantar_(props, foto, log, res, t0) {
     if (n >= (CFG.AUTO_IMPL_MAX || 15) || Date.now() - t0 > 270000) break;
     const id = String(f[0]); feitos[id] = (feitos[id] || 0) + 1; n++;
     try {
-      if (telDe[id] && props.getProperty('ASI_EMAIL')) { const pr = promotoriaDoTel_(props, telDe[id]);   // v144: só vira Implantado nosso se a Roseli for a promotora
+      if (telDe[id] && props.getProperty('ASI_EMAIL')) { const pr = promotoriaDoTel_(props, telDe[id]);
         if (pr && pr.tipo === 'outra') { outraMover_(props, telChave_(telDe[id]), telDe[id], primeiroNome_(String(f[1] || '').split('|')[0]), pr, log); feitos[id] = 99; continue; } }
       const j = pr_('get', '/deals/' + id), d = (j && j.data && (j.data.data || j.data)) || {}; if (!d.id) continue;
       const p = String(d.pipeline_id);
       if (!etapas[p]) { etapas[p] = {}; prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)).forEach(e => { etapas[p][String(e.id)] = String(e.name || '').trim(); }); }
       const atual = etapas[p][String(d.stage_id)] || String(f[3] || ''), perdido = situacaoDeal_(d) === 'Perdida';
       const jaImpl = /implant|pos.?venda|pago/.test(semAcento_(atual));
-      if (jaImpl && !perdido) { feitos[id] = 99; continue; }                               // a vendedora já moveu
-      if (!perdido && !/em contrato/.test(semAcento_(atual))) { feitos[id] = 99; continue; } // saiu de Em contrato por conta própria: não mexe
+      if (jaImpl && !perdido) { feitos[id] = 99; continue; }
+      if (!perdido && !/em contrato/.test(semAcento_(atual))) { feitos[id] = 99; continue; }
       const alvo = jaImpl ? '' : Object.keys(etapas[p]).find(k => /^IMPLANTADO$/i.test(etapas[p][k]));
       if (!jaImpl && !alvo) { log.push([autoQuando_(), 'Processado → Implantado', id, primeiroNome_(String(f[1] || '').split('|')[0]), 'funil sem a etapa IMPLANTADO', 'não feito']); continue; }
       const corpo = { status: modeloGanho_(props, foto) }; if (alvo) corpo.stage_id = Number(alvo);
       pr_('put', '/deals/' + id, corpo);
       let d2 = {}; try { const g = pr_('get', '/deals/' + id); d2 = (g && g.data && (g.data.data || g.data)) || {}; } catch (e) {}
-      if (perdido && situacaoDeal_(d2) === 'Perdida') {                                    // PipeRun não reabre direto: abre e depois ganha
+      if (perdido && situacaoDeal_(d2) === 'Perdida') {
         try { pr_('put', '/deals/' + id, { status: 0 }); pr_('put', '/deals/' + id, corpo); const g = pr_('get', '/deals/' + id); d2 = (g && g.data && (g.data.data || g.data)) || {}; } catch (e) {}
       }
       const ok = situacaoDeal_(d2) !== 'Perdida' && (!alvo || String(d2.stage_id) === String(alvo));
@@ -8741,8 +8417,8 @@ function reparaCardsExcluidos_(props, foto, log, res, t0) {
   for (let i = 0; i < regs.length; i++) {
     const r = regs[i], deal = String(r[7] || ''), lead = String(r[0] || '');
     if (r[3] !== 'Verdadeiro' || !deal || naFoto[deal] || !pl[lead]) continue;
-    if (vistos[deal] && Date.now() - vistos[deal] < 7 * 86400000) continue;                // existe em outro funil: confere de novo em 7 dias
-    if ((recri[lead] || []).length >= 2) continue;                                         // já recriado 2x: não entra em looping
+    if (vistos[deal] && Date.now() - vistos[deal] < 7 * 86400000) continue;
+    if ((recri[lead] || []).length >= 2) continue;
     if (gets >= (CFG.AUTO_EXCL_MAX || 10) || Date.now() - t0 > 270000) break;
     gets++;
     let existe = true;
@@ -8751,7 +8427,7 @@ function reparaCardsExcluidos_(props, foto, log, res, t0) {
     if (existe) { vistos[deal] = Date.now(); continue; }
     let pessoa = String(r[6] || '');
     if (pessoa) try { const jp = pr_('get', '/persons/' + pessoa), dp = (jp && jp.data && (jp.data.data || jp.data)) || {}; if (!dp.id || dp.deleted_at) pessoa = ''; } catch (e) { if (e404(e)) pessoa = ''; }
-    reg.getRange(i + 2, 7, 1, 3).setValues([[pessoa, '', '']]);                              // sem card → o envio cria de novo (mesma vendedora, mesma data de chegada)
+    reg.getRange(i + 2, 7, 1, 3).setValues([[pessoa, '', '']]);
     try { if (reg.getMaxColumns() >= 12) reg.getRange(i + 2, 12).setValue(''); if (reg.getMaxColumns() >= 13) reg.getRange(i + 2, 13).setValue(''); } catch (e) {}
     (recri[lead] = recri[lead] || []).push(deal); res.recriados++;
     log.push([autoQuando_(), 'Card excluído no PipeRun → card recriado', deal, primeiroNome_(pl[lead].nome || ''), `lead ${lead} · volta para ${pl[lead].vendedora || 'a vendedora da planilha'} com a data original de chegada`, 'card novo nesta rodada ou na próxima']);
@@ -8778,10 +8454,7 @@ function autoCorrecoesAgora() {
 }
 
 // ===================== v293: LEADS DO VICTOR BRITO (DESLIGADO) → EQUIPE CONSOLAÇÃO (Kalyl 04/12) =====================
-// TODAS as oportunidades no nome do Victor (Kalyl: "190, todas") viram um CARD NOVO, na etapa Novo lead do funil da Consolação,
-// dividido igual entre Gabrielly, Samia, Karoline e Vitor Henrique (rodízio por etapa: cada um recebe a mesma quantidade e a mesma mistura de etapas).
-// O card novo ganha nota com a etapa em que o lead parou com o Victor. Nada é apagado: o card antigo muda de título, ganha nota apontando o novo e fica como histórico.
-// Controle e resultado: aba oculta _victor_redist. Roda sozinho até acabar (1x).
+
 const ABA_VICTOR = '_victor_redist';
 const VICTOR_COLS = ['Card antigo', 'Título', 'Funil antigo', 'Etapa com o Victor', 'Na etapa desde', 'Projeto Hapvida', 'Vai para', 'Card novo', 'Resultado', 'Feito em'];
 const VICTOR_NOME = 'Victor Brito Marino', VICTOR_PARA = ['Gabrielly de Jesus Santos', 'Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Vitor Henrique Souza dos Santos'];
@@ -8798,8 +8471,8 @@ function victorListar_(props) {
   const para = VICTOR_PARA.filter(v => mapaV[v] && mapaV[v].id); if (!para.length) throw new Error('vendedoras da Consolação sem usuário no PipeRun');
   const etNome = {}, nomeEt = (pipe, st) => { if (!etNome[pipe]) { etNome[pipe] = {}; try { prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipe}`)).forEach(x => { etNome[pipe][String(x.id)] = String(x.name || '').trim(); }); } catch (e) {} } return etNome[pipe][String(st)] || ''; };
   const achados = {};
-  const pega = d => { if (!d || !d.id || String(d.owner_id) !== vid || d.deleted_at || d.deleted) return; achados[String(d.id)] = d; };   // todas: abertas, perdidas e ganhas
-  let filtroOk = true;   // tenta pelo dono; se o PipeRun ignorar o filtro, lê os funis do projeto inteiros
+  const pega = d => { if (!d || !d.id || String(d.owner_id) !== vid || d.deleted_at || d.deleted) return; achados[String(d.id)] = d; };
+  let filtroOk = true;
   for (let pag = 1; pag <= 40; pag++) { const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&owner_id=${vid}`)); if (l.some(d => String(d.owner_id) !== vid)) { filtroOk = false; break; } l.forEach(pega); if (l.length < 50) break; }
   if (!filtroOk) {
     const funis = {}; funis[String(props.getProperty('PIPERUN_PIPELINE') || '')] = 1; (CFG.UNIDADES || []).forEach(u => { try { const f = funilUnidade_(props, u); if (f && f.pipeline) funis[String(f.pipeline)] = 1; } catch (e) {} }); delete funis[''];
@@ -8811,7 +8484,7 @@ function victorListar_(props) {
   lerFotoFunil_().forEach(f => { if (f[8]) desde[String(f[0])] = f[8]; });
   const lista = Object.keys(achados).map(id => { const d = achados[id], et = nomeEt(String(d.pipeline_id), d.stage_id) || 'etapa ' + d.stage_id, pe = painelEtapa_(et);
       const sit = situacaoDeal_(d); return { id, d, et: et + (sit !== 'Aberta' ? ' — ' + sit.toUpperCase() : ''), rank: (sit === 'Perdida' ? -10 : 0) + PAINEL_ETAPAS.indexOf(pe) }; })
-    .sort((a, b) => b.rank - a.rank || Number(a.id) - Number(b.id));   // rodízio por etapa: cada um recebe a mesma quantidade e a mesma mistura
+    .sort((a, b) => b.rank - a.rank || Number(a.id) - Number(b.id));
   return lista.map((x, i) => [x.id, String(x.d.title || ''), String(x.d.pipeline_id || ''), x.et, desde[x.id] || '', hap[x.id] ? 'sim' : 'não', para[i % para.length], '', 'pendente', '']);
 }
 /** v307: etapa com o Victor que FICA com ele (já implantado): Implantado ou Standby (venda fechada, vigência futura). De Em contrato para trás vai para a Consolação. */
@@ -8832,17 +8505,17 @@ function victorRedistribuir_(props, t0) {
   const vid = props.getProperty('VICTOR_ID') || '', fu = funilUnidade_(props, unidadeDe_(VICTOR_PARA[0]));
   const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${fu.pipeline}`)), eNL = ets.find(x => semAcento_(x.name) === 'novo lead') || ets.find(x => /novo\s*lead/.test(semAcento_(x.name))) || ets.slice().sort((a, b) => Number(a.order || 0) - Number(b.order || 0))[0];
   if (!eNL) throw new Error('etapa Novo lead do funil da Consolação não achada');
-  const rows = aba.getRange(2, 1, n - 1, VICTOR_COLS.length).getValues(), conhecidos = {};   // v307: rows 'fica com o Victor' não contam como feitas
+  const rows = aba.getRange(2, 1, n - 1, VICTOR_COLS.length).getValues(), conhecidos = {};
   rows.forEach(r => { conhecidos[String(r[0])] = 1; if (r[7] !== '') conhecidos[String(r[7])] = 1; });
   const campoProj = props.getProperty('PIPERUN_CAMPO_PROJETO');
   let feitos = 0, erros = 0, mudou = false, modelo = null;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    if (victorFica_(r[3]) && !/^fica com o Victor/.test(String(r[8]))) {   /* v307 (Kalyl 04/12): o que o Victor já tinha implantado (Implantado/Standby) FICA com ele — só vai o que está de Em contrato para trás */
+    if (victorFica_(r[3]) && !/^fica com o Victor/.test(String(r[8]))) {
       mudou = true;
       if (r[8] === 'pendente' || /^pulado|^erro/.test(String(r[8]))) { r[8] = 'fica com o Victor (já implantado)'; r[9] = new Date(); continue; }
       if (Date.now() - t0 > 90000 || erros >= 3) break;
-      try {   // já tinha ido: devolve o card antigo ao Victor (título original) e o card novo, criado por engano, fica PERDIDO com nota
+      try {
         if (!vid) throw new Error('sem o usuário do Victor');
         pr_('put', '/deals/' + String(r[0]), { owner_id: Number(vid), title: String(r[1]).replace(/^HISTÓRICO · /, '').replace(/\s*·\s*era do Victor.*$/i, '') });
         try { pr_('post', '/notes', { deal_id: Number(r[0]), text: '<b>↩️ Voltou para o Victor Brito</b> — cliente já implantado com ele: não é redistribuído (Kalyl, 04/12). Card ' + esc_(String(r[7] || '')) + ' criado por engano foi marcado como perdido.' }); } catch (e) {}
@@ -8856,7 +8529,7 @@ function victorRedistribuir_(props, t0) {
       continue;
     }
     if (/^fica com o Victor/.test(String(r[8]))) continue;
-    if (r[8] === 'feito' && r[7] !== '') {   // v295 (Kalyl: "nada mais fica com o Victor"): o card antigo (histórico) também sai do nome dele → vai para quem recebeu o card novo
+    if (r[8] === 'feito' && r[7] !== '') {
       if (Date.now() - t0 > 90000 || erros >= 3) break; mudou = true;
       try { const dn = mapaV[String(r[6])]; if (!dn || !dn.id) throw new Error('sem usuário para ' + r[6]); pr_('put', '/deals/' + String(r[0]), { owner_id: Number(dn.id) }); r[8] = 'feito · antigo transferido'; r[9] = new Date(); feitos++; }
       catch (e) { erros++; marcarCota_(props, e); Logger.log('Victor antigo ' + r[0] + ': ' + e); }
@@ -8871,14 +8544,14 @@ function victorRedistribuir_(props, t0) {
       if (!d.id) { r[8] = 'pulado — card não existe mais'; r[9] = new Date(); continue; }
       if (vid && String(d.owner_id) !== vid) { r[8] = 'pulado — já não estava no nome do Victor'; r[9] = new Date(); continue; }
       const titulo = String(d.title || r[1]).replace(/^HISTÓRICO · /, '').replace(/\s*·\s*era do Victor.*$/i, '');
-      pr_('put', '/deals/' + old, { title: 'HISTÓRICO · ' + titulo + ' · era do Victor (desligado) → ' + primeiroNome_(v) });   // o PipeRun usa o título contra duplicidade: o antigo muda de nome antes
+      pr_('put', '/deals/' + old, { title: 'HISTÓRICO · ' + titulo + ' · era do Victor (desligado) → ' + primeiroNome_(v) });
       const deal = { pipeline_id: Number(fu.pipeline), stage_id: Number(eNL.id), owner_id: Number(dono.id), title: titulo };
       if (d.person_id) deal.person_id = Number(d.person_id); if (d.company_id) deal.company_id = Number(d.company_id); if (d.origin_id) deal.origin_id = Number(d.origin_id);
       if (r[5] === 'sim' && campoProj) deal.custom_fields = [{ id: Number(campoProj), value: props.getProperty('PIPERUN_CAMPO_PROJETO_VALOR') || CFG.PIPERUN_PROJETO }];
       const novoId = String(prId_(pr_('post', '/deals', deal)) || '');
       if (!novoId || conhecidos[novoId]) throw new Error('o PipeRun não criou um card novo (' + (novoId || 'sem id') + ')');
       conhecidos[novoId] = 1; r[7] = novoId; r[8] = 'feito'; r[9] = new Date(); feitos++;
-      try { pr_('put', '/deals/' + old, { owner_id: Number(dono.id) }); r[8] = 'feito · antigo transferido'; } catch (e) { Logger.log('Victor antigo ' + old + ': ' + e); }   // v295: antigo também sai do Victor (se falhar, a próxima rodada tenta)
+      try { pr_('put', '/deals/' + old, { owner_id: Number(dono.id) }); r[8] = 'feito · antigo transferido'; } catch (e) { Logger.log('Victor antigo ' + old + ': ' + e); }
       if (fu.proprio) marcarDealExtra_(props, novoId, fu.pipeline);
       const desde = retrabData_(r[4]), dTxt = desde ? ' (desde ' + Utilities.formatDate(desde, CFG.TZ, 'dd/MM/yyyy') + ')' : '';
       try { pr_('post', '/notes', { deal_id: Number(novoId), text: `<b>🔁 Lead redistribuído — era do Victor Brito (desligado)</b><br>Etapa em que o lead parou com o Victor: <b>${esc_(r[3])}</b>${dTxt}<br>Card antigo: ${esc_(old)} — o histórico e as notas do atendimento continuam lá.<br>Dividido entre a equipe Consolação (pedido do Kalyl, 04/12).` }); } catch (e) { Logger.log('Nota Victor ' + novoId + ': ' + e); }
@@ -8898,28 +8571,18 @@ function victorRedistribuir_(props, t0) {
 }
 
 // ===================== v300: TV = MOVIMENTA (Kalyl 04/12: "o meu número da TV tem que ser o número do MoviMenta", Mogi e Consolação) =====================
-// Fonte: a exportação de propostas do MoviMenta (CSV, igual ao arquivo "propostas 05-11 a 04-12") que o Kalyl salva na pasta do Drive
-// "MoviMenta — base exportada (TV)". Vale o arquivo mais novo da pasta. Regras (as mesmas da tela "Carteira da Equipe" do MoviMenta):
-//  • carteira (coluna corretor) → equipe: VERUS = Consolação · Optas Consultoria Mogi = Mogi · Guilherme Kaique = Gileade;
-//  • período = ciclo da TV pela data de CADASTRO no MoviMenta (cadastrada_em: 05 → 04);
-//  • conta tudo que NÃO está CANCELADA (contratos, vidas e valor = "Produção"); implantados = IMPLANTADA + EM_IMPLANTACAO;
-//  • operadora Hapvida/GNDI/Notre Dame = "Projeto Hapvida"; as outras = "fora do projeto"; OUTRA PROMOTORIA não é venda (v302): não conta, só é sinalizada se entrou no MoviMenta;
-//  • vendedora: pelo nº da proposta (aba MoviMenta, Implantações (Drive), outra promotoria e Planium → card) ou pelo nome do cliente no card do PipeRun;
-//    sem vendedora achada → soma no total da equipe e aparece no _status para o Kalyl dizer (MM_VEND_INFORMADA aceita o nº ou o nome do cliente).
-// Sem arquivo novo (mais de 48 h) ou sem proposta no ciclo atual → a TV volta sozinha para a conta pelo PipeRun (e o _status avisa).
-// Kalyl 04/12: a base do MoviMenta MANDA só no fechamento de NOVEMBRO (CFG.MM_BASE_MANDA). Dezembro em diante continua TV → Drive → MoviMenta
-// (a TV conta pelo PipeRun) e a base exportada vira CONFERÊNCIA: o _status mostra, por equipe, TV × MoviMenta para acharmos o que falta.
+
 const MM_BASE_PASTA_NOME = 'MoviMenta — base exportada (TV)', ABA_MM_BASE = '_mm_base';
 const MM_BASE_COLS = ['Nº proposta', 'Cadastrada em', 'Carteira', 'Equipe', 'Operadora', 'Projeto Hapvida?', 'Status MoviMenta', 'Vidas', 'Valor', 'Cliente', 'Vendedora', 'Como achou a vendedora'];
 CFG.MM_CARTEIRAS = [{ re: /verus/i, equipe: 'Consolação' }, { re: /optas.*mogi/i, equipe: 'Mogi' }, { re: /guilherme\s+kaique/i, equipe: 'Gileade' }];
 CFG.MM_BASE_VALIDADE_H = 48;
-CFG.MM_OUTRA_CONTA_ATE = '2026-12-04';   // v303 (Kalyl): outra promotoria que já entrou no MoviMenta até 04/12 fica e conta; daqui pra frente não conta (só sinaliza)
-CFG.MM_BASE_MANDA = ['2026-11'];   // ciclos em que a TV = MoviMenta (fechamento); nos outros, só conferência
+CFG.MM_OUTRA_CONTA_ATE = '2026-12-04';
+CFG.MM_BASE_MANDA = ['2026-11'];
 const MM_OPS_HAP = /hapvida|gndi|notre/i;
 var __MMB = null;
 function mmBasePasta_(props) {
   const id = props.getProperty('MM_BASE_PASTA');
-  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { return null; } }   // outra conta sem acesso: não cria pasta repetida
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { return null; } }
   let pai = null; try { const ps = DriveApp.getFileById(SpreadsheetApp.getActive().getId()).getParents(); if (ps.hasNext()) pai = ps.next(); } catch (e) {}
   const it = pai ? pai.getFoldersByName(MM_BASE_PASTA_NOME) : DriveApp.getFoldersByName(MM_BASE_PASTA_NOME);
   const f = it.hasNext() ? it.next() : (pai ? pai.createFolder(MM_BASE_PASTA_NOME) : DriveApp.createFolder(MM_BASE_PASTA_NOME));
@@ -8940,7 +8603,7 @@ function mmBaseIndices_() {
   const poe = (n, v, como) => { n = limpa(n); const vv = mmBaseVendNome_(v); if (n && vv && !nu[n]) nu[n] = { v: vv, como }; };
   try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => poe(o['Nº proposta'], o['Vendedor(a)'], 'aba MoviMenta')); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_IMPL_CTRL); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 4).getValues().forEach(r => poe(r[1], r[3], 'pasta de implantação')); } catch (e) {}
-  try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { if (r[5] !== '') outra[limpa(r[5])] = 1; const c = (String(r[3] || '').match(/(\d{6,})/) || [])[1]; if (c && foto[c]) poe(r[5], foto[c][4], 'card do cliente (outra promotoria que já entrou)'); }); } catch (e) {}   /* v302/v303 (Kalyl): outra promotoria NÃO é venda daqui pra frente — a que já entrou até 04/12 fica */
+  try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { if (r[5] !== '') outra[limpa(r[5])] = 1; const c = (String(r[3] || '').match(/(\d{6,})/) || [])[1]; if (c && foto[c]) poe(r[5], foto[c][4], 'card do cliente (outra promotoria que já entrou)'); }); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = limpa(r[11] || r[10]); if (foto[c]) poe(r[1], foto[c][4], 'card da proposta PME'); }); } catch (e) {}
   const addNome = (titulo, v) => { const n = semAcento_(String(nomeLeadDeal_(titulo)).split('|')[0]).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), vv = mmBaseVendNome_(v); if (n && vv) (porNome[n] = porNome[n] || {})[vv] = 1; };
   Object.keys(foto).forEach(id => addNome(foto[id][1], foto[id][4]));
@@ -8973,7 +8636,7 @@ function mmBaseAtualizar_(props, forcar) {
   if (!arq) { props.setProperty('MM_BASE_RES', `${quando}: pasta vazia — salve a exportação de propostas do MoviMenta (CSV) em ${pasta.getUrl()} · enquanto isso a TV conta pelo PipeRun`); props.deleteProperty('MM_BASE_ARQ_TS'); return null; }
   let linhas = null; const mt = arq.getMimeType();
   if (mt === MimeType.GOOGLE_SHEETS) linhas = SpreadsheetApp.openById(arq.getId()).getSheets()[0].getDataRange().getValues();
-  else { let txt = arq.getBlob().getDataAsString('UTF-8'); if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1); if (/^PK/.test(txt)) { linhas = mmBaseLerExcel_(arq.getId());   /* v306 (Kalyl 04/12: "coloco um Excel lá e ele confere"): Excel aceito — vira Planilha Google temporária (API oficial do Drive), lê e vai pra lixeira */
+  else { let txt = arq.getBlob().getDataAsString('UTF-8'); if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1); if (/^PK/.test(txt)) { linhas = mmBaseLerExcel_(arq.getId());
       if (!linhas) { props.setProperty('MM_BASE_RES', `${quando}: não consegui abrir o Excel "${arq.getName()}" — salve em CSV ou como Planilha Google · a TV conta pelo PipeRun`); return null; } }
     else linhas = Utilities.parseCsv(txt.replace(/\r\n?/g, '\n')); }
   const h = linhas.findIndex(r => r.some(c => String(c).trim() === 'cadastrada_em') && r.some(c => String(c).trim() === 'numero_proposta'));
@@ -9004,7 +8667,7 @@ function mmBaseAtualizar_(props, forcar) {
   if (n > 1) aba.getRange(2, 1, n - 1, MM_BASE_COLS.length).clearContent();
   if (sai.length) { garantirLinhas_(aba, sai.length + 1); aba.getRange(2, 1, sai.length, MM_BASE_COLS.length).setValues(sai); }
   const chave = arq.getId() + '@' + arq.getLastUpdated().getTime();
-  if (chave !== props.getProperty('MM_BASE_ARQ')) { props.setProperty('MM_BASE_ARQ', chave); props.deleteProperty('PAINEL_EQ_TS'); props.deleteProperty('TV_CACHE_TS'); }   // arquivo novo → TV refeita já
+  if (chave !== props.getProperty('MM_BASE_ARQ')) { props.setProperty('MM_BASE_ARQ', chave); props.deleteProperty('PAINEL_EQ_TS'); props.deleteProperty('TV_CACHE_TS'); }
   props.setProperty('MM_BASE_ARQ_TS', String(arq.getLastUpdated().getTime()));
   __MMB = null; const B = mmBaseCiclo_(new Date());
   const tot = Object.keys(B.equipe).map(e => `${e} ${B.equipe[e].prod[0]} contratos · ${B.equipe[e].prod[2]} vidas · ${brl_(B.equipe[e].prod[1])}`).join(' | ');
@@ -9019,9 +8682,9 @@ function mmBaseCiclo_(agora) {
   if (!a || a.getLastRow() < 2 || !ts) { R.motivo = 'sem arquivo do MoviMenta na pasta'; return (__MMB = R); }
   const z = () => [0, 0, 0], add = (x, val, vid) => { x[0]++; x[1] = Math.round((x[1] + val) * 100) / 100; x[2] += vid; };
   const soma = (e, v, hap, imp, val, vid) => {
-    const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z(), imp: z() }; add(E.prod, val, vid); if (imp) add(E.imp, val, vid);   // v310: implantadas da carteira (todas as operadoras) = card Implantados da TV
+    const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z(), imp: z() }; add(E.prod, val, vid); if (imp) add(E.imp, val, vid);
     let uV = null; if (v) try { uV = unidadeDe_(v); } catch (er) {}
-    if (!v || (uV && uV.nome && semAcento_(uV.nome) !== semAcento_(e))) { add(E.semVend, val, vid); if (hap) add(E.semVendHap, val, vid); return; }   /* v309: venda de vendedora de OUTRA equipe nesta carteira conta no total DESTA equipe — cada TV = a sua carteira no MoviMenta */
+    if (!v || (uV && uV.nome && semAcento_(uV.nome) !== semAcento_(e))) { add(E.semVend, val, vid); if (hap) add(E.semVendHap, val, vid); return; }
     const X = R.vend[v] = R.vend[v] || { hap: z(), hapImp: z(), fora: z(), equipe: e }; if (hap) { add(X.hap, val, vid); if (imp) add(X.hapImp, val, vid); } else add(X.fora, val, vid);
   };
   const toks = t => semAcento_(t).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x.length > 2);
@@ -9030,12 +8693,10 @@ function mmBaseCiclo_(agora) {
     if (r[0] === '' && r[9] === '') return; const d = r[1] instanceof Date ? r[1] : new Date(r[1]);
     if (r[0] !== '') noBase[String(r[0]).replace(/\.0+$/, '').trim()] = 1; if (r[9] !== '') nomesB.push(toks(r[9])); if (d && !isNaN(d) && d.getTime() > maxCad) maxCad = d.getTime();
     if (!d || isNaN(d) || cicloImpl_(d).chave !== C.chave) return;
-    noCiclo++; const st = String(r[6]); if (st === 'CANCELADA' || /^OUTRA PROMOTORIA/.test(String(r[11]))) return;   /* v302: outra promotoria não é venda */
+    noCiclo++; const st = String(r[6]); if (st === 'CANCELADA' || /^OUTRA PROMOTORIA/.test(String(r[11]))) return;
     soma(String(r[3]), String(r[10] || ''), r[5] === 'sim', st === 'IMPLANTADA' || st === 'EM_IMPLANTACAO', Number(r[8]) || 0, Number(r[7]) || 0);
   });
-  /* v311 (Kalyl 04/12: "temos vendas de hoje que subiram para o MoviMenta e uma na fila — precisa bater também; até 00h finalizamos"):
-     o que entrou no MoviMenta DEPOIS da exportação (ou está na fila para subir) soma também — vem da aba MoviMenta (Projeto Hapvida).
-     Só proposta que NÃO está na base (nem pelo nº, nem pelo nome do cliente), cadastrada depois da última da exportação (ou de hoje em diante), sem cancelada/repetida/outra promotoria. */
+
   try {
     const dia = x => Utilities.formatDate(new Date(x), CFG.TZ, 'yyyy-MM-dd'), maxDia = maxCad ? dia(maxCad) : '', ano = new Date().getFullYear();
     const num = x => { const n = typeof x === 'number' ? x : Number(String(x == null ? '' : x).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -9050,7 +8711,7 @@ function mmBaseCiclo_(agora) {
       const novo = (dApi && dApi.getTime() > maxCad) || (dp && maxDia && dia(dp) >= maxDia) || (falta && dp && maxDia && dia(dp) >= maxDia);
       if (!novo) return;
       const d = dApi || (falta ? new Date() : dp); if (!d || cicloImpl_(d).chave !== C.chave) return;
-      const t = toks(o['Cliente']); if (t.length >= 2 && nomesB.some(n => t.filter(x => n.indexOf(x) >= 0).length >= Math.min(3, t.length))) return;   // já está na base com outro nº
+      const t = toks(o['Cliente']); if (t.length >= 2 && nomesB.some(n => t.filter(x => n.indexOf(x) >= 0).length >= Math.min(3, t.length))) return;
       const e = String(o['Equipe'] || '').trim(); if (!e) return;
       const v = mmBaseVendNome_(o['Vendedor(a)']) || '', val = num(o['Valor mensal']), vid = Math.max(0, Math.round(num(o['Vidas'])));
       soma(e, v, true, /implantad/.test(mm), val, vid);
@@ -9088,10 +8749,7 @@ function mmBaseForaSemCadastro_() {
   return out;
 }
 // ===================== v138: VENDAS FORA DO PROJETO LANÇADAS À MÃO NO PIPERUN =====================
-// Card que não veio da planilha Hapvida, nem da troca de equipe, nem da fila de abordagem ativa (essa já conta pela fila)
-// e está em EM CONTRATO ou IMPLANTADO (ou depois) ou marcado como GANHO nos funis das equipes → venda FORA DO PROJETO (TV, gerencial e Desempenho — Não Hapvida).
-// Regra do Kalyl (10/11): TODO card vale. Projeto Hapvida = card que veio da planilha (ou da troca de equipe); qualquer outro card que fechou = fora do projeto,
-// independente de origem, título ou de quem criou. Busca a cada 1h (só as etapas Em contrato/Implantado e os ganhos de cada funil).
+
 const ABA_FORA_MAN = '_fora_manual';
 const FORA_MAN_COLS = ['Card', 'Vendedor(a)', 'Título', 'Funil', 'Etapa', 'Situação', 'Valor', 'Entrou em', 'Na última busca', 'Atualizado em'];
 function foraManualAtualizar_(props, forcar) {
@@ -9105,7 +8763,7 @@ function foraManualAtualizar_(props, forcar) {
   try { const t = ss.getSheetByName(ABA_TROCA); if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, 9).getValues().forEach(r => { if (r[0] !== '') nossos[String(r[0])] = 1; if (r[8] !== '') nossos[String(r[8])] = 1; }); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_ATIVA_ST); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') nossos[String(r[0])] = 1; }); } catch (e) {}
   try { if (props.getProperty('RETRAB_PLANILHA')) retrabLerEnviados_(retrabAbaEnviados_()).forEach(e => { if (e[1]) nossos[String(e[1])] = 1; }); } catch (e) {}
-  try { Object.assign(nossos, victorIds_()); } catch (e) {}   // v293
+  try { Object.assign(nossos, victorIds_()); } catch (e) {}
   const vicAnt = victorAntigos_();
   const funis = {}; funis[String(props.getProperty('PIPERUN_PIPELINE') || '')] = 1;
   (CFG.UNIDADES || []).forEach(u => { try { const f = funilUnidade_(props, u); if (f && f.pipeline) funis[String(f.pipeline)] = 1; } catch (e) {} });
@@ -9116,32 +8774,32 @@ function foraManualAtualizar_(props, forcar) {
     try {
       const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)), nomeEt = {};
       ets.forEach(e => { nomeEt[String(e.id)] = String(e.name || '').trim(); });
-      const alvo = ets.filter(e => { const pe = painelEtapa_(String(e.name || '')); return pe === 'Em contrato' || pe === 'Implantado'; }).map(e => String(e.id));   // v170: Standby não é fechado
+      const alvo = ets.filter(e => { const pe = painelEtapa_(String(e.name || '')); return pe === 'Em contrato' || pe === 'Implantado'; }).map(e => String(e.id));
       const pega = d => {
         const naEtapa = alvo.indexOf(String(d.stage_id)) >= 0;
-        if (!d || !d.id || String(d.pipeline_id) !== p || (!naEtapa && situacaoDeal_(d) !== 'Ganha')) return;   // v293 (Kalyl): vale em EM CONTRATO (ou Implantado) OU marcado como GANHO em outra etapa
+        if (!d || !d.id || String(d.pipeline_id) !== p || (!naEtapa && situacaoDeal_(d) !== 'Ganha')) return;
         const id = String(d.id); if (nossos[id] || situacaoDeal_(d) === 'Perdida') return;
-        const v = vicAnt[id] ? VICTOR_NOME : porId[String(d.owner_id || '')]; if (!v) return;   // v295: card antigo do Victor continua contando para ele (histórico)
-        if (!(valorDeal_(d) > 0)) return;                                                    // v143: card sem valor (registro/controle, ex.: "SMS AMIL" com R$ 0) não é venda
-        const entrou = situacaoDeal_(d) === 'Ganha' && !naEtapa ? retrabDataDeal_(d, ['closed_at', 'created_at']) : retrabDataDeal_(d, ['created_at']);   /* v297: volta como era (data do card no PipeRun; ganho = data do ganho) */   // v292/v293: em Em contrato = data em que chegou lá (sem esse dado: 1ª vez que a automação viu); ganho em outra etapa = DATA DO GANHO
+        const v = vicAnt[id] ? VICTOR_NOME : porId[String(d.owner_id || '')]; if (!v) return;
+        if (!(valorDeal_(d) > 0)) return;
+        const entrou = situacaoDeal_(d) === 'Ganha' && !naEtapa ? retrabDataDeal_(d, ['closed_at', 'created_at']) : retrabDataDeal_(d, ['created_at']);
         achados[id] = { v, titulo: String(d.title || ''), funil: p, etapa: nomeEt[String(d.stage_id)] || '', sit: situacaoDeal_(d), valor: valorDeal_(d), entrou };
       };
-      // tenta filtrar pela etapa; se o PipeRun ignorar o filtro, lê o funil inteiro (até 60 páginas de 50)
+
       let filtroOk = true;
       for (const st of alvo) {
         for (let pag = 1; pag <= 5; pag++) {
           const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}&stage_id=${st}`));
           if (l.some(d => String(d.stage_id) !== st)) { filtroOk = false; break; }
-          l.forEach(pega); if (l.length < 50) break;   // o PipeRun devolve no máx. 50 por página
+          l.forEach(pega); if (l.length < 50) break;
         }
         if (!filtroOk) break;
       }
-      if (filtroOk) for (let pag = 1; pag <= 10; pag++) {                                  // v293: + cards marcados como GANHO em outra etapa (contam pela data do ganho)
+      if (filtroOk) for (let pag = 1; pag <= 10; pag++) {
         const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}&status=1`));
         if (l.some(d => situacaoDeal_(d) !== 'Ganha')) { filtroOk = false; break; }
         l.forEach(pega); if (l.length < 50) break;
       }
-      const kFull = 'FORA_MAN_FULL_' + p;   // sem filtro no PipeRun: lê o funil inteiro só a cada 6h (economia de cota)
+      const kFull = 'FORA_MAN_FULL_' + p;
       if (!filtroOk && Date.now() - Number(props.getProperty(kFull) || 0) < 6 * 3600000) { completo = false; return; }
       if (!filtroOk) props.setProperty(kFull, String(Date.now()));
       if (!filtroOk) for (let pag = 1; pag <= 60; pag++) { const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}`)); l.forEach(pega); if (l.length < 50) break; if (pag === 60) completo = false; }
@@ -9149,11 +8807,11 @@ function foraManualAtualizar_(props, forcar) {
   });
   const aba = abaOculta_(ABA_FORA_MAN, FORA_MAN_COLS), n = aba.getLastRow(), st = {}, agora = new Date();
   if (n > 1) aba.getRange(2, 1, n - 1, FORA_MAN_COLS.length).getValues().forEach(r => { if (r[0] !== '') st[String(r[0])] = r; });
-  Object.keys(st).forEach(id => { if (!achados[id] && completo) { st[id][8] = 'não'; st[id][9] = agora; } });   // saiu de Em contrato/Implantado ou foi perdido: deixa de contar
+  Object.keys(st).forEach(id => { if (!achados[id] && completo) { st[id][8] = 'não'; st[id][9] = agora; } });
   let novos = 0;
   Object.keys(achados).forEach(id => { const a = achados[id], r = st[id];
     if (!r) novos++;
-    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] ? r[7] : agora), 'sim', agora]; });   // v297: como era
+    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] ? r[7] : agora), 'sim', agora]; });
   const linhas = Object.keys(st).map(k => st[k]);
   if (n > 1) aba.getRange(2, 1, n - 1, FORA_MAN_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, FORA_MAN_COLS.length).setValues(linhas); }
@@ -9166,7 +8824,7 @@ function foraManualPorVendedor_() {
   const out = {}; const a = SpreadsheetApp.getActive().getSheetByName(ABA_FORA_MAN); if (!a || a.getLastRow() < 2) return out;
   const C = cicloImpl_(new Date()), ciclo = C.chave;
   a.getRange(2, 1, a.getLastRow() - 1, FORA_MAN_COLS.length).getValues().forEach(r => {
-    if (r[0] === '' || r[8] !== 'sim' || !(Number(r[6]) > 0)) return; const ent = retrabData_(r[7]); if (!ent || cicloImpl_(ent).chave !== ciclo || Utilities.formatDate(ent, CFG.TZ, 'yyyy-MM-dd') < C.ini) return;   // v143: antes do início do mês/projeto não conta
+    if (r[0] === '' || r[8] !== 'sim' || !(Number(r[6]) > 0)) return; const ent = retrabData_(r[7]); if (!ent || cicloImpl_(ent).chave !== ciclo || Utilities.formatDate(ent, CFG.TZ, 'yyyy-MM-dd') < C.ini) return;
     const v = String(r[1]); const x = out[v] = out[v] || { qtd: 0, valor: 0 }; x.qtd++; x.valor += Number(r[6]) || 0; });
   return out;
 }
@@ -9184,8 +8842,7 @@ function foraManualAgora() {
 }
 
 // ===================== v140: CARD DA TROCA DE EQUIPE = "ATIVA HAPVIDA | Nome | Tel" =====================
-// Pedido do Kalyl (10/11): retrabalho da Hapvida tem que ser reconhecido no título. "Hapvida | …" = lead NOVO chegando do portal;
-// "ATIVA HAPVIDA | …" = lead da Hapvida que já foi atendido por outra equipe (retrabalho). Os cards da troca já criados são renomeados sozinhos.
+
 function trocaTitulo_(pj, nome, tel) { return `ATIVA ${String(CFG.PIPERUN_PROJETO).toUpperCase()}${pj ? ' PJ' : ''} | ${nome || 'Lead'} | ${tel}`; }
 function trocaRenomear_(props, t0) {
   if (props.getProperty('TROCA_RENOME_V1') === 'ok' || !props.getProperty('PIPERUN_TOKEN') || cotaRecusada_(props)) return 0;
@@ -9216,10 +8873,7 @@ function trocaRenomearAgora() {
 }
 
 // ===================== v140: LEAD JÁ FECHADO NA HAPVIDA NÃO VAI PARA RETRABALHO (troca de equipe) =====================
-// Pedido do Kalyl (10/11): proposta Processada no ASI = lead ganho → não retrabalha. Vale também para proposta em andamento na Hapvida
-// (assinada, aguardando pagamento, auditoria médica, aguardando confirmação, autorizada). Confere pelo telefone do lead e pelo card.
-// Prevenção: trocaPendentes_ pula esses leads. Correção: troca já feita com lead fechado → desfaz sozinha (card antigo volta como ganho
-// em Implantado/Em contrato com a vendedora que vendeu; card novo do retrabalho é encerrado com o aviso "NÃO RETRABALHAR").
+
 const HAP_FECHADO = [3, 5, 6, 8, 9, 12];
 function hapCod_(s) { const x = String(s == null ? '' : s).match(/^\s*(\d+)/); if (x) return Number(x[1]); const t = semAcento_(s);
   return /processad/.test(t) ? 9 : /autorizad/.test(t) ? 8 : /aguardando pagamento/.test(t) ? 3 : /assinad/.test(t) ? 12 : /auditoria/.test(t) ? 5 : /aguardando confirma/.test(t) ? 6 : null; }
@@ -9261,19 +8915,19 @@ function trocaDesfazerFechados_(props, t0) {
     const velho = String(r[0]), novo = String(r[8]), lead = String(r[9]), L = pl[lead] || {}, vendAntes = String(r[10] || r[2] || '');
     const cod = F.porDeal[velho] != null ? F.porDeal[velho] : F.porDeal[novo] != null ? F.porDeal[novo] : F.porTel[telChave_(L.tel || L.telFmt)];
     try {
-      if (HAP_CONFIRMADO.indexOf(cod) >= 0 && props.getProperty('ASI_EMAIL')) { const pr = promotoriaDoTel_(props, L.tel || L.telFmt);   // v144: venda de outra promotoria → funil próprio, não reabre como nossa
+      if (HAP_CONFIRMADO.indexOf(cod) >= 0 && props.getProperty('ASI_EMAIL')) { const pr = promotoriaDoTel_(props, L.tel || L.telFmt);
         if (pr && pr.tipo === 'outra') { outraMover_(props, telChave_(L.tel || L.telFmt), L.tel || L.telFmt, L.nome || '', pr, log); tab.getRange(i + 2, 8).setValue('outra promotoria — cards no funil VENDAS DE OUTRA PROMOTORIA'); n++; continue; } }
       const jn = pr_('get', '/deals/' + novo), dn = (jn && jn.data && (jn.data.data || jn.data)) || {};
       if (dn.id) {
         const etN = ets(String(dn.pipeline_id))[String(dn.stage_id)] || '', peN = painelEtapa_(etN);
-        if (situacaoDeal_(dn) === 'Ganha' || peN === 'Em contrato' || peN === 'Standby' || peN === 'Implantado') {   // a vendedora nova já fechou: não desfaz
+        if (situacaoDeal_(dn) === 'Ganha' || peN === 'Em contrato' || peN === 'Standby' || peN === 'Implantado') {
           mant[novo] = 1; log.push([autoQuando_(), 'Troca com lead já fechado na Hapvida', novo, primeiroNome_(L.nome || ''), `card novo já está em ${etN} — mantido`, 'mantido']); continue; }
         const corpoN = { title: `NÃO RETRABALHAR — já fechado na Hapvida (${hapNomeStatus_(cod)}) | ${L.nome || 'Lead'}`, status: perda.status }; if (perda.campo && perda.motivo !== '') corpoN[perda.campo] = perda.motivo;
         pr_('put', '/deals/' + novo, corpoN);
         try { pr_('post', '/notes', { deal_id: Number(novo), text: `⛔ <b>NÃO PRECISA RETRABALHAR</b><br>Este cliente já fechou com a Hapvida (proposta <b>${esc_(hapNomeStatus_(cod))}</b> no ASI) com ${esc_(primeiroNome_(vendAntes))}. Card enviado por engano na troca de equipe — encerrado automaticamente.` }); } catch (e) {}
       }
-      { const lr = vAba.getLastRow() + 1; garantirLinhas_(vAba, lr); vAba.getRange(lr, 1, 1, 3).setValues([[novo, new Date(), 'troca desfeita — já fechado na Hapvida']]); }         // não entra na fila de retrabalho
-      // card antigo volta: ganho, Em contrato (em andamento) ou Implantado (processado/autorizado), título original, vendedora que vendeu
+      { const lr = vAba.getLastRow() + 1; garantirLinhas_(vAba, lr); vAba.getRange(lr, 1, 1, 3).setValues([[novo, new Date(), 'troca desfeita — já fechado na Hapvida']]); }
+
       const jv = pr_('get', '/deals/' + velho), dv = (jv && jv.data && (jv.data.data || jv.data)) || {};
       if (dv.id) {
         const E = ets(String(dv.pipeline_id)), re = cod === 9 || cod === 8 ? /^IMPLANTADO$/i : /^EM CONTRATO$/i, st = Object.keys(E).find(k => re.test(E[k]));
@@ -9283,7 +8937,7 @@ function trocaDesfazerFechados_(props, t0) {
         if (situacaoDeal_(dv2) === 'Perdida') { try { pr_('put', '/deals/' + velho, { status: 0 }); pr_('put', '/deals/' + velho, corpoV); } catch (e) {} }
         try { pr_('post', '/notes', { deal_id: Number(velho), text: `✅ <b>Reaberto automaticamente</b><br>A proposta deste cliente está <b>${esc_(hapNomeStatus_(cod))}</b> na Hapvida (ASI): é venda sua. Tinha ido para retrabalho por engano — o card de retrabalho foi encerrado.` }); } catch (e) {}
       }
-      // planilha e registros voltam para quem vendeu (o lead conta 1x, para ela)
+
       const k = regs.findIndex(x => String(x[7]) === novo);
       if (k >= 0) { reg.getRange(k + 2, 8, 1, 2).setValues([[velho, vendAntes]]); regs[k][7] = velho; }
       const o = ondeId[lead]; if (o && vendAntes) o.a.getRange(o.linha, o.col).setValue(vendAntes);
@@ -9315,11 +8969,11 @@ function rodadaExtraAgora() {
 }
 function rodadaExtraPassos_() {
   const props = PropertiesService.getScriptProperties(), t0 = Date.now(), res = [];
-  const passo = (nome, f) => { if (Date.now() - t0 > 240000) {   // v163: menu termina antes de 5 min; o que faltar roda nas rodadas seguintes
+  const passo = (nome, f) => { if (Date.now() - t0 > 240000) {
  res.push('⏭ ' + nome + ': sem tempo nesta execução (roda na próxima rodada)'); return; }
     try { const r = f(); res.push('✅ ' + nome + (r != null && typeof r !== 'object' ? ' (' + r + ')' : '')); } catch (e) { res.push('⚠️ ' + nome + ': ' + String(e.message || e).slice(0, 140)); } };
   try {
-    props.setProperty('FUNIL_EXTRA_TS', '0');                                          // busca também os cards dos funis das equipes
+    props.setProperty('FUNIL_EXTRA_TS', '0');
     passo('Foto do funil (PipeRun)', () => { monitorarFunil_(); return Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm'); });
     passo('Trocas de leads já fechados na Hapvida desfeitas', () => trocaDesfazerFechados_(props, t0));
     passo('Cards da troca renomeados para ATIVA HAPVIDA', () => { props.deleteProperty('TROCA_RENOME_V1'); return trocaRenomear_(props, t0); });
@@ -9337,8 +8991,7 @@ function rodadaExtraPassos_() {
 }
 
 // ===================== v164: PEDIDOS DO MENU NUNCA SE PERDEM =====================
-// Se a automação estiver no meio de uma rodada, o comando do menu NÃO dá erro: vira um pedido guardado e a próxima rodada
-// (em até 5 min, qualquer uma das 3 contas) faz ele primeiro. O resultado aparece na aba Status ("Pedidos do menu").
+
 function menuPedir_(acao, args, nome) {
   const props = PropertiesService.getScriptProperties(), l = asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || [];
   l.push({ acao, args: args || [], nome: nome || acao, ts: Date.now() }); props.setProperty('PEDIDOS_MENU', JSON.stringify(l.slice(-20)));
@@ -9367,12 +9020,7 @@ function menuPedidosProcessar_(props, t0) {
 }
 
 // ===================== v144: VENDAS DE OUTRA PROMOTORIA =====================
-// Pedido do Kalyl (10/11): só conta como NOSSA venda a proposta CONFIRMADA (Processado/Autorizado) em que a ROSELI é a promotora.
-// Proposta confirmada com outro(a) promotor(a) — ou sem promotor (cliente fechou sozinho pelo link) — e nenhuma confirmada da Roseli:
-// todos os cards do lead vão para o funil "VENDAS DE OUTRA PROMOTORIA" (habilitado para as equipes) e saem de TODAS as contas
-// (Desempenho, TV, metas, vidas, conversão), porque o painel só lê os funis das equipes. Fica tudo anotado na aba oculta _outra_promotoria.
-// Conferência no ASI pelo telefone do lead (todas as promotorias): 1º os telefones da lista inicial (levantamento de 10/11),
-// depois todo card em Ag. documentação / Em contrato / Implantado / Ganho (a cada 24h) e, em rodízio, todos os leads (a cada 7 dias).
+
 const ABA_OUTRA = '_outra_promotoria', ABA_PROMO_CHECK = '_promotoria_check';
 const OUTRA_COLS = ['Chave tel.', 'Telefone', 'Lead', 'Cards movidos', 'Promotor no ASI', 'Nº orçamento', 'Status ASI', 'Valor mensal', 'Vidas', 'Conferido em', 'Resultado'];
 const HAP_CONFIRMADO = [8, 9];
@@ -9410,17 +9058,6 @@ function promotoriaDoTel_(props, tel) {
   return { tipo: 'outra', promotor: c.promoter_name || '(sem promotor — cliente fechou pelo link)', nu: String(c.hapvida_nu_orcamento || ''), status: asiStatus_(c).nome,
     valor: Math.round((Number(cb.total) || 0) * 100) / 100, vidas: (cb.beneficiary_prices || []).filter(b => b.ben_type !== 'R').length || 1 };
 }
-/** Funil "VENDAS DE OUTRA PROMOTORIA": id e etapas (cache 6h). */
-function outraFunil_(props) {
-  const c = asiJson_(props.getProperty('OUTRA_FUNIL') || 'null'); if (c && c.id && Date.now() - c.ts < 6 * 3600000) return c;
-  let todos = [];   // v145: o PipeRun devolve no máx. 50 por página — o funil novo pode estar na página 2+
-  for (let pag = 1; pag <= 10; pag++) { const l = prLista_(pr_('get', `/pipelines?show=200&page=${pag}`)); if (!l.length) break; const novos = l.filter(x => !todos.some(y => String(y.id) === String(x.id))); if (!novos.length) break; todos = todos.concat(novos); if (l.length < 50) break; }
-  const f = todos.find(x => /outra\s*promotoria/.test(semAcento_(x.name || '')));
-  if (!f) { props.setProperty('OUTRA_ERRO', `Funil "VENDAS DE OUTRA PROMOTORIA" não encontrado no PipeRun (${todos.length} funis visíveis para o token: ${todos.map(x => x.name).slice(-8).join(', ')}…)`); return null; }
-  props.deleteProperty('OUTRA_ERRO');
-  const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${f.id}`)).map(e => ({ id: String(e.id), nome: String(e.name || '').trim(), ordem: Number(e.order || 0) })).sort((a, b) => a.ordem - b.ordem);
-  const out = { id: String(f.id), nome: String(f.name || ''), etapas: ets, ts: Date.now() }; props.setProperty('OUTRA_FUNIL', JSON.stringify(out)); return out;
-}
 function outraAba_() { const a = abaOculta_(ABA_OUTRA, OUTRA_COLS); return a; }
 /** Cards do lead (registro atual + cards da troca de equipe). */
 function cardsDoLead_(chave) {
@@ -9430,13 +9067,12 @@ function cardsDoLead_(chave) {
   return Object.keys(cards);
 }
 /** Move os cards do lead para o funil de outra promotoria e registra. */
-// v183 (Kalyl 16/11): todo card em "VENDAS DE OUTRA PROMOTORIA" fica PERDIDO no PipeRun (o cliente fechou com outro corretor).
-// Roda a cada 15 min: card nessa etapa que está Aberto ou Ganho → Perdido (com o motivo de perda padrão, se houver). Não entra no retrabalho.
+
 function outraPerder_(props, segMax, forcar) {
   if (!props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return null;
   if (!forcar && Date.now() - Number(props.getProperty('OUTRA_PERDER_TS') || 0) < 15 * 60000) return null;
   props.setProperty('OUTRA_PERDER_TS', String(Date.now()));
-  const fa = SpreadsheetApp.getActive().getSheetByName(ABA_FUNIL), fn = fa ? fa.getLastRow() : 0;   // lerFotoFunil_ esconde essa etapa: lê a foto direto
+  const fa = SpreadsheetApp.getActive().getSheetByName(ABA_FUNIL), fn = fa ? fa.getLastRow() : 0;
   const bruta = fn > 1 ? fa.getRange(2, 1, fn - 1, 9).getValues().filter(r => r[0]) : [], foto = lerFotoFunil_();
   const alvo = bruta.filter(f => /outra\s*promotoria/.test(semAcento_(String(f[3] || ''))) && !/perdid/i.test(String(f[6] || '')));
   const t0 = Date.now(); let n = 0, falhas = 0, modelo = null;
@@ -9448,7 +9084,7 @@ function outraPerder_(props, segMax, forcar) {
       if (!d.id || situacaoDeal_(d) === 'Perdida') continue;
       modelo = modelo || modeloPerda_(props, foto);
       const corpo = { status: modelo.status }; if (modelo.campo && modelo.motivo !== '') corpo[modelo.campo] = isNaN(Number(modelo.motivo)) ? modelo.motivo : Number(modelo.motivo);
-      if (situacaoDeal_(d) === 'Ganha') { try { pr_('put', '/deals/' + id, { status: 0 }); } catch (e) {} }   // ganho: reabre e depois perde
+      if (situacaoDeal_(d) === 'Ganha') { try { pr_('put', '/deals/' + id, { status: 0 }); } catch (e) {} }
       try { pr_('put', '/deals/' + id, corpo); } catch (e) { if (!modelo.campo) throw e; const c2 = Object.assign({}, corpo); delete c2[modelo.campo]; pr_('put', '/deals/' + id, c2); }
       try { pr_('post', '/notes', { deal_id: Number(id), text: '🔀 <b>Venda de outra promotoria → oportunidade marcada como PERDIDA</b> (regra do Kalyl, 16/11). O cliente fechou na Hapvida com outro corretor.' }); } catch (e) {}
       n++;
@@ -9458,7 +9094,7 @@ function outraPerder_(props, segMax, forcar) {
   return { n, falhas };
 }
 function outraMover_(props, chave, tel, nomeLead, pr, log) {
-  // v145: "VENDAS DE OUTRA PROMOTORIA" é uma ETAPA dentro do funil de cada equipe (não um funil separado)
+
   const cache = asiJson_(props.getProperty('OUTRA_ETAPAS') || '{}') || {};
   const etapaOutra = p => { if (cache[p] && Date.now() - cache[p].ts < 6 * 3600000) return cache[p];
     const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)), e = ets.find(x => /outra\s*promotoria/.test(semAcento_(x.name || '')));
@@ -9474,7 +9110,7 @@ function outraMover_(props, chave, tel, nomeLead, pr, log) {
       if (String(d.stage_id) === E.id) { movidos.push(id + ' (já estava)'); return; }
       pr_('put', '/deals/' + id, { stage_id: Number(E.id) });
       try { pr_('post', '/notes', { deal_id: Number(id), text: `🔀 <b>Movido para VENDAS DE OUTRA PROMOTORIA</b><br>A proposta deste cliente foi confirmada na Hapvida (${esc_(pr.status)}) com <b>${esc_(pr.promotor)}</b>, não com a Roseli. Por isso não conta no desempenho da equipe até decisão do Kalyl.<br>Orçamento ${esc_(pr.nu)} · R$ ${String(pr.valor).replace('.', ',')}/mês · ${pr.vidas} vida(s). Card estava em ${esc_(atual)}.` }); } catch (e) {}
-      try { const v = abaOculta_(ABA_RETRAB_VISTOS, ['ID oportunidade', 'Registrado em', 'Como']), lr = v.getLastRow() + 1; garantirLinhas_(v, lr); v.getRange(lr, 1, 1, 3).setValues([[id, new Date(), 'venda de outra promotoria']]); } catch (e) {}   // não entra na fila de retrabalho
+      try { const v = abaOculta_(ABA_RETRAB_VISTOS, ['ID oportunidade', 'Registrado em', 'Como']), lr = v.getLastRow() + 1; garantirLinhas_(v, lr); v.getRange(lr, 1, 1, 3).setValues([[id, new Date(), 'venda de outra promotoria']]); } catch (e) {}
       movidos.push(id + ' (' + atual + ')'); n++;
     } catch (e) { Logger.log('Mover outra promotoria ' + id + ': ' + e); movidos.push(id + ' (erro)'); }
   });
@@ -9491,7 +9127,7 @@ function outraMover_(props, chave, tel, nomeLead, pr, log) {
 function outraVarredura_(props, t0, forcar, maxConsultas) {
   t0 = t0 || Date.now();
   if (!props.getProperty('PIPERUN_TOKEN') || !props.getProperty('ASI_EMAIL') || cotaRecusada_(props)) return null;
-  if (!forcar && !contaLivre_(props)) return null;   // v162: revezamento entre as contas
+  if (!forcar && !contaLivre_(props)) return null;
   if (!forcar && Date.now() - Number(props.getProperty('OUTRA_ULTIMA') || 0) < 30 * 60000) return null;
   props.setProperty('OUTRA_ULTIMA', String(Date.now()));
   const ss = SpreadsheetApp.getActive(), pl = leadsDaPlanilha_(), reg = ss.getSheetByName(CFG.ABA_REG), regs = reg ? lerRegistros_(reg) : [];
@@ -9500,7 +9136,7 @@ function outraVarredura_(props, t0, forcar, maxConsultas) {
   const chk = abaOculta_(ABA_PROMO_CHECK, ['Chave tel.', 'Conferido em', 'Resultado']), cn = chk.getLastRow(), visto = {}, linhaChk = {};
   const jaMovidos = {}; try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { jaMovidos[String(r[0])] = 1; }); } catch (e) {}
   if (cn > 1) chk.getRange(2, 1, cn - 1, 3).getValues().forEach((r, i) => { if (r[0] !== '') { linhaChk[String(r[0])] = i + 2;
-    visto[String(r[0])] = /^outra/.test(String(r[2])) && !jaMovidos[String(r[0])] ? 0 : (Number(r[1]) || 0); } });   // v145: "outra" que não foi movida (funil não achado) → confere de novo
+    visto[String(r[0])] = /^outra/.test(String(r[2])) && !jaMovidos[String(r[0])] ? 0 : (Number(r[1]) || 0); } });
   const fila = [], ja = {}, add = (tel, nome, prazoH) => { const k = telChave_(tel); if (!k || ja[k]) return; if (Date.now() - (visto[k] || 0) < prazoH * 3600000) return; ja[k] = 1; fila.push({ k, tel, nome }); };
   (CFG.OUTRA_PROMO_SEED || []).forEach(t => add(t, '', 24 * 365));
   lerFotoFunil_().forEach(f => { const pe = painelEtapa_(f[3]), lid = leadDoDeal[String(f[0])]; if (!lid || /perdid/i.test(String(f[6] || ''))) return;
@@ -9514,7 +9150,7 @@ function outraVarredura_(props, t0, forcar, maxConsultas) {
     let pr = null; try { pr = promotoriaDoTel_(props, x.tel); } catch (e) { Logger.log('Promotoria ' + x.tel + ': ' + e); }
     if (!pr) continue;
     const res = pr.tipo === 'outra' ? 'outra: ' + pr.promotor : pr.tipo;
-    if (pr.tipo === 'outra') { outras++; const m = outraMover_(props, x.k, x.tel, x.nome, pr, log); if (m < 0) continue; movidos += m; }   // sem funil: confere de novo na próxima
+    if (pr.tipo === 'outra') { outras++; const m = outraMover_(props, x.k, x.tel, x.nome, pr, log); if (m < 0) continue; movidos += m; }
     if (linhaChk[x.k]) chk.getRange(linhaChk[x.k], 2, 1, 2).setValues([[Date.now(), res]]); else novos.push([x.k, Date.now(), res]);
   }
   if (novos.length) { const ini = chk.getLastRow() + 1; garantirLinhas_(chk, ini + novos.length - 1); chk.getRange(ini, 1, novos.length, 3).setValues(novos); }
@@ -9538,14 +9174,7 @@ function outraAgora() {
 }
 
 // ===================== v201: WHATSAPP (EVOLUTION API) → LEAD "SMS" NA FILA 2 (fora do Projeto Hapvida) =====================
-// Pedido do Kalyl (18/11): campanha → o lead chama no WhatsApp → o Evolution manda a mensagem para o nosso link (webhook, doPost) →
-// a automação registra na aba "Leads WhatsApp (SMS)" com origem SMS e:
-//   • se o telefone JÁ tem card nosso (Projeto Hapvida, retrabalho/ATIVA…): NÃO cria card novo — reabre (se perdido), volta para Novo lead e avisa no card
-//     que é SMS e que o cliente já veio de retrabalho/projeto. Card ganho ou em etapa positiva (Ag. doc em diante) não sai do lugar: só ganha a nota.
-//   • se é novo: vira card "SMS | Nome | Tel" no funil da equipe, para a próxima vendedora da FILA 2 (só Mogi + Consolação, rodízio próprio;
-//     fila fechada no menu ou fora do plantão não recebe).
-//   • responde o lead no WhatsApp (se ligado): "Oi, Nome! Aqui é da consultoria Hapvida…" (sem nome quando o WhatsApp não traz um nome de verdade).
-// O doPost só anota a mensagem (rápido); quem cria/reabre card e responde é a rodada (a cada 5 min).
+
 const ABA_WPP_ENTRADA = '_wpp_entrada', ABA_WPP = 'Leads WhatsApp (SMS)';
 const WPP_ENTRADA_COLS = ['Recebido em', 'Instância', 'Telefone', 'Nome no WhatsApp', 'Mensagem', 'ID da mensagem', 'Processado em', 'Resultado'];
 const WPP_COLS = ['Recebido em', 'Nome', 'Telefone', 'Mensagem', 'Origem', 'Situação', 'Vendedor(a)', 'Card PipeRun', 'Campanha (instância)', 'Resposta no WhatsApp'];
@@ -9617,11 +9246,11 @@ function wppEnviar_(props, inst, numero, texto) {
 /** Rodada: transforma as mensagens novas em lead (card novo na fila 2 ou card antigo reaberto) e responde. */
 function wppProcessar_(props, t0) {
   if (wppCfg_().ligado !== true || !props.getProperty('PIPERUN_TOKEN')) return null;
-  try { wppHapPendNotas_(props); } catch (e) { Logger.log('WhatsApp notas pendentes: ' + e); }   // v207
+  try { wppHapPendNotas_(props); } catch (e) { Logger.log('WhatsApp notas pendentes: ' + e); }
   const a = SpreadsheetApp.getActive().getSheetByName(ABA_WPP_ENTRADA); if (!a || a.getLastRow() < 2) return null;
   const n = a.getLastRow() - 1, rows = a.getRange(2, 1, n, WPP_ENTRADA_COLS.length).getValues(), pend = [];
   rows.forEach((r, i) => { if (r[2] !== '' && !r[6]) pend.push(i); }); if (!pend.length) return null;
-  const cfg = wppCfg_(); /* v206: dedup permanente (sem WPP_VISTOS) */
+  const cfg = wppCfg_();
   let rod = {}; try { rod = JSON.parse(props.getProperty('WPP_RODIZIO') || '{}'); } catch (e) {}
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const out = abaOculta_(ABA_WPP, WPP_COLS, true), novas = [], CT = cardsPorTel_(), foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
@@ -9640,15 +9269,14 @@ function wppProcessar_(props, t0) {
       else if (jaWpp[k] || feitosRun[k]) { resultado = 'repetida (este telefone já foi tratado antes)'; res.repetidas++; }
       else {
         let cs = (CT[k] || []).map(x => ({ x, f: foto[x.id] })).filter(o => o.f);
-        // v207 (Kalyl 21/11): telefone do PROJETO HAPVIDA (planilha/_registros) = lead que JÁ entrou. Não cria card SMS, não conta lead novo:
-        // reabre o card do próprio lead; se fechar, conta como conversão daquele lead.
+
         if (!HT) HT = wppHapTel_();
         const hp = HT[k] || null;
         if (!cs.length && hp && hp.deal && foto[hp.deal]) cs = [{ x: { id: hp.deal, aberto: String(foto[hp.deal][6]) === 'Aberta' }, f: foto[hp.deal] }];
         const hapTxt = '<br><b>É lead do Projeto Hapvida que já tinha entrado</b> — NÃO é lead novo (não entra de novo na contagem de leads). Se fechar, conta como conversão deste lead.';
         const pos = o => ['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(painelEtapa_(o.f[3])) >= 0 || /ganh/i.test(String(o.f[6] || ''));
-        const msg = esc_(String(r[4] || '').slice(0, 400)); const kol = String(r[1] || '') === KOLMEYA_INST;   // v207
-        if (cs.length) {   // JÁ É NOSSO: não cria card — reabre e volta para Novo lead (ou só avisa, se já é venda)
+        const msg = esc_(String(r[4] || '').slice(0, 400)); const kol = String(r[1] || '') === KOLMEYA_INST;
+        if (cs.length) {
           const o = cs.slice().sort((p, q) => (p.x.aberto === q.x.aberto ? Number(q.x.id) - Number(p.x.id) : (q.x.aberto ? 1 : -1)))[0];
           card = o.x.id; vend = nomeVendedora_(String(o.f[4] || '')) || String(o.f[4] || ''); const veio = hp ? 'Projeto Hapvida (lead que já tinha entrado)' : /^ATIVA/i.test(String(o.f[1] || '')) ? 'retrabalho (abordagem ativa)' : 'Projeto Hapvida / retrabalho';
           if (pos(o)) { sit = hp ? 'lead do Projeto Hapvida — já era venda, só avisado' : 'já era venda — só avisado'; res.avisados++; }
@@ -9659,7 +9287,7 @@ function wppProcessar_(props, t0) {
             sit = hp ? 'lead do Projeto Hapvida — card reaberto em Novo lead (não conta lead novo)' : 'já era nosso — card reaberto em Novo lead'; res.reabertos++;
           }
           pr_('post', '/notes', { deal_id: Number(card), text: `<b>📲 ${kol ? 'CLIENTE VEIO DO SMS (Kolmeya) — NÃO chamou no WhatsApp: chame você primeiro' : 'CLIENTE CHAMOU NO WHATSAPP — campanha SMS'}</b><br>Este cliente <b>já veio de ${veio}</b>: não é lead novo.${hp ? hapTxt : ''} ${/já era venda/.test(sit) ? 'O card continua onde está (já é venda).' : 'O card voltou para <b>Novo lead</b>: chame agora.'}<br><br><b>Mensagem dele(a):</b> ${msg || '—'}<br><b>Telefone:</b> ${esc_(tel)}<br><b>Recebido em:</b> ${Utilities.formatDate(r[0] instanceof Date ? r[0] : agora, CFG.TZ, 'dd/MM/yyyy HH:mm')}` });
-        } else if (hp) {   // v207: lead do Projeto Hapvida sem card na foto → procura o card dele no PipeRun; se foi excluído, o envio normal recria (mesma vendedora, data original)
+        } else if (hp) {
           let dd = null, existe = false;
           if (hp.deal) { try { const j = pr_('get', '/deals/' + hp.deal); dd = (j && j.data && (j.data.data || j.data)) || {}; existe = !!dd.id && !dd.deleted_at && !dd.deleted; } catch (e) { if (!/HTTP 404/.test(String((e && e.message) || e))) throw e; } }
           vend = hp.vend || '';
@@ -9680,7 +9308,7 @@ function wppProcessar_(props, t0) {
             card = 'será recriado (lead ' + hp.lead + ')';
             sit = 'lead do Projeto Hapvida — card ' + (hp.deal ? 'tinha sido excluído: ' : '') + 'o envio normal cria em seguida, com a vendedora e a data original (não conta lead novo)'; res.reabertos++;
           }
-        } else {   // NOVO: fila 2
+        } else {
           vend = wppProxima_(props, mapaV, rod);
           if (!vend) { resultado = 'aguardando: fila 2 fechada para todos (menu/plantão)'; }
           else {
@@ -9709,7 +9337,7 @@ function wppProcessar_(props, t0) {
     if (resultado && !/^aguardando/.test(resultado) && !/^erro/.test(resultado)) a.getRange(i + 2, 7, 1, 2).setValues([[agora, resultado]]);
     else if (resultado) a.getRange(i + 2, 8).setValue(resultado);
   }
-  
+
   props.setProperty('WPP_RODIZIO', JSON.stringify(rod));
   if (novas.length) { const ini = out.getLastRow() + 1; garantirLinhas_(out, ini + novas.length - 1); out.getRange(ini, 1, novas.length, WPP_COLS.length).setValues(novas); }
   props.setProperty('WPP_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${res.novos} lead(s) novo(s) na fila 2 · ${res.reabertos} card(s) antigo(s) reaberto(s) · ${res.avisados} já eram venda (só aviso) · ${res.repetidas} mensagem(ns) repetida(s)${res.erros ? ` · ${res.erros} erro(s)` : ''}`);
@@ -9744,7 +9372,7 @@ function wppConfigMenu() {
   const kk = pede('WhatsApp (Evolution) — 2/3', 'API Key do Evolution (global ou da instância):', props.getProperty('WPP_APIKEY') ? '••• salva' : ''); if (kk === null) return; if (kk) props.setProperty('WPP_APIKEY', kk);
   const ins = pede('WhatsApp (Evolution) — 3/3', 'Nome da instância (o número da campanha):', props.getProperty('WPP_INSTANCIA')); if (ins === null) return; if (ins) props.setProperty('WPP_INSTANCIA', ins);
   let tok = props.getProperty('WPP_TOKEN'); if (!tok) { tok = Utilities.getUuid().replace(/-/g, '').slice(0, 24); props.setProperty('WPP_TOKEN', tok); }
-  const base = webAppUrl_();   // v205
+  const base = webAppUrl_();
   ui.alert('Link do webhook', base ? `Cole este link no Evolution → instância "${props.getProperty('WPP_INSTANCIA') || '?'}" → Webhook (ligado), só o evento MESSAGES_UPSERT:\n\n${base}?wpp=1&k=${tok}\n\nDepois de colar, mande um "oi" de outro celular para o número da campanha: em até 5 min o lead aparece na aba "${ABA_WPP}" e no PipeRun.` : 'Falta publicar como App da Web (o mesmo das TVs): Implantar → Gerenciar implantações → nova versão.', ui.ButtonSet.OK);
 }
 function wppResponderMenu() { const props = PropertiesService.getScriptProperties(), on = props.getProperty('WPP_RESPONDER') === '0'; props.setProperty('WPP_RESPONDER', on ? '1' : '0');
@@ -9776,19 +9404,14 @@ function wppReenviarFalhas_(props, t0) {
   return feitos;
 }
 
-
 function wppTextoPara_(inst) {
   const cfg = wppCfg_();
   if (/hapvida/i.test(String(inst || ''))) return cfg.texto;
   return cfg.textoOptas || 'Oi{nome}! Aqui é da Optas Consultoria 🧡 Já recebemos seu contato e {artigo} {vendedor}, da nossa equipe, vai te chamar em instantes para te ajudar com o seu plano.';
 }
 
-
 // ===================== v207: KOLMEYA (respostas de SMS) → mesma regra do WhatsApp =====================
-// Pedido do Kalyl (21/11): o cliente que RESPONDE o SMS (sem ir para o WhatsApp) cai só no painel do Kolmeya. A cada 5 min a automação busca as
-// respostas novas (API "Respostas WEB": campanhas enviadas pelo painel) e coloca na mesma entrada do WhatsApp (_wpp_entrada), com a instância
-// "KOLMEYA (SMS)". Daí vale a mesma regra: telefone do Projeto Hapvida → reabre o card dele (não conta lead novo); já é nosso → reabre; novo → fila 2.
-// "SAIR/PARE/NÃO…" não vira lead. Sem resposta automática no WhatsApp (o cliente veio por SMS). O token fica nas Propriedades do script (menu).
+
 const ABA_KOLMEYA = '_kolmeya', KOLMEYA_COLS = ['ID resposta', 'Recebido em', 'Telefone', 'Resposta', 'Job', 'Situação'];
 const KOLMEYA_INST = 'KOLMEYA (SMS)';
 function kolmeyaColher_(props, forcar) {
@@ -9798,7 +9421,7 @@ function kolmeyaColher_(props, forcar) {
   const k = abaOculta_(ABA_KOLMEYA, KOLMEYA_COLS, true), vistos = {};
   if (k.getLastRow() > 1) k.getRange(2, 1, k.getLastRow() - 1, 1).getValues().forEach(x => { vistos[String(x[0])] = 1; });
   const novos = [], entrada = [], res = { lidas: 0, novas: 0, sair: 0 };
-  const kb = kolmeyaBase_(props), kh = kolmeyaHeaders_(props, tok);   // v208: passa pelo intermediário de IP fixo (Cloud Run) quando configurado
+  const kb = kolmeyaBase_(props), kh = kolmeyaHeaders_(props, tok);
   let url = kb + '/api/v1/sms/replys-web';
   for (let pg = 0; pg < 20 && url; pg++) {
     const r = ufFetch_(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: kh, payload: JSON.stringify({ period: Number(props.getProperty('KOLMEYA_HORAS') || 48) }) });
@@ -9813,7 +9436,7 @@ function kolmeyaColher_(props, forcar) {
       res.novas++; entrada.push([isNaN(dt) ? new Date() : dt, KOLMEYA_INST, tel.length <= 11 ? '55' + tel : tel, 'Lead SMS', txt.slice(0, 400) + ` (respondeu o SMS · job ${d.job || '?'})`, 'kolmeya-' + id, '', '']); });
     url = j.next_page_url ? String(j.next_page_url).replace(/^https?:\/\/(www\.)?kolmeya\.com\.br/i, kb) : '';
   }
-  // v207 (Kalyl 21/11): quem CLICOU no link do WhatsApp do SMS e NÃO mandou mensagem em 30 min também vira lead ("clicou e não chamou").
+
   res.cliques = 0;
   try {
     const jaChamou = {}; const ent = SpreadsheetApp.getActive().getSheetByName(ABA_WPP_ENTRADA);
@@ -9828,7 +9451,7 @@ function kolmeyaColher_(props, forcar) {
         if (String(d.is_robot) === '1' || d.is_robot === true) return;
         const tel = soNumeros_(d.fullphone), kk = telChave_(tel), id = 'clique-' + kk; if (!kk || vistos[id]) return;
         const q = String(d.accessed_at || ''), dt = q ? new Date(q.replace(' ', 'T') + (/[zZ+]/.test(q.slice(10)) ? '' : '-03:00')) : null;
-        if (!dt || isNaN(dt) || Date.now() - dt.getTime() < 30 * 60000) return;            // espera 30 min: se chamar no WhatsApp nesse tempo, entra por lá
+        if (!dt || isNaN(dt) || Date.now() - dt.getTime() < 30 * 60000) return;
         vistos[id] = 1;
         if (jaChamou[kk]) { novos.push([id, dt, tel, '(clicou no link)', String(d.job_id || ''), 'clicou e já chamou no WhatsApp — entra por lá']); return; }
         res.cliques++; jaChamou[kk] = 1;
@@ -9874,7 +9497,7 @@ function wppRapido_() {
   if (!lock.tryLock(1000)) return;
   try {
     const props = PropertiesService.getScriptProperties(), t0 = Date.now();
-    try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207 (a cada 5 min)
+    try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }
     try { wppProcessar_(props, t0); } catch (e) { Logger.log('wppRapido wppProcessar: ' + e); }
     try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('wppRapido reenvio: ' + e); }
   } finally { try { lock.releaseLock(); } catch (e) {} }
@@ -9888,13 +9511,10 @@ function instalarGatilhoRapido() {
 }
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
-// Pedido do Kalyl (29/11): o Claude Code altera o código no GitHub e a automação se atualiza sozinha, sem copiar e colar.
-// A cada 5 min confere o último commit do branch; se a versão (VERSAO_CODIGO) for MAIOR que a que está rodando:
-//   1) troca o Codigo.gs do projeto (Apps Script API), 2) cria uma versão nova, 3) atualiza TODAS as implantações de App da Web
-//   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
-// Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
-// Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 311;
+
+const VERSAO_CODIGO = 312;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+/** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
+function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9904,7 +9524,7 @@ function autoAtualizar_(props, forcar) {
   const branch = props.getProperty('ATUALIZA_BRANCH') || A.branch, quando = () => Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
   const falha = (msg, pausaMin) => { props.setProperty('ATUALIZA_ERRO', `${quando()}: ${msg}`); if (pausaMin) props.setProperty('ATUALIZA_PAUSA' + sufConta_(), String(Date.now() + pausaMin * 60000));
     try { if (!silencio_()) enviar_(destinatarios_('EMAIL_ERRO'), '⚠️ Atualização automática da automação não foi aplicada', layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: 'Atualização não aplicada', subtitulo: 'A automação continua rodando na versão v' + VERSAO_CODIGO,
-      stats: [['v' + VERSAO_CODIGO, 'RODANDO']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">${esc_(msg)}</p>`, rodape: 'Aviso automático, no máximo 1 por dia.' })); } catch (e) {}
+      stats: [[versaoTxt_(VERSAO_CODIGO), 'RODANDO']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">${esc_(msg)}</p>`, rodape: 'Aviso automático, no máximo 1 por dia.' })); } catch (e) {}
     return { erro: msg }; };
   const gh = (caminho, bruto) => ufFetch_('https://api.github.com/repos/' + A.repo + caminho, { muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + tok, Accept: bruto ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
@@ -9926,7 +9546,7 @@ function autoAtualizar_(props, forcar) {
         : /only users who created/i.test(m) ? 'só a conta que criou essa implantação pode atualizá-la — a automação tenta de novo quando for a vez dela'
         : /insufficient|scope/i.test(m) ? 'faltam as permissões no appsscript.json (escopos script.projects e script.deployments) — veja o LEIA-ME' : `Apps Script API ${metodo.toUpperCase()} ${caminho} → ${c}: ${m}`); }
     return j || {}; };
-  const novidade = ((src.match(/\* VERSÃO: (v\d+[^\n]*)/) || [])[1] || 'v' + v).trim();
+  const novidade = ((src.match(/\* VERSÃO:? ((?:v\d+|\d+\.\d+\.\d+)[^\n]*)/) || [])[1] || versaoTxt_(v)).trim();
   try {
     const cont = chama('get', '/content'), arqs = (cont.files || []).map(f => ({ name: f.name, type: f.type, source: f.source }));
     const i = arqs.findIndex(f => f.type === 'SERVER_JS' && /\nfunction rodar\(\) \{/.test(f.source)); if (i < 0) throw new Error('não achei o arquivo do código no projeto');
@@ -9934,20 +9554,20 @@ function autoAtualizar_(props, forcar) {
     let vn = 0, impl = [];
     try { vn = Number(chama('post', '/versions', { description: novidade.slice(0, 180) }).versionNumber || 0); if (vn) props.setProperty('ATUALIZA_VN', String(vn)); } catch (e) { impl.push('versão não criada: ' + String(e.message || e).slice(0, 140)); }
     if (vn) (chama('get', '/deployments').deployments || []).forEach(d => { const cfg = d.deploymentConfig || {};
-      if (!cfg.versionNumber || !(d.entryPoints || []).some(p => p.entryPointType === 'WEB_APP')) return;   // HEAD (teste) e o que não é App da Web ficam como estão
+      if (!cfg.versionNumber || !(d.entryPoints || []).some(p => p.entryPointType === 'WEB_APP')) return;
       try { chama('put', '/deployments/' + d.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: novidade.slice(0, 180) } }); impl.push('implantação ' + String(d.deploymentId).slice(-6) + ' → versão ' + vn); }
       catch (e) { impl.push('implantação ' + String(d.deploymentId).slice(-6) + ': ' + String(e.message || e).slice(0, 120)); } });
     props.setProperty('ATUALIZA_SHA', sha); props.deleteProperty('ATUALIZA_ERRO'); props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
-    props.setProperty('ATUALIZA_RES', `${quando()}: v${VERSAO_CODIGO} → v${v} aplicada · ${impl.join(' · ') || 'sem implantação de App da Web'}`);
+    props.setProperty('ATUALIZA_RES', `${quando()}: ${versaoTxt_(VERSAO_CODIGO)} → ${versaoTxt_(v)} aplicada · ${impl.join(' · ') || 'sem implantação de App da Web'}`);
     try { enviar_(destinatarios_('EMAIL_ERRO'), `✅ Automação atualizada sozinha para v${v}`, layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: `Atualizada para v${v}`, subtitulo: esc_(novidade),
-      stats: [['v' + VERSAO_CODIGO, 'ANTES'], ['v' + v, 'AGORA']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">O código novo já está no Apps Script${vn ? ' e as TVs / painéis já abrem na versão ' + vn : ''}. Você não precisa fazer nada.<br><br>${esc_(impl.join(' · '))}</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {}
+      stats: [[versaoTxt_(VERSAO_CODIGO), 'ANTES'], [versaoTxt_(v), 'AGORA']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">O código novo já está no Apps Script${vn ? ' e as TVs / painéis já abrem na versão ' + vn : ''}. Você não precisa fazer nada.<br><br>${esc_(impl.join(' · '))}</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {}
     return { aplicada: true, de: VERSAO_CODIGO, para: v, impl };
   } catch (e) { return falha(String(e.message || e), /DESLIGADA|appsscript\.json/.test(String(e.message || e)) ? 360 : 30); }
 }
 function autoAtualizarResumo_() {
   const p = PropertiesService.getScriptProperties();
-  if (!p.getProperty('GITHUB_TOKEN')) return `rodando v${VERSAO_CODIGO} · DESLIGADA (falta o token do GitHub: menu 🔄 Atualização automática: configurar)`;
-  return `rodando v${VERSAO_CODIGO} · confere o GitHub a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min` + (p.getProperty('ATUALIZA_RES') ? ' · última: ' + p.getProperty('ATUALIZA_RES') : '') + (p.getProperty('ATUALIZA_ERRO') ? ' · ⚠️ ' + p.getProperty('ATUALIZA_ERRO') : '')
+  if (!p.getProperty('GITHUB_TOKEN')) return `rodando ${versaoTxt_(VERSAO_CODIGO)} · DESLIGADA (falta o token do GitHub: menu 🔄 Atualização automática: configurar)`;
+  return `rodando ${versaoTxt_(VERSAO_CODIGO)} · confere o GitHub a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min` + (p.getProperty('ATUALIZA_RES') ? ' · última: ' + p.getProperty('ATUALIZA_RES') : '') + (p.getProperty('ATUALIZA_ERRO') ? ' · ⚠️ ' + p.getProperty('ATUALIZA_ERRO') : '')
     + (p.getProperty('IMPLANTA_RES') ? ' · TVs: ' + p.getProperty('IMPLANTA_RES') : '');
 }
 /** v216: deixa as implantações de App da Web (TVs, painel, link do WhatsApp) na versão mais nova. O Google só deixa a CONTA QUE CRIOU a implantação
@@ -9962,7 +9582,7 @@ function autoImplantar_(props, forcar) {
   const chama = (metodo, caminho, corpo) => { const o = { method: metodo, muteHttpExceptions: true, headers: H }; if (corpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
     const r = ufFetch_(api + caminho, o); let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {} return { c: r.getResponseCode(), j, m: String((j.error && j.error.message) || '').slice(0, 200) }; };
   let vn = Number(props.getProperty('ATUALIZA_VN') || 0);
-  if (!vn || forcar) {   // descobre a versão mais nova (só quando não sabe — economiza chamadas)
+  if (!vn || forcar) {
     let tok = '', n = 0; do { const r = chama('get', '/versions?pageSize=50' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); if (r.c >= 300) { props.setProperty('IMPLANTA_PAUSA' + suf, String(Date.now() + 60 * 60000)); props.setProperty('IMPLANTA_RES', `${quando()}: não consegui ler as versões (${r.c}) com ${contaAtual_()}`); return null; }
       (r.j.versions || []).forEach(v => { vn = Math.max(vn, Number(v.versionNumber) || 0); }); tok = r.j.nextPageToken || ''; } while (tok && ++n < 20);
     if (vn) props.setProperty('ATUALIZA_VN', String(vn));
@@ -9972,11 +9592,11 @@ function autoImplantar_(props, forcar) {
   const web = (d.j.deployments || []).filter(x => (x.deploymentConfig || {}).versionNumber && (x.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
   const velhas = web.filter(x => Number(x.deploymentConfig.versionNumber) < vn); if (!velhas.length) { if (props.getProperty('IMPLANTA_PEND')) { props.deleteProperty('IMPLANTA_PEND'); } props.setProperty('IMPLANTA_RES', `${quando()}: ${web.length} link(s) na versão ${vn} ✅`); return { ok: web.length }; }
   const feitas = [], donas = [];
-  velhas.forEach(x => { const r = chama('put', '/deployments/' + x.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: 'v' + VERSAO_CODIGO + ' (automático)' } });
+  velhas.forEach(x => { const r = chama('put', '/deployments/' + x.deploymentId, { deploymentConfig: { scriptId: sid, versionNumber: vn, manifestFileName: 'appsscript', description: versaoTxt_(VERSAO_CODIGO) + ' (automático)' } });
     if (r.c < 300) feitas.push(String(x.deploymentId).slice(-6)); else donas.push(String(x.deploymentId).slice(-6) + (/only users who created/i.test(r.m) ? '' : ' (' + r.c + ': ' + r.m.slice(0, 80) + ')')); });
   if (feitas.length) { props.setProperty('IMPLANTA_RES', `${quando()}: ${feitas.length} link(s) → versão ${vn} por ${contaAtual_()}` + (donas.length ? ` · ${donas.length} esperando a conta que criou` : ''));
-    try { enviar_(destinatarios_('EMAIL_ERRO'), `📺 TVs atualizadas para a v${VERSAO_CODIGO}`, layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: `TVs na v${VERSAO_CODIGO}`, subtitulo: 'As TVs, o painel e os links já abrem na versão mais nova.',
-      stats: [['v' + VERSAO_CODIGO, 'TVs'], [String(feitas.length), 'LINKS']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">Atualizado pela conta ${esc_(contaAtual_())}. Você não precisa fazer nada.</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {} }
+    try { enviar_(destinatarios_('EMAIL_ERRO'), `📺 TVs atualizadas para a ${versaoTxt_(VERSAO_CODIGO)}`, layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: `TVs na ${versaoTxt_(VERSAO_CODIGO)}`, subtitulo: 'As TVs, o painel e os links já abrem na versão mais nova.',
+      stats: [[versaoTxt_(VERSAO_CODIGO), 'TVs'], [String(feitas.length), 'LINKS']], corpo: `<p style="font-size:14px;color:#444;line-height:1.6;">Atualizado pela conta ${esc_(contaAtual_())}. Você não precisa fazer nada.</p>`, rodape: 'Aviso automático a cada atualização.' })); } catch (e) {} }
   else props.setProperty('IMPLANTA_RES', `${quando()}: ${donas.length} link(s) na versão antiga — só a conta que criou o link pode atualizar; ${contaAtual_()} não é ela (as outras contas tentam na vez delas)`);
   return { feitas, donas };
 }
@@ -9987,31 +9607,26 @@ function autoAtualizarConfigMenu() {
   const t = String(r.getResponseText() || '').trim(); if (t) props.setProperty('GITHUB_TOKEN', t);
   props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
   const x = autoAtualizar_(props, true);
-  ui.alert(!x ? 'Sem token salvo.' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ Atualizada agora: v${x.de} → v${x.para}.\n${x.impl.join('\n')}\n\nFeche e abra a planilha para ver o menu novo.` : `✅ Ligada. Você já está na versão mais nova (v${VERSAO_CODIGO}).\nDaqui pra frente ela se atualiza sozinha a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min, inclusive as TVs.`);
+  ui.alert(!x ? 'Sem token salvo.' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ Atualizada agora: ${versaoTxt_(x.de)} → ${versaoTxt_(x.para)}.\n${x.impl.join('\n')}\n\nFeche e abra a planilha para ver o menu novo.` : `✅ Ligada. Você já está na versão mais nova (${versaoTxt_(VERSAO_CODIGO)}).\nDaqui pra frente ela se atualiza sozinha a cada ${CFG.AUTO_ATUALIZA.intervaloMin} min, inclusive as TVs.`);
 }
 function autoAtualizarAgoraMenu() {
   const props = PropertiesService.getScriptProperties(); props.deleteProperty('ATUALIZA_PAUSA' + sufConta_());
   const x = autoAtualizar_(props, true), ui = SpreadsheetApp.getUi();
   let tv = ''; if (x && !x.erro && !x.aplicada) { try { const t = autoImplantar_(props, true); tv = !t ? '' : t.ok != null ? `\n📺 TVs: ${t.ok} link(s) já na versão mais nova ✅` : t.feitas && t.feitas.length ? `\n📺 TVs: ${t.feitas.length} link(s) atualizado(s) agora ✅` : `\n📺 TVs: esta conta (${contaAtual_()}) não é a que criou o link das TVs — abra a planilha com a conta que criou e clique aqui de novo.`; } catch (e) { tv = '\n📺 TVs: ' + e; } }
-  ui.alert(!x ? 'Atualização automática desligada: falta o token do GitHub (menu 🔄 Atualização automática: configurar).' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ v${x.de} → v${x.para} aplicada.\n${x.impl.join('\n')}` : `Código já está na versão mais nova (v${VERSAO_CODIGO}).` + tv);
+  ui.alert(!x ? 'Atualização automática desligada: falta o token do GitHub (menu 🔄 Atualização automática: configurar).' : x.erro ? '❌ ' + x.erro : x.aplicada ? `✅ ${versaoTxt_(x.de)} → ${versaoTxt_(x.para)} aplicada.\n${x.impl.join('\n')}` : `Código já está na versão mais nova (${versaoTxt_(VERSAO_CODIGO)}).` + tv);
 }
 
 // ===================== v212: FILA DO MOVIMENTA (toda proposta do sistema → "Falta cadastrar") =====================
-// Pedido do Kalyl (29/11): toda proposta que entra no sistema (PF do ASI com pasta no Drive + PME do Planium) já vai para a aba "Fila MoviMenta".
-// A situação de cada uma é calculada sozinha a partir do que a Hapvida diz e do que está no MoviMenta (coluna "Status no MoviMenta"):
-//   ⏳ Falta cadastrar · 🔁 Falta mover para Implantada · 🔁 Falta marcar Cancelada · 🙋 Precisa de humano (Validação SISWEB) · ✅ OK no MoviMenta · ⛔ NÃO cadastrar (outra promotoria).
-// Quando a API do MoviMenta chegar (chave em MOVIMENTA_API_KEY), movimentaEnviar_ cadastra/atualiza cada linha sozinha, sem duplicar (procura antes por
-// nº da proposta e CPF/CNPJ) e com o selo Projeto Hapvida. CPF/CNPJ NÃO ficam nesta aba: vêm da planilha "00 - Dados para cadastro" da pasta do Drive.
-// v213: as 3 abas (Fila / Propostas / Pendências MoviMenta) viraram UMA só: "MoviMenta". As duas antigas ficam ocultas (não apagadas), só como histórico.
+
 const ABA_MM_FILA = 'MoviMenta', ABA_MM_FILA_ANTIGA = 'Fila MoviMenta', ABA_MM_PROP = 'Propostas MoviMenta', ABA_MM_PEND = 'Pendências MoviMenta', ABA_MM_DADOS = '_movimenta_dados';
 const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito? (✔)', 'Nº proposta', 'Data da proposta', 'Tipo', 'Cliente', 'Equipe', 'Vendedor(a)', 'Situação na Hapvida',
   'Status no MoviMenta (hoje)', 'Lançar como', 'Projeto Hapvida', 'Vigência / implantação', 'Plano', 'Valor mensal', 'Vidas', 'Cadastro completo?', 'Anexos no MoviMenta',
-  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação', 'ID MoviMenta'];   // v221: + ID MoviMenta (fim da URL da proposta no painel)   // v215: + #, Quando, Data da proposta, Projeto Hapvida
+  'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação', 'ID MoviMenta'];
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
-  excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)' };   // v305 (Kalyl 04/12): outra promotoria que entrou no MoviMenta depois de 04/12 → tarefa de excluir
+  excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)' };
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10019,7 +9634,7 @@ function movimentaDadosPF_(nu, d) {
   const ids = n > 1 ? a.getRange(2, 1, n - 1, 1).getValues().map(x => String(x[0])) : [], k = ids.indexOf(String(nu)), lin = k >= 0 ? k + 2 : n + 1;
   garantirLinhas_(a, lin); a.getRange(lin, 1, 1, 6).setValues([[String(nu), d.plano || '', Number(d.valor) || '', Number(d.vidas) || '', d.dados || '', new Date()]]);
 }
-// v244 (Kalyl 02/12): propostas PF da planilha da Verus que precisam do link da planilha de dados (para conferir nome e documento)
+
 const DADOS_LINK_BATE = ['4838057', '4810465', '4823025', '4815638', '4809089', '4814423', '4830783', '4829240', '4831982', '4813545', '4828968', '4831812',
   '4806775', '4826150', '4813524', '4824710', '4832185', '4814574', '4798824', '4804162', '4805263', '4809898'];
 /** v244: grava em _movimenta_dados o link da "00 - Dados para cadastro" (e plano/valor/vidas lidos dela) das propostas da lista que ainda não têm. Não grava CPF. */
@@ -10053,14 +9668,12 @@ function movimentaLerPorCab_(aba) {
   return v.slice(h + 1).map(r => { const o = {}; cab.forEach((c, i) => { if (c) o[c] = r[i]; }); return o; });
 }
 // ===================== v232: AJUSTE DE CARDS AUTORIZADO PELO KALYL (30/11) =====================
-// PME implantada na Hapvida que estava sem card: o Kalyl indicou o card certo. A proposta é ligada ao card (aba _planium_propostas,
-// coluna "Card — corrigir aqui") e o card vai para IMPLANTADO como GANHO, para contar na meta da vendedora dona do card.
-// Roda 1x por card (fica anotado em AJUSTE_CARDS_FEITO). O valor do card NÃO é mudado aqui (fica o que está no card).
+
 const AJUSTE_CARDS_KALYL = [
   { card: '65583835', proposta: '1018893', cliente: 'JL Elétrica Ltda (PME)', impl: '10/11/2026', vidas: 4 },
   { card: '65907443', proposta: '1281202', cliente: 'Victor Souza Rossini (PME)', impl: '25/11/2026', vidas: 3 },
-  { card: '65462001', proposta: '537763', cliente: 'Anderson Santos Lima (PME · Gileade)', vidas: 4, etapa: 'contrato' },   // em análise na Hapvida → fica/volta em EM CONTRATO
-  // v233 (Kalyl 30/11): proposta viva na Hapvida (aguardando pagamento / assinado / em análise) com o card fora de etapa de meta → EM CONTRATO, valor da proposta
+  { card: '65462001', proposta: '537763', cliente: 'Anderson Santos Lima (PME · Gileade)', vidas: 4, etapa: 'contrato' },
+
   { card: '65890264', proposta: '4823760', cliente: 'José Josival Lino Soares', etapa: 'contrato', valor: 273.48 },
   { card: '65688169', proposta: '4811947', cliente: 'Beatriz Agustinho Ferreira Ribeiro', etapa: 'contrato', valor: 340.76 },
   { card: '65307854', proposta: '1074571', cliente: 'Vitor da Fonseca Doria da Silva (PME)', etapa: 'contrato', valor: 131.20 },
@@ -10069,48 +9682,45 @@ const AJUSTE_CARDS_KALYL = [
   { card: '65172619', proposta: '4781246', cliente: 'Anderson Luiz da Silva', etapa: 'contrato', valor: 301.58 },
   { card: '65272011', proposta: '4790462', cliente: 'Mariana Pontes Arão', etapa: 'contrato', valor: 171.09 },
   { card: '65301781', proposta: '4791335', cliente: 'Katia Patricia Queiroz dos Santos', etapa: 'contrato', valor: 271.44 },
-  // v236 (Kalyl 30/11)
+
   { card: '66046274', proposta: '4832927', cliente: 'Marcelo Wesley da Silva Lira', impl: 'Hapvida (Processado)', vidas: 1, valor: 385.30 },
   { card: '65552736', proposta: '4811744', cliente: 'Breno Brisola', impl: 'Hapvida', valor: 356.48 },
   { card: '65691862', proposta: '4813524', cliente: 'Talita Jeronima Silva Santos Jangrossi', impl: 'Hapvida', valor: 261.45 },
   { card: '65671785', proposta: '4811865', cliente: 'Andreina Lohana Rubens da Costa', impl: 'Hapvida', valor: 454.31 },
-  // v241 (Kalyl 02/12, bate de produção Mogi + Verus): cada card no lugar certo, valor = ASI/Planium
-  // PF Processadas no ASI com o card parado em Contato inicial → IMPLANTADO
+
   { chave: '65889081#v241', card: '65889081', proposta: '4830783', cliente: 'Tathiana', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 453.60, pedido: '02/12' },
   { chave: '65999756#v241', card: '65999756', proposta: '4829240', cliente: 'Samara / Marckson', impl: '27/11/2026 (ASI Processado)', vidas: 1, valor: 346.32, pedido: '02/12' },
   { chave: '66005560#v241', card: '66005560', proposta: '4831982', cliente: 'Natália Vitoriano', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 297.66, pedido: '02/12' },
   { chave: '65921875#v241', card: '65921875', proposta: '4831812', cliente: 'Roseli Lima', impl: '27/11/2026 (ASI Processado)', vidas: 1, valor: 758.17, pedido: '02/12' },
   { chave: '65988958#v241', card: '65988958', proposta: '4832185', cliente: 'Kayo Cezar', impl: '28/11/2026 (ASI Processado)', vidas: 1, valor: 441.02, pedido: '02/12' },
   { chave: '66027846#v241', card: '66027846', proposta: '4838057', cliente: 'Thais Mascarenhas', impl: '02/12/2026 (ASI Processado)', vidas: 1, valor: 195.66, pedido: '02/12' },
-  // PME implantadas no Planium com o card ainda em Em contrato → IMPLANTADO
+
   { chave: '65746960#v241', card: '65746960', proposta: '1261000', cliente: 'Andre Luis Zanetti Ltda (PME)', impl: '01/12/2026 (Planium)', vidas: 2, valor: 1181.00, pedido: '02/12' },
   { chave: '65307854#v241', card: '65307854', proposta: '1074571', cliente: 'Vitor da Fonseca Doria da Silva (PME)', impl: '01/12/2026 (Planium)', vidas: 1, valor: 131.20, pedido: '02/12' },
   { chave: '65324930#v241', card: '65324930', proposta: '917349', cliente: 'Humanamente Espaço de Terapias (PME)', impl: '09/11/2026 (Planium)', vidas: 4, valor: 725.66, pedido: '02/12' },
   { chave: '65533289#v241', card: '65533289', proposta: '1026388', cliente: 'Luciano Tossato Junior (PME)', impl: '12/11/2026 (Planium)', vidas: 2, valor: 403.36, pedido: '02/12' },
   { chave: '65629098#v241', card: '65629098', proposta: '1160511', cliente: 'Paulo Miranda de Oliveira (PME)', impl: '02/12/2026 (Planium)', vidas: 3, valor: 669.00, pedido: '02/12' },
   { chave: '65768578#v241', card: '65768578', proposta: '1180118', cliente: 'Eude Sebastião da Silva (PME)', impl: '20/11/2026 (Planium)', vidas: 1, valor: 253.53, pedido: '02/12' },
-  // Cards em IMPLANTADO que NÃO implantaram → saem de Implantado
+
   { chave: '65673063#v241', card: '65673063', proposta: '4811317', cliente: 'Veronica', etapa: 'contrato', valor: 373.51, pedido: '02/12', motivo: 'Hapvida: aguardando confirmação do cliente — ainda não implantou' },
   { chave: '65481821#v241', card: '65481821', proposta: '1125490', cliente: 'Gisele Soares da Silva (PME)', etapa: 'contrato', valor: 1155.18, pedido: '02/12', motivo: 'Planium: em pendência — ainda não implantou' },
   { chave: '65449751#v241', card: '65449751', proposta: '4797775', cliente: 'Kelly Cristina', etapa: 'perdido', pedido: '02/12', motivo: 'Hapvida: cancelada por falta de pagamento' },
   { chave: '66106753#v241', card: '66106753', proposta: '4814574', cliente: 'Samia Pereira Mesquita', etapa: 'perdido', pedido: '02/12', motivo: 'card duplicado — a mesma venda já está no card 65738963 (Sophia Bondioli, Implantado)', religar: '65738963' },
 ];
-// v233 (Kalyl 30/11: "as de outubro precisam contar na meta deles pois não pagamos essas vendas"): card → mês da meta em que conta
-// (vale para o Desempenho — Projeto Hapvida e para o Painel de Implantação; sai do mês original)
+
 const META_MES_FORCADO = {
-  '65165335': '2026-11', '65274261': '2026-11', '65278224': '2026-11',   // implantadas em outubro (Isabelly, Joselita, Andrielli/Tiago)
-  '65165660': '2026-11',                                                  // Kaellen — Em contrato, lead de outubro
-  '65307854': '2026-11', '65333518': '2026-11', '65172619': '2026-11', '65272011': '2026-11', '65301781': '2026-11',   // leads de outubro que voltam para Em contrato
-  '65176293': '2026-11', '65211809': '2026-11', '65328724': '2026-11', '65332343': '2026-11', '65390068': '2026-11', '65639715': '2026-11',   // v234: Em contrato com lead de outubro (Jairo, Rafael, Julia, Maria, Daniele, Marcela)
-  '65629098': '2026-11', '66027846': '2026-11', '65746960': '2026-11', '65307854': '2026-11',   // v241 (Kalyl 02/12): implantadas em 01–02/12 contam na meta de novembro (Paulo, Thais, Andre, Vitor Doria)
+  '65165335': '2026-11', '65274261': '2026-11', '65278224': '2026-11',
+  '65165660': '2026-11',
+  '65307854': '2026-11', '65333518': '2026-11', '65172619': '2026-11', '65272011': '2026-11', '65301781': '2026-11',
+  '65176293': '2026-11', '65211809': '2026-11', '65328724': '2026-11', '65332343': '2026-11', '65390068': '2026-11', '65639715': '2026-11',
+  '65629098': '2026-11', '66027846': '2026-11', '65746960': '2026-11', '65307854': '2026-11',
 };
-// v233: propostas que ficam EM ANÁLISE no MoviMenta mesmo se a Hapvida cancelar (a automação não manda Cancelada)
+
 const MM_MANTER_ANALISE = { '4790542': 1, '4803331': 1, '4818696': 1, '4781246': 1, '4790462': 1, '4791335': 1, '4823760': 1, '4811947': 1, '1074571': 1, '4781098': 1 };
-// v235 (Kalyl 30/11): venda sem card → a automação CRIA o card (dados do cliente lidos da aba MoviMenta na hora; nada pessoal fica no código)
+
 const CRIAR_CARDS_KALYL = [
-  { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia', dup: '65738963' },   // v241: já existia no card 65738963 → o card criado sai (Perdido, duplicado)
-  // v236 (Kalyl 30/11): PME implantadas sem card → usuário Kalyl Soares, no guarda-chuva da equipe (conta no total da equipe, não de uma vendedora)
-  // v240 (01/12): as vendedoras confirmaram as donas → saem do Kalyl
+  { proposta: '4814574', vend: 'Samia Pereira Mesquita', valor: 353.60, vidas: 2, impl: '13/11/2026', obs: 'venda da própria vendedora Samia', dup: '65738963' },
+
   { proposta: '888832', vend: 'Wanderleia Gugel Soares', valor: 394.43, vidas: 2, impl: '12/11/2026', pme: true },
   { proposta: '1163857', vend: 'Karoline Souza da Silva', valor: 880.26, vidas: 5, impl: '19/11/2026', pme: true },
   { proposta: '1295334', vend: 'Karoline Souza da Silva', valor: 437.65, vidas: 3, impl: '26/11/2026', pme: true },
@@ -10122,9 +9732,9 @@ function prUsuarioKalyl_(props) {
   props.setProperty('PIPERUN_USER_KALYL', String(u.id)); return Number(u.id);
 }
 /** v237: valor da PME lido do contrato (PDF do Planium no Drive) → guardado em PME_VALOR_<proposta>. */
-function valorGestor_(c) { const v = Number(c.valor) || Number(PropertiesService.getScriptProperties().getProperty('PME_VALOR_' + c.proposta) || 0) || 0; return v >= 50 ? v : 0; }   // v238: < R$ 50 não é valor de plano
+function valorGestor_(c) { const v = Number(c.valor) || Number(PropertiesService.getScriptProperties().getProperty('PME_VALOR_' + c.proposta) || 0) || 0; return v >= 50 ? v : 0; }
 function pmeValoresDoContrato_(props) {
-  // v238: a leitura automática pegou o valor errado (R$ 1,00 da US). Desfaz: apaga o valor ruim e zera o card; não lê mais sozinho.
+
   CRIAR_CARDS_KALYL.filter(c => c.pme).forEach(c => { const k = 'PME_VALOR_' + c.proposta, v = Number(props.getProperty(k) || 0);
     if (props.getProperty(k) && v < 50) { props.deleteProperty(k);
       try { const f = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'), r = f[c.proposta]; if (r && r.card) { pr_('put', '/deals/' + r.card, { value: 0 }); r.valor = 0; props.setProperty('CRIAR_CARDS_FEITO', JSON.stringify(f)); } } catch (e) { Logger.log('PME valor (desfaz) ' + c.proposta + ': ' + e); } } });
@@ -10174,21 +9784,21 @@ function mmContratoPME_(props, t0) {
   const a = ss.getSheetByName(ABA_PLANIUM_PROP), pastaDe = {};
   if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { if (r[1] && r[13]) pastaDe[String(r[1])] = String(r[13]); });
   const alvo = movimentaLerPorCab_(aba).filter(o => String(o['Tipo']) === 'PME' && String(o['Nº proposta'] || '').trim() && !/^✅/.test(String(o['SITUAÇÃO'] || ''))).map(o => String(o['Nº proposta']).trim())
-    .filter(nu => pastaDe[nu] && !(mapa[nu] && mmPlanoValido_(mapa[nu].plano)) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));   /* v270: tenta até achar (1 vez a cada 30 min), sem limite de tentativas */
+    .filter(nu => pastaDe[nu] && !(mapa[nu] && mmPlanoValido_(mapa[nu].plano)) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));
   if (!alvo.length) return;
   const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, num = t => Number(String(t).replace(/\./g, '').replace(',', '.')) || 0;
   alvo.slice(0, 3).forEach(nu => { if (t0 && Date.now() - t0 > 200000) return; let tmp = ''; const m = mapa[nu] = mapa[nu] || {}; m.tent = (m.tent || 0) + 1; m.tts = Date.now();
     try {
-      const it = DriveApp.getFolderById(pastaDe[nu].replace(/.*folders\//, '').replace(/[?#].*$/, '')).getFilesByName('01 - Contrato (proposta) Planium.pdf'); if (!it.hasNext()) { m.tent--; return; }   /* PDF ainda não baixado: tenta de novo depois */
+      const it = DriveApp.getFolderById(pastaDe[nu].replace(/.*folders\//, '').replace(/[?#].*$/, '')).getFilesByName('01 - Contrato (proposta) Planium.pdf'); if (!it.hasNext()) { m.tent--; return; }
       const cp = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v2/files/${it.next().getId()}/copy?convert=true&ocr=true&ocrLanguage=pt`, { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true, payload: JSON.stringify({ title: 'tmp-plano-' + nu }) });
       tmp = (JSON.parse(cp.getContentText() || '{}').id) || ''; if (!tmp) return;
       const linhas = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${tmp}/export?mimeType=text%2Fplain`, { headers: H, muteHttpExceptions: true }).getContentText().split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
       const prox = k => { for (let j = k + 1; j < Math.min(linhas.length, k + 4); j++) if (linhas[j]) return linhas[j]; return ''; };
       let planos = [];
-      linhas.forEach((l, k) => { const a1 = l.match(/^Nome do plano:?\s*(.*)$/i) || l.match(/^(?:Plano|Produto)(?: contratado)?:\s*(.+)$/i); if (!a1) return; const v = (a1[1] || '').trim() || prox(k); if (v && !/^(tot|vidas|copart|abrang)/i.test(v) && mmPlanoValido_(v)) planos.push(v.slice(0, 120)); });   /* v273: Ramilly pegou "Reg. ANS" */   /* v270: nome na mesma linha ou na de baixo */
-      if (!planos.length) linhas.forEach(l => { const a2 = l.match(/\b((?:NOSSO PLANO|NOSSO M[EÉ]DICO|SMART|PLENO|MIX|COMPLETO|ESSENCIAL|PREMIUM|HAPVIDA)\b[^,;]{0,80}\b(?:ENF|APT|APTO|APART\w*|ENFERMARIA)\b[^,;]{0,40})/i); if (a2) planos.push(a2[1].trim().slice(0, 120)); });   /* v270: nome do produto em qualquer linha (ex.: SMART FLEX SP I VJ AHO CCF ENF) */
+      linhas.forEach((l, k) => { const a1 = l.match(/^Nome do plano:?\s*(.*)$/i) || l.match(/^(?:Plano|Produto)(?: contratado)?:\s*(.+)$/i); if (!a1) return; const v = (a1[1] || '').trim() || prox(k); if (v && !/^(tot|vidas|copart|abrang)/i.test(v) && mmPlanoValido_(v)) planos.push(v.slice(0, 120)); });
+      if (!planos.length) linhas.forEach(l => { const a2 = l.match(/\b((?:NOSSO PLANO|NOSSO M[EÉ]DICO|SMART|PLENO|MIX|COMPLETO|ESSENCIAL|PREMIUM|HAPVIDA)\b[^,;]{0,80}\b(?:ENF|APT|APTO|APART\w*|ENFERMARIA)\b[^,;]{0,40})/i); if (a2) planos.push(a2[1].trim().slice(0, 120)); });
       const vals = []; linhas.forEach((l, k) => { const v1 = l.match(/^Tot\/?\s*plano\s*(?:R\$\s*)?([\d.]+,\d{2})?/i); if (!v1) return; const v = v1[1] || (prox(k).match(/^(?:R\$\s*)?([\d.]+,\d{2})$/) || [])[1]; if (v) vals.push(num(v)); });
-      if (!planos.length) try {   /* v270: não achou → guarda as linhas com "plano" (sem números longos) na aba _mm_busca para conferência */
+      if (!planos.length) try {
         const ab = abaOculta_('_mm_busca', ['Proposta', 'Fonte', 'Linha', 'Lido em']), q = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
         const dbg = linhas.map((l, k) => /plano|produto|acomoda|segmenta/i.test(l) ? [nu, 'contrato (sem plano) p1', (l + ' | ' + prox(k)).replace(/\d[\d.\-\/]{7,}\d/g, '•••').slice(0, 300), q] : null).filter(Boolean).slice(0, 40);
         if (dbg.length) ab.getRange(ab.getLastRow() + 1, 1, dbg.length, 4).setValues(dbg); } catch (e) {}
@@ -10201,9 +9811,9 @@ function mmContratoPME_(props, t0) {
   props.setProperty('MM_CONTRATO', JSON.stringify(mapa)); __MM_CT = mapa;
 }
 /** v236: vendas do gestor (Kalyl) que contam no total da equipe no ciclo atual: { 'Consolação': { qtd, valor, vidas } }. */
-function gestorForaPorUnidade_() {   /* v300: no fechamento pela base do MoviMenta, o que não tem vendedora (ou é de quem não está mais na tela) soma no total da equipe */
+function gestorForaPorUnidade_() {
   try { const B = mmBaseCiclo_(new Date()); if (B.manda) { const out = {}, naTela = {}; (CFG.UNIDADES || []).forEach(u => vendTela_(u).forEach(v => { naTela[v] = 1; }));
-      Object.keys(B.equipe).forEach(e => { const s = B.equipe[e].semVend, h = B.equipe[e].semVendHap; out[e] = { qtd: s[0], valor: s[1], vidas: s[2], hap: [h[0], h[1], h[2]] }; });   // v309: + parte Hapvida (vai no card Projeto Hapvida da TV)
+      Object.keys(B.equipe).forEach(e => { const s = B.equipe[e].semVend, h = B.equipe[e].semVendHap; out[e] = { qtd: s[0], valor: s[1], vidas: s[2], hap: [h[0], h[1], h[2]] }; });
       Object.keys(B.vend).forEach(v => { if (naTela[v]) return; const X = B.vend[v], o = out[X.equipe] = out[X.equipe] || { qtd: 0, valor: 0, vidas: 0, hap: [0, 0, 0] }; [X.hap, X.fora].forEach(t => { o.qtd += t[0]; o.valor += t[1]; o.vidas += t[2]; }); [0, 1, 2].forEach(i => { o.hap[i] += X.hap[i]; }); });
       return out; } } catch (e) { Logger.log('Base MoviMenta (sem vendedora): ' + e); }
   return gestorForaPorUnidadePR_();
@@ -10218,18 +9828,18 @@ function gestorForaPorUnidadePR_() {
 }
 function criarCardsKalyl_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) {}
-  try { pmeValoresDoContrato_(props); } catch (e) { Logger.log('PME valores: ' + e); }   // v237
+  try { pmeValoresDoContrato_(props); } catch (e) { Logger.log('PME valores: ' + e); }
   const falta = CRIAR_CARDS_KALYL.filter(c => !c.dup && !(feito[c.proposta] && feito[c.proposta].card && feito[c.proposta].ok && (feito[c.proposta].dono || (c.gestor ? 'kalyl' : c.vend)) === (c.gestor ? 'kalyl' : c.vend) && (!c.pme || !valorGestor_(c) || feito[c.proposta].valor === valorGestor_(c)))); if (!falta.length) return;
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), mm = {}; try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { mm[String(o['Nº proposta'] || '').trim()] = o; }); } catch (e) {}
   falta.forEach(c0 => {
-    const c = Object.assign({}, c0, { valor: valorGestor_(c0) });   // v237: PME → valor lido do contrato
+    const c = Object.assign({}, c0, { valor: valorGestor_(c0) });
     const r = feito[c.proposta] = feito[c.proposta] || { tent: 0 }; r.tent++; r.ts = Date.now();
-    if (r.card && r.ok) r.tent = Math.min(r.tent, 1);   // v239: card já criado — só atualizar o valor
+    if (r.card && r.ok) r.tent = Math.min(r.tent, 1);
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
       const dono = c.gestor ? { id: prUsuarioKalyl_(props) } : mapaV[c.vend]; if (!dono || !dono.id) { r.msg = (c.gestor ? 'não achei o usuário Kalyl' : 'vendedora') + ' no PipeRun'; return; }
-      const o = mm[c.proposta] || {}, nome = String(o['Cliente'] || 'Cliente').trim().replace(/^\d{8}\s+/, '').replace(/\s+\d{11,14}$/, '').replace(/\s*\(PME\)\s*$/i, '') || 'Cliente',   // v236: sem CPF/CNPJ no nome
+      const o = mm[c.proposta] || {}, nome = String(o['Cliente'] || 'Cliente').trim().replace(/^\d{8}\s+/, '').replace(/\s+\d{11,14}$/, '').replace(/\s*\(PME\)\s*$/i, '') || 'Cliente',
         tel = String(o['Telefone'] || '').replace(/\D/g, ''), mail = String(o['E-mail'] || '').trim();
       const uni = c.gestor ? (CFG.UNIDADES || []).find(u => u.nome === c.unidade) : unidadeDe_(c.vend), fu = funilUnidade_(props, uni), pipe = fu.pipeline || Number(props.getProperty('PIPERUN_PIPELINE'));
       const dest = prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipe}`)).find(e => /implantad/.test(semAcento_(String(e.name || ''))));
@@ -10243,7 +9853,7 @@ function criarCardsKalyl_(props) {
         try { pr_('post', '/notes', { deal_id: Number(r.card), text: `✅ <b>Venda implantada na Hapvida</b> — proposta ${c.proposta}${c.pme ? ' (PME, Planium)' : ''} · ${c.vidas} vida(s)${c.valor ? ' · ' + brl_(c.valor) + '/mês' : ''} · implantada em ${c.impl}${c.obs ? ' · ' + esc_(c.obs) : ''}${c.gestor ? ' · conta no total da equipe ' + esc_(c.unidade) : ''}.<br>Card criado pela automação a pedido do Kalyl (30/11).` }); } catch (e) {}
       }
       let g = pr_('get', '/deals/' + r.card), d = (g && g.data && (g.data.data || g.data)) || {};
-      if (Number(d.owner_id) !== Number(dono.id) || Number(d.pipeline_id) !== Number(pipe)) {   // v240: troca a dona (e o funil da equipe dela)
+      if (Number(d.owner_id) !== Number(dono.id) || Number(d.pipeline_id) !== Number(pipe)) {
         pr_('put', '/deals/' + r.card, { owner_id: Number(dono.id), pipeline_id: Number(pipe), stage_id: Number(dest.id) });
         try { pr_('post', '/notes', { deal_id: Number(r.card), text: `👤 Venda da <b>${esc_(c.vend || 'Kalyl')}</b> (confirmado pela vendedora, autorizado pelo Kalyl em 01/12) — card movido para o funil da equipe dela.` }); } catch (e) {}
         g = pr_('get', '/deals/' + r.card); d = (g && g.data && (g.data.data || g.data)) || {};
@@ -10260,9 +9870,9 @@ function criarCardsKalyl_(props) {
 }
 function ajusteCardsKalyl_(props) {
   if (!props.getProperty('PIPERUN_TOKEN')) return;
-  try { criarCardsKalyl_(props); } catch (e) { Logger.log('Criar cards (Kalyl): ' + e); }   // v235
+  try { criarCardsKalyl_(props); } catch (e) { Logger.log('Criar cards (Kalyl): ' + e); }
   let feito = {}; try { feito = JSON.parse(props.getProperty('AJUSTE_CARDS_FEITO') || '{}'); } catch (e) {}
-  const K = a => a.chave || a.card;   // v241: o mesmo card pode ter um 2º ajuste (chave própria)
+  const K = a => a.chave || a.card;
   const falta = AJUSTE_CARDS_KALYL.filter(a => !feito[K(a)] || feito[K(a)].ok !== true); if (!falta.length) return;
   const etapas = {}, lista = p => { if (!etapas[p]) etapas[p] = prLista_(pr_('get', `/stages?show=200&pipeline_id=${p}`)); return etapas[p]; };
   const ler = id => { const j = pr_('get', '/deals/' + id); return (j && j.data && (j.data.data || j.data)) || {}; };
@@ -10271,16 +9881,16 @@ function ajusteCardsKalyl_(props) {
     if (r.tent > 3) { r.msg = 'desisti após 3 tentativas: ' + (r.msg || ''); return; }
     try {
       const d = ler(a.card); if (!d.id) { r.msg = 'não achei o card'; return; }
-      if (a.etapa === 'perdido') { ajusteCardPerdido_(props, a, d, r, lista, ler); return; }   // v241
+      if (a.etapa === 'perdido') { ajusteCardPerdido_(props, a, d, r, lista, ler); return; }
       const alvo = a.etapa === 'contrato' ? /em contrato/ : /implantad/, dest = lista(d.pipeline_id).find(e => alvo.test(semAcento_(String(e.name || ''))));
       if (!dest) { r.msg = 'o funil do card não tem a etapa ' + (a.etapa === 'contrato' ? 'EM CONTRATO' : 'IMPLANTADO'); return; }
       const jaOk = Number(d.stage_id) === Number(dest.id) && situacaoDeal_(d) === 'Ganha';
-      if (a.valor && Math.abs(valorDeal_(d) - a.valor) >= 0.01) { pr_('put', '/deals/' + a.card, { value: a.valor }); try { marcarValorAuto_(a.card, a.valor, Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + '|kalyl'); } catch (e) {} }   // v233
+      if (a.valor && Math.abs(valorDeal_(d) - a.valor) >= 0.01) { pr_('put', '/deals/' + a.card, { value: a.valor }); try { marcarValorAuto_(a.card, a.valor, Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + '|kalyl'); } catch (e) {} }
       if (!jaOk) {
-        if (situacaoDeal_(d) !== 'Aberta') pr_('put', '/deals/' + a.card, { status: 0 });          // reabre (estava perdido/ganho)
+        if (situacaoDeal_(d) !== 'Aberta') pr_('put', '/deals/' + a.card, { status: 0 });
         if (Number(d.stage_id) !== Number(dest.id)) pr_('put', '/deals/' + a.card, { stage_id: Number(dest.id) });
         pr_('put', '/deals/' + a.card, { status: modeloGanho_(props, lerFotoFunil_()) });
-      }              // ganho, igual aos outros implantados
+      }
       const g = ler(a.card), et = (lista(g.pipeline_id).find(e => Number(e.id) === Number(g.stage_id)) || {}).name || '';
       try { pr_('post', '/notes', { deal_id: Number(a.card), text: `${a.impl ? '✅' : '↩️'} <b>${a.impl ? 'Venda implantada na Hapvida' : 'Venda em andamento na Hapvida'}</b> — ${esc_(a.cliente)} · proposta ${a.proposta}${a.vidas ? ' · ' + a.vidas + ' vida(s)' : ''}${a.valor ? ' · ' + brl_(a.valor) + '/mês' : ''}${a.impl ? ' · implantada em ' + a.impl : ''}${META_MES_FORCADO[a.card] ? ' · conta na meta de novembro' : ''}${a.motivo ? '<br>' + esc_(a.motivo) + ' → card volta para EM CONTRATO (sai de Implantado).' : ''}<br>Card ajustado pela automação a pedido do Kalyl (${a.pedido || '30/11'})${a.motivo ? '' : ' para contar na meta'}.` }); } catch (e) {}
       r.ok = alvo.test(semAcento_(et)) && situacaoDeal_(g) === 'Ganha';
@@ -10294,13 +9904,13 @@ function ajusteCardsKalyl_(props) {
 function ajusteCardPerdido_(props, a, d, r, lista, ler) {
   const dest = lista(d.pipeline_id).find(e => ehEtapaPerdido_(String(e.name || '')));
   if (situacaoDeal_(d) !== 'Perdida' || (dest && Number(d.stage_id) !== Number(dest.id))) {
-    if (situacaoDeal_(d) === 'Ganha') pr_('put', '/deals/' + a.card, { status: 0 });   // PipeRun: ganho → aberto → perdido
+    if (situacaoDeal_(d) === 'Ganha') pr_('put', '/deals/' + a.card, { status: 0 });
     const m = modeloPerda_(props, lerFotoFunil_()), corpo = { status: m.status }; if (dest) corpo.stage_id = Number(dest.id);
     if (m.campo && m.motivo !== '') corpo[m.campo] = isNaN(Number(m.motivo)) ? m.motivo : Number(m.motivo);
     try { pr_('put', '/deals/' + a.card, corpo); } catch (e) { if (!m.campo) throw e; delete corpo[m.campo]; pr_('put', '/deals/' + a.card, corpo); }
     try { pr_('post', '/notes', { deal_id: Number(a.card), text: `❌ <b>Saiu de Implantado</b> — ${esc_(a.cliente)} · proposta ${a.proposta}<br>${esc_(a.motivo || '')}.<br>Card ajustado pela automação a pedido do Kalyl (${a.pedido || ''}) para não inflar a meta.` }); } catch (e) {}
   }
-  if (a.religar) {   // a proposta do ASI passa a apontar para o card que fica
+  if (a.religar) {
     try { const ab = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (ab && ab.getLastRow() > 1) { const v = ab.getRange(2, 1, ab.getLastRow() - 1, 8).getValues();
       v.forEach((x, i) => { if (String(x[0]) === a.proposta && String(x[7]) === a.card) ab.getRange(i + 2, 8).setValue(a.religar); }); } } catch (e) {}
   }
@@ -10320,16 +9930,16 @@ function mmRecadastrar_(props) {
     delete st[nu]; delete err[nu]; feito[nu] = Date.now(); });
   props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_RECAD_FEITO', JSON.stringify(feito));
 }
-function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem status no MoviMenta → cadastra já pela API · v266: também TODA linha "Falta cadastrar" com pasta (sem prazo)
+function mmUrgenteEnviar_(props) {
   if (!props.getProperty('MOVIMENTA_API_KEY')) return;
-  try { mmRecadastrar_(props); } catch (e) { Logger.log('Recadastrar: ' + e); }   /* v270 */
+  try { mmRecadastrar_(props); } catch (e) { Logger.log('Recadastrar: ' + e); }
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
   let tent = {}; try { tent = JSON.parse(props.getProperty('MM_AUTO_TENT') || '{}'); } catch (e) {}
   const auto = mmFaltando_().comPasta, t0 = Date.now(); let mudou = false;
   movimentaLerPorCab_(aba).forEach(o => { const nu = String(o['Nº proposta'] || '').trim();
     if (Date.now() - t0 > 40000) return;
     if ((MM_URGENTE.indexOf(nu) < 0 && auto.indexOf(nu) < 0) || String(o['Status no MoviMenta (hoje)'] || '').trim() || !String(o['Equipe'] || '').trim()) return;
-    if (MM_URGENTE.indexOf(nu) < 0 && tent[nu] && Date.now() - tent[nu] < 30 * 60000) return;   /* automático: no máximo 1 tentativa a cada 30 min por proposta */
+    if (MM_URGENTE.indexOf(nu) < 0 && tent[nu] && Date.now() - tent[nu] < 30 * 60000) return;
     tent[nu] = Date.now(); mudou = true;
     const x = movimentaEnviar_(props, nu); props.setProperty('MM_TESTE_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' · urgente ' + nu + ': ' + (!x ? 'nada enviado' : x.erro ? '❌ ' + x.erro : (x.msgs || []).join(' | ') || 'sem retorno')); });
   if (mudou) { const vivos = {}; auto.concat(MM_URGENTE).forEach(nu => { if (tent[nu]) vivos[nu] = tent[nu]; }); props.setProperty('MM_AUTO_TENT', JSON.stringify(vivos)); }
@@ -10342,7 +9952,7 @@ function mmPodeSemPasta_(props, nu, o) {
   let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
   return tent[nu] && tent[nu].n >= 4 ? 'pasta não saiu em ~2h de tentativas' : '';
 }
-function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na rodada da automação (que tem acesso ao Drive)
+function movimentaTeste_(props) {
   const teste = props.getProperty('MM_TESTE');
   if (!teste) return;
   props.deleteProperty('MM_TESTE'); let x = null; try { x = movimentaEnviar_(props, teste); } catch (e) { x = { msgs: ['erro: ' + String(e.message || e).slice(0, 120)] }; }
@@ -10350,31 +9960,30 @@ function movimentaTeste_(props) {   // v226/v227: teste pedido pelo menu roda na
 }
 function movimentaFila_(props, forcar) {
   movimentaTeste_(props);
-  if (props.getProperty('MM_FORCAR') === '1') { forcar = true; props.deleteProperty('MM_FORCAR'); }   // v243: proposta urgente acabou de ganhar pasta
+  if (props.getProperty('MM_FORCAR') === '1') { forcar = true; props.deleteProperty('MM_FORCAR'); }
   if (!forcar && Date.now() - Number(props.getProperty('MM_FILA_TS') || 0) < 15 * 60000) return null;
   props.setProperty('MM_FILA_TS', String(Date.now()));
   const ss = SpreadsheetApp.getActive(), ler = (nome, cols) => { const a = ss.getSheetByName(nome); return a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : []; };
   const txt = x => String(x == null ? '' : x).trim(), dt = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy') : txt(x); };
   const nuDe = o => txt(o['Nº proposta'] || o['Nº proposta / orçamento']);
-  // 1) a aba nova "MoviMenta" (ou, na 1ª vez, a antiga "Fila MoviMenta", que é renomeada)
+
   let aba = ss.getSheetByName(ABA_MM_FILA);
   if (!aba && ss.getSheetByName(ABA_MM_FILA_ANTIGA)) { aba = ss.getSheetByName(ABA_MM_FILA_ANTIGA); aba.setName(ABA_MM_FILA); }
   const atual = {}; movimentaLerPorCab_(aba).forEach(o => { const nu = nuDe(o); if (nu) atual[nu] = o; });
-  // v256: RECUPERAÇÃO — a v254/v255 gravou as linhas sem o Nº da proposta. As linhas verdadeiras (vindas do ASI/Planium) guardam o status certo:
-  // devolve o Nº pelo nome do cliente (mesma grafia do ASI/Planium). Linhas "sem pasta no sistema" eram repetições e são ignoradas.
+
   { const semNu = movimentaLerPorCab_(aba).filter(o => !nuDe(o) && txt(o['Cliente']) && !/sem pasta no sistema/i.test(txt(o['Observação'])));
     if (semNu.length) { const porCli = {}, add = (cli, nu) => { const k = semAcento_(txt(cli)); if (k && nu) (porCli[k] = porCli[k] || []).push(nu); };
       ler(ABA_IMPL, IMPL_CAB.length).forEach(r => add(r[1], txt(r[0])));
       ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => add(r[2], txt(r[1]) || txt(r[0])));
       semNu.forEach(o => { const nu = (porCli[semAcento_(txt(o['Cliente']))] || []).find(n => !atual[n]); if (nu) { o['Nº proposta'] = nu; atual[nu] = o; } }); } }
-  // 2) "Propostas MoviMenta" (cadastro de 28/11: status, e-mail, telefone, anexos, 100%?)
+
   const seed = {}; movimentaLerPorCab_(ss.getSheetByName(ABA_MM_PROP)).forEach(o => { nuDe(o).split(/\s*\+\s*/).filter(Boolean).forEach(nu => { seed[nu] = o; }); });
-  // 3) "Pendências MoviMenta" (o que fazer, quem faz, feito?) — uma proposta pode ter "4799471+4823542"
+
   const pend = {}; movimentaLerPorCab_(ss.getSheetByName(ABA_MM_PEND)).forEach(o => { nuDe(o).split(/\s*\+\s*/).filter(Boolean).forEach(nu => {
     const p = pend[nu] = pend[nu] || { faltaDados: '', feitoDados: false, quem: '', mm: '', cli: '', quando: '' }, sec = txt(o['Seção']), feito = o['Feito?'] === true || /^(true|sim|✔)$/i.test(txt(o['Feito?']));
     if (/sisweb/i.test(txt(o['Situação hoje']))) p.mm = 'Validação SISWEB'; else if (/status correto|em an[aá]lise|implantad/i.test(txt(o['Situação hoje'])) && !p.mm) p.mm = /implantad/i.test(txt(o['Situação hoje'])) ? 'Implantada' : 'Em Análise';
     if (!p.cli) p.cli = txt(o['Cliente']).replace(/\s*\(PME\)\s*$/i, '');
-    if (!feito && txt(o['O que precisa ser feito'])) p.det = (p.det ? p.det + ' | ' : '') + txt(o['O que precisa ser feito']);   // v214: detalhe escrito em 28/11
+    if (!feito && txt(o['O que precisa ser feito'])) p.det = (p.det ? p.det + ' | ' : '') + txt(o['O que precisa ser feito']);
     if (/dados faltando/i.test(sec)) { p.faltaDados = '⚠ Faltam: telefone, porte, tipo de empresa e acomodação (ler o contrato na pasta do Drive)'; p.feitoDados = feito; }
     if (txt(o['Quem faz'])) p.quem = txt(o['Quem faz']);
     if (!feito && txt(o['Quando'])) p.quando = txt(o['Quando']);
@@ -10383,24 +9992,23 @@ function movimentaFila_(props, forcar) {
   const ctrl = {}; ler(ABA_IMPL_CTRL, IMPL_CTRL_CAB.length).forEach(r => { if (txt(r[1])) ctrl[txt(r[1])] = r; });
   const orc = {}, orcData = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) { orc[txt(r[7])] = Number(r[6]) || 0; const d = retrabData_(r[1]); if (d && (!orcData[txt(r[7])] || d < orcData[txt(r[7])])) orcData[txt(r[7])] = d; } });
   const dImpl = {}, procASI = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4];
-    if (txt(r[0]) && txt(r[2]) && /processad|autorizad/i.test(txt(r[3]))) procASI[txt(r[2])] = { card: txt(r[0]), st: txt(r[3]), data: r[4] }; });   // v252: Processado no ASI (data da Hapvida), mesmo sem pasta no Drive
+    if (txt(r[0]) && txt(r[2]) && /processad|autorizad/i.test(txt(r[3]))) procASI[txt(r[2])] = { card: txt(r[0]), st: txt(r[3]), data: r[4] }; });
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-  try {   /* v263 (Kalyl 03/12: "nenhuma pode ficar de fora do MoviMenta"): orçamento Processado/Autorizado no histórico do ASI sem card ligado também entra (card achado pelo telefone do lead) */
+  try {
     const telCard = {}; Object.keys(foto).forEach(id => { const t = telChave_(String(foto[id][1] || '').split('|').slice(1).join('|')); if (t && !telCard[t]) telCard[t] = id; });
     ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), cod = parseInt(txt(r[4]), 10); if (!nu || procASI[nu] || HAP_CONFIRMADO.indexOf(cod) < 0 || txt(r[1]) < '2026-10-01') return;
       procASI[nu] = { card: telCard[txt(r[2])] || '', st: txt(r[5]) || 'Processado', data: '', nome: txt(r[8]) }; });
   } catch (e) { Logger.log('MoviMenta (histórico ASI): ' + e); }
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
-  /* v305 (Kalyl 04/12): outra promotoria NÃO pode ficar no MoviMenta — a que entrou depois de 04/12 vira tarefa "EXCLUIR do MoviMenta" nesta aba,
-     sai da TV (régua) e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive (implRenomearStatus_). A que entrou até 04/12 fica (v303). */
+
   const mmB = {}; ler(ABA_MM_BASE, MM_BASE_COLS.length).forEach(r => { const nu = txt(r[0]); if (nu) mmB[nu] = { d: r[1] instanceof Date ? r[1] : retrabData_(r[1]), st: txt(r[6]), cli: txt(r[9]), eq: txt(r[3]) }; });
   let mmExcl = {}; try { mmExcl = JSON.parse(props.getProperty('MM_OUTRA_EXCLUIDA') || '{}'); } catch (e) {}
   const ateOutra = CFG.MM_OUTRA_CONTA_ATE || '2026-12-04', diaTxt = d => d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : '';
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
-  const MM_API_ERR = mmJson_(props, 'MM_API_ERR');   // v253: por que o cadastro automático não subiu (faltam dados / erro)
-  // v253 (Kalyl 03/12): o que a equipe precisa fazer para destravar cada dado que falta (aparece no "O que fazer")
+  const MM_API_ERR = mmJson_(props, 'MM_API_ERR');
+
   const mmDestrava = (o, msg) => { const f = String(msg || '').replace(/^faltam dados:\s*/i, '').split(/\s*,\s*/).filter(Boolean), out = [];
-    f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push('sem equipe: DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda (até lá não conta na TV nem nos painéis)');   /* v291 */
+    f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push('sem equipe: DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda (até lá não conta na TV nem nos painéis)');
       else if (/^(cpf|cnpj)$/i.test(x)) out.push(o.tipo === 'PME' ? 'sem CNPJ no Planium: conferir a proposta' : (o.pasta ? 'sem CPF na pasta do Drive: conferir a ficha' : 'sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta'));
       else if (/e-?mail/i.test(x)) out.push('sem e-mail: preencher a coluna E-mail desta linha');
       else if (/telefone/i.test(x)) out.push('sem telefone: preencher a coluna Telefone desta linha');
@@ -10409,39 +10017,39 @@ function movimentaFila_(props, forcar) {
       else if (/vidas/i.test(x)) out.push('sem vidas: preencher a coluna Vidas desta linha');
       else out.push('falta ' + x); });
     if (!f.length && msg) out.push('o envio automático deu erro (' + String(msg).slice(0, 60) + ') — cadastrar à mão ou esperar a próxima tentativa');
-    if (o.tipo === 'PF' && !o.pasta) {   /* v275 (Kalyl 04/12: "não sobe sozinho, tem que subir sozinho"): PF sem pasta — e-mail, telefone, CPF, plano e vidas VÊM da pasta; ninguém preenche à mão */
+    if (o.tipo === 'PF' && !o.pasta) {
       const eq = out.filter(x => /^sem equipe/.test(x));
       return ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha. Se for urgente (Hapvida já processou ou a pasta demorar ~2h), cadastra antes e a pasta vira a 1ª prioridade.' + (eq.length ? ' ⚠ Única coisa que trava: ' + eq.join('') + '.' : ' Não precisa fazer nada.'); }
     return out.length ? ' ⚠ NÃO SOBE SOZINHO — ' + out.join(' · ') + '. Depois disso a automação cadastra sozinha (ou cadastre à mão e marque Feito ✔).' : ''; };
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
-    if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }   /* v270 */
-    if (MM_VEND_INFORMADA[o.nu] && !o.equipe) { const vi = MM_VEND_INFORMADA[o.nu], u = unidadeDe_(vi); o.vend = primeiroNome_(vi); o.equipe = u ? u.nome : ''; }   /* v291: equipe informada pelo Kalyl */
-    if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo; }   /* v278 */
-    if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
+    if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }
+    if (MM_VEND_INFORMADA[o.nu] && !o.equipe) { const vi = MM_VEND_INFORMADA[o.nu], u = unidadeDe_(vi); o.vend = primeiroNome_(vi); o.equipe = u ? u.nome : ''; }
+    if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo; }
+    if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
     if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
-    if (!mm && MM_API_ST[o.nu]) mm = MM_API_ST[o.nu];   // v221: cadastrada pela API
-    if (!mm && o.outra && mmB[o.nu] && mmB[o.nu].st && mmB[o.nu].st !== 'CANCELADA') mm = mmB[o.nu].st;   // v305: outra promotoria que aparece na base exportada do MoviMenta
-    if (!mm && MM_CANCELADA_INFORMADA[o.nu]) mm = 'Cancelada (não foi ao MoviMenta)';   /* v278: cliente desistiu antes de cadastrar → nada a fazer, nada a enviar */
+    if (!mm && MM_API_ST[o.nu]) mm = MM_API_ST[o.nu];
+    if (!mm && o.outra && mmB[o.nu] && mmB[o.nu].st && mmB[o.nu].st !== 'CANCELADA') mm = mmB[o.nu].st;
+    if (!mm && MM_CANCELADA_INFORMADA[o.nu]) mm = 'Cancelada (não foi ao MoviMenta)';
     let cad = txt(a['Cadastro completo?'] != null ? a['Cadastro completo?'] : s['CADASTRO (100%?)']) || (p.faltaDados && !p.feitoDados ? p.faltaDados : '');
     const feito = a['Feito? (✔)'] === true;
     let sit0 = txt(a['SITUAÇÃO']);
-    // "Feito? ✔" marcado → a automação já anota o resultado e desmarca sozinha
+
     if (feito) {
       if (sit0 === MM_SIT.completar) cad = '✔ 100% OK';
       else if (sit0 === MM_SIT.cancelar) mm = 'Cancelada';
-      else if (sit0 === MM_SIT.excluir && o.outra) mmExcl[o.nu] = Date.now();   // v305: excluída do MoviMenta à mão
+      else if (sit0 === MM_SIT.excluir && o.outra) mmExcl[o.nu] = Date.now();
       else if ([MM_SIT.falta, MM_SIT.mover, MM_SIT.humano].indexOf(sit0) >= 0) mm = alvo || 'Em Análise';
     }
-    cad = cad.replace(/;?\s*sair de Valida[cç][aã]o SISWEB[^;]*/gi, '').trim();   // isso já aparece na SITUAÇÃO (🙋)
+    cad = cad.replace(/;?\s*sair de Valida[cç][aã]o SISWEB[^;]*/gi, '').trim();
     if (/^⚠\s*Falta:?\s*$/i.test(cad)) cad = '✔ 100% OK';
-    if (/^✖/.test(cad)) cad = mm ? '✔ 100% OK' : '';   // "NÃO cadastrada" → a SITUAÇÃO já diz ⏳ Falta cadastrar
+    if (/^✖/.test(cad)) cad = mm ? '✔ 100% OK' : '';
     const sitMM = semAcento_(mm), incompleto = /^⚠/.test(cad);
     if (o.outra && mmExcl[o.nu]) mm = 'Excluída (outra promotoria)';
-    const outraRef = o.outra && mm ? ((mmB[o.nu] || {}).d || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || null) : null;   // v305: data em que entrou no MoviMenta (base exportada) ou da proposta
+    const outraRef = o.outra && mm ? ((mmB[o.nu] || {}).d || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || null) : null;
     const outraExcluir = !!(o.outra && mm && !mmExcl[o.nu] && !/cancel|exclu/i.test(semAcento_(mm)) && !(outraRef && diaTxt(outraRef) <= ateOutra));
     const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
@@ -10450,7 +10058,7 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
         + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
-      [MM_SIT.cancelar]: MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),   /* v288: ação clara na planilha (Kalyl 04/12) */
+      [MM_SIT.cancelar]: MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
@@ -10463,78 +10071,76 @@ function movimentaFila_(props, forcar) {
     const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
-    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));   // v255 (Kalyl 03/12): caixa SÓ onde tem tarefa. ✔ marcado → na rodada confere; deu certo = ✅ OK e a caixa some; achou outro problema = nova tarefa com a caixa desmarcada · v256: corrigido (o comentário da v254 desligava Nº/Data/Tipo/Projeto)
+    put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', (mmContratoMapa_()[String(o.nu)] || {}).plano || o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', (mmContratoMapa_()[String(o.nu)] || {}).valor || MM_VALOR_CONTRATO[String(o.nu)] || o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
-    put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); { let em = txt(a['E-mail'] || s['E-mail']), tl = txt(a['Telefone'] || s['Telefone']);   /* v278 (Kalyl: "máximo de dados"): contrato (pasta) / Planium → lead do card; o que acha fica gravado na linha */
+    put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); { let em = txt(a['E-mail'] || s['E-mail']), tl = txt(a['Telefone'] || s['Telefone']);
       if ((!em || !tl) && o.tipo === 'PME') { __MM_PME = __MM_PME || mmPME_(); const P = __MM_PME[o.nu] || {}; em = em || txt(P.email); tl = tl || txt(P.tel); }
       if ((!em || !tl) && o.tipo === 'PF' && o.pasta && __MM_LEITURAS < 6) { __MM_LEITURAS++; try { const D = mmDadosPF_(o.nu, o.pasta, true); em = em || txt(D['E-mail']); tl = tl || txt(D['Telefone'] || D['Celular']); } catch (e) {} }
       if (!em || !tl) { const LC = contatoDoCard_(cardDoCliente_(o.nu, '', o.cli).card); em = em || LC.email; tl = tl || LC.tel; }
       put('E-mail', em || ''); put('Telefone', tl || ''); }
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
-    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = (txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '').replace(/\s*·?\s*mesmo cliente das propostas\s+—\s*1 registro só no MoviMenta/g, '').replace(/^\s*·\s*/, '');   // v256: tira o aviso vazio gravado pela v255
-    if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');   // v214
+    put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = (txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '').replace(/\s*·?\s*mesmo cliente das propostas\s+—\s*1 registro só no MoviMenta/g, '').replace(/^\s*·\s*/, '');
+    if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');
     put('Observação', obs); put('ID MoviMenta', txt(a['ID MoviMenta']));
     linhas.push(l);
   };
-  // PF — toda proposta do ASI com pasta de implantação no Drive
+
   ler(ABA_IMPL, IMPL_CAB.length).forEach(r => {
-    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]) || cardDoCliente_(nu, '', r[1]).card, f = foto[card],   /* v276: pasta feita sem card → procura de novo em todas as fontes */ d = dPF[nu] || [], st0 = txt(r[3]), st = !/processad|autorizad|cancel|recus/i.test(st0) && procASI[nu] ? procASI[nu].st : st0, stS = semAcento_(st);   // v252: pasta com status antigo (ex.: Aguardando Pagamento) e o ASI já Processado → vale o ASI
-    const cgP = CRIAR_CARDS_KALYL.find(x => x.proposta === nu && x.vend), reg = txt(c[5]) || txt(c[4]), u = (cgP ? unidadeDe_(cgP.vend) : null) || uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);   // v240
+    const nu = txt(r[0]); if (!nu) return; const c = ctrl[nu] || [], card = txt(r[7]) || cardDoCliente_(nu, '', r[1]).card, f = foto[card],     d = dPF[nu] || [], st0 = txt(r[3]), st = !/processad|autorizad|cancel|recus/i.test(st0) && procASI[nu] ? procASI[nu].st : st0, stS = semAcento_(st);
+    const cgP = CRIAR_CARDS_KALYL.find(x => x.proposta === nu && x.vend), reg = txt(c[5]) || txt(c[4]), u = (cgP ? unidadeDe_(cgP.vend) : null) || uniDeReg(reg) || (f ? unidadeDe_(String(f[4] || '')) : null);
     monta({ nu, tipo: 'PF', cli: txt(r[1]), equipe: u ? u.nome : '', vend: cgP && card ? primeiroNome_(cgP.vend) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : txt(c[3]) === '(sem card)' ? '(sem card)' : primeiroNome_(txt(c[3])),
       sitHap: st, alvo: /processad|autorizad/.test(stS) ? 'Implantada' : /cancel|recus/.test(stS) ? 'Cancelada' : 'Em Análise', vig: card && dImpl[card] ? dt(dImpl[card]) : procASI[nu] && procASI[nu].data ? dt(procASI[nu].data) : '',
       plano: txt(d[1]), valor: Number(d[2]) || orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: Number(d[3]) || (card ? vid(card) : ''), pasta: txt(r[2]) ? 'https://drive.google.com/drive/folders/' + txt(r[2]) : '', outra: !!outra[nu] });
   });
-  // v252 (Kalyl 03/12): PF Processada no ASI que ainda NÃO tem pasta no Drive também entra (para mover/cadastrar no MoviMenta)
+
   { const jaPF = {}; linhas.forEach(l => { jaPF[l[MM_C['Nº proposta']]] = 1; });
-    Object.keys(procASI).forEach(nu => { if (jaPF[nu] || !/^\d+$/.test(nu)) return; const x = procASI[nu]; if (!x.card) x.card = cardDoCliente_(nu, x.tel, x.nome).card;   /* v276 */
+    Object.keys(procASI).forEach(nu => { if (jaPF[nu] || !/^\d+$/.test(nu)) return; const x = procASI[nu]; if (!x.card) x.card = cardDoCliente_(nu, x.tel, x.nome).card;
       const f = foto[x.card], u = f ? unidadeDe_(String(f[4] || '')) : null;
       monta({ nu, tipo: 'PF', cli: f ? String(f[1] || '').split('|')[0].trim() : (x.nome || ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: x.st, alvo: 'Implantada',
         vig: x.data ? dt(x.data) : '', plano: '', valor: orc[nu] || (f ? Number(f[5]) || '' : ''), vidas: vid(x.card) || '', pasta: '', outra: !!outra[nu], obs: 'Processada no ASI · ainda sem pasta no Drive' }); }); }
-  // PME — toda proposta enviada no portal de vendas do Planium
+
   ler(ABA_PLANIUM_PROP, PLANIUM_PROP_COLS.length).forEach(r => {
     const nu = txt(r[1]) || txt(r[0]); if (!nu) return; const card = txt(r[11]) || txt(r[10]), f = foto[card], st = txt(r[7]), stS = semAcento_(st), cg = CRIAR_CARDS_KALYL.find(c => c.proposta === nu), u = cg ? (cg.gestor ? (CFG.UNIDADES || []).find(x => x.nome === cg.unidade) : unidadeDe_(cg.vend)) : f ? unidadeDe_(String(f[4] || '')) : null;
     monta({ nu, tipo: 'PME', cli: txt(r[2]), equipe: u ? u.nome : '', vend: cg && card ? (cg.gestor ? 'Kalyl (gestor)' : primeiroNome_(cg.vend)) : f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
-      alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[8] ? dt(r[8]) : dt(r[9]),   // v252 (Kalyl 03/12): VIGÊNCIA do contrato no Planium (antes: data de implantação)
-     
+      alvo: /implant/.test(stS) ? 'Implantada' : /cancel|recus|devolv/.test(stS) ? 'Cancelada' : 'Em Análise', vig: r[8] ? dt(r[8]) : dt(r[9]),
+
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
-  // v270 (Kalyl 04/12: "assim que a proposta entrar no ASI ou no Planium, precisa ir para o MoviMenta"): PF com orçamento Aguardando Pagamento /
-  // Assinado / Processado / Autorizado no histórico do ASI entra na aba mesmo sem pasta no Drive (a pasta e o cadastro saem sozinhos depois)
+
   { const jaH = {}; linhas.forEach(l => { jaH[l[MM_C['Nº proposta']]] = 1; });
-    const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });   /* v274: o telefone do card vem formatado "(51) 98206-4548" — antes virava pedaços de 2/5/4 dígitos e NENHUM card era achado (Girlene, Moacir, Matheus, Eliene ficaram "sem card") */
+    const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });
     ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando pagamento|assinado|processad|autorizad/.test(stS)) return; jaH[nu] = 1;
       const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
-      const card = cardDoCliente_(nu, r[3] || r[2], r[8]).card || telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;   /* v276 */
+      const card = cardDoCliente_(nu, r[3] || r[2], r[8]).card || telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;
       monta({ nu, tipo: 'PF', cli: txt(r[8]) || (f ? String(f[1] || '').split('|')[0].trim() : ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
         alvo: /processad|autorizad/.test(stS) ? 'Implantada' : 'Em Análise', vig: '', plano: '', valor: Number(r[6]) || '', vidas: card ? vid(card) || '' : '', pasta: '', outra: !!outra[nu], data: d0, obs: 'No ASI · a pasta no Drive é criada sozinha' }); }); }
-  // v270: PME ainda em digitação no Planium (sem nº) — só aparece; sobe sozinha quando for enviada e ganhar o nº
+
   try { JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANIUM_ANDAMENTO') || '[]').forEach(x => {
     monta({ nu: 'Planium ' + x.id, tipo: 'PME', cli: x.cli, equipe: '', vend: '(conferir)', sitHap: 'em digitação no Planium' + (x.data ? ' desde ' + x.data : ''), alvo: 'Em Análise', vig: '', plano: '', valor: '', vidas: x.vidas, pasta: '', outra: false, digitando: true }); }); } catch (e) {}
-  // propostas que estão no MoviMenta / nas pendências mas o sistema não acompanha (ex.: sem pasta) continuam como estão
+
   const ja = {}; linhas.forEach(l => { ja[l[MM_C['Nº proposta']]] = 1; });
   Object.keys(atual).concat(Object.keys(seed), Object.keys(pend)).forEach(nu => { if (ja[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1;
     const a = atual[nu] || {}, s = seed[nu] || {}, sitS = semAcento_(txt(a['Situação na Hapvida'] || s['Situação na operadora'])), alvo0 = txt(a['Lançar como'] || a['Lançar no MoviMenta como']);
     monta({ nu, tipo: txt(a['Tipo'] || s['Tipo']) || (/\(PME\)/.test(txt((pend[nu] || {}).cli)) ? 'PME' : ''), cli: txt(a['Cliente'] || s['Cliente']) || txt((pend[nu] || {}).cli), equipe: txt(a['Equipe']), vend: '', sitHap: txt(a['Situação na Hapvida'] || s['Situação na operadora']),
       alvo: alvo0 || (/processad|autorizad|implantad/.test(sitS) ? 'Implantada' : 'Em Análise'), vig: txt(a['Vigência / implantação']), outra: /outra promotoria/i.test(txt(a['SITUAÇÃO'])),
       obs: 'sem pasta no sistema — conferir à mão' }); });
-  Object.keys(mmB).forEach(nu => { if (ja[nu] || !outra[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1; const b = mmB[nu];   // v305
+  Object.keys(mmB).forEach(nu => { if (ja[nu] || !outra[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1; const b = mmB[nu];
     monta({ nu, tipo: '', cli: b.cli, equipe: b.eq, vend: '', sitHap: '', alvo: 'Em Análise', vig: '', outra: true, obs: 'outra promotoria — está na base exportada do MoviMenta' }); });
   try { props.setProperty('MM_OUTRA_EXCLUIDA', JSON.stringify(mmExcl)); } catch (e) {}
-  // mesmo cliente com mais de uma proposta (regra: 1 registro por cliente no MoviMenta)
+
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
   const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k && !MM_CANCELADA_INFORMADA[l[iN]]) (porCli[k] = porCli[k] || []).push(l); });
-  /* v283 (Kalyl 04/12: Wellington e Anderson "fala que tem dois no MoviMenta mas só tem um"): mesmo cliente + MESMO valor = proposta REPETIDA
-     (no MoviMenta fica 1 só: a que já está lá, ou a mais adiantada) · mesmo cliente com valor DIFERENTE = 2 contratos (os dois vão e contam). Texto sem ambiguidade. */
+
   const iV = MM_C['Valor mensal'], iSH = MM_C['Situação na Hapvida'], vNum = x => Math.round((Number(String(x == null ? '' : x).replace(',', '.')) || 0) * 100);
   const peso = l => (l[iMM] ? 100 : 0) + (/processad|autorizad|implantad/.test(semAcento_(String(l[iSH]))) ? 10 : /aguardando pagamento|assinad/.test(semAcento_(String(l[iSH]))) ? 5 : 0);
   const limpa = t => String(t || '').replace(/\s*·?\s*(mesmo cliente das propostas|proposta repetida do mesmo cliente|2 contratos do mesmo cliente)[^·]*/g, '').replace(/^\s*·\s*/, '');
-  linhas.forEach(l => { l[iObs] = limpa(l[iObs]); });   /* v283: tira o texto antigo de todas as linhas (é reescrito abaixo só onde vale) */
+  linhas.forEach(l => { l[iObs] = limpa(l[iObs]); });
   Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return;
     const porV = {}; g.forEach(l => { (porV[vNum(l[iV])] = porV[vNum(l[iV])] || []).push(l); });
     const impl = l => /processad|autorizad|implantad/.test(semAcento_(String(l[iSH])));
-    const grupos = [].concat.apply([], Object.keys(porV).map(v => porV[v].length > 1 && porV[v].every(impl) ? porV[v].map(l => [l]) : [porV[v]]));   /* v286: mesmo valor mas as duas implantadas = 2 contratos (Humanamente) */
+    const grupos = [].concat.apply([], Object.keys(porV).map(v => porV[v].length > 1 && porV[v].every(impl) ? porV[v].map(l => [l]) : [porV[v]]));
     grupos.forEach(gr => { gr.sort((a, b) => peso(b) - peso(a) || (b[MM_C['Data da proposta']] instanceof Date ? b[MM_C['Data da proposta']].getTime() : 0) - (a[MM_C['Data da proposta']] instanceof Date ? a[MM_C['Data da proposta']].getTime() : 0));
       const fica = gr[0];
       gr.forEach(l => { l[iObs] = limpa(l[iObs]);
@@ -10544,19 +10150,19 @@ function movimentaFila_(props, forcar) {
             if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo)) { l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
         if (grupos.length > 1) { const outros = grupos.filter(x => x !== gr).map(x => x[0][iN]).join(', ');
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
-  linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });   /* v284 */
-  for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
+  linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });
+  for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);
   const ordem = [MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
-  // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
+
   const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
   linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
   linhas.forEach((l, i) => { l[MM_C['#']] = i + 1; });
   const cont = {}; linhas.forEach(l => { cont[l[iS]] = (cont[l[iS]] || 0) + 1; });
-  // ---- escreve a aba: linha 1 = resumo, linha 2 = cabeçalho, dados da linha 3 em diante ----
+
   if (!aba) aba = ss.insertSheet(ABA_MM_FILA, ss.getSheets().length);
   const N = MM_COLS.length;
   if (aba.getMaxColumns() < N) aba.insertColumnsAfter(aba.getMaxColumns(), N - aba.getMaxColumns());
-  if (props.getProperty('MM_LAYOUT') !== '215') {   // 1ª vez no layout novo: limpa tudo, larguras, congela e oculta as 2 abas antigas (não apaga)
+  if (props.getProperty('MM_LAYOUT') !== '215') {
     aba.clear(); aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
     MM_LARG.forEach((w, i) => aba.setColumnWidth(i + 1, w)); aba.setFrozenRows(2); aba.setFrozenColumns(2); aba.setRowHeight(1, 42);
     [ABA_MM_PROP, ABA_MM_PEND].forEach(nm => { const x = ss.getSheetByName(nm); if (x && !x.isSheetHidden()) x.hideSheet(); });
@@ -10578,7 +10184,7 @@ function movimentaFila_(props, forcar) {
     const L = linhas.length, col = c => aba.getRange(3, MM_C[c] + 1, L, 1);
     col('Nº proposta').setNumberFormat('@'); col('Telefone').setNumberFormat('@'); col('Valor mensal').setNumberFormat('"R$" #,##0.00'); col('Entrou em').setNumberFormat('dd/MM/yyyy HH:mm'); col('Data da proposta').setNumberFormat('dd/MM/yyyy'); col('Atualizado em').setNumberFormat('dd/MM/yyyy HH:mm');
     aba.getRange(3, 1, L, N).setValues(linhas).setVerticalAlignment('middle');
-    // v255: caixa só onde tem tarefa (desmarcada); linha OK fica sem caixa
+
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
     const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC' };
@@ -10592,12 +10198,8 @@ function movimentaFila_(props, forcar) {
   return cont;
 }
 // ===================== v221: MOVIMENTA PELA API (chave X-Api-Key, base https://api.movimentahub.com.br) =====================
-// O que a API deixa (documentação do MovimentaHub, 30/11): POST /proposta (cria; responde 200 SEM corpo e SEM id), PATCH /proposta/status/{id} (troca status).
-// Não deixa: buscar/listar (nenhum GET aceita a chave), anexar documentos, editar dados. Nº de proposta repetido volta 400 → é a trava contra duplicar.
-// Regras do Kalyl: cria como EM_ANALISE + projetoHapvida; NUNCA Aguardando Pagamento; Validação SISWEB é de humano; CPF/CNPJ vêm da planilha
-// "00 - Dados para cadastro" (PF) ou do Planium (PME) e NUNCA vão para log/aba. Com o "ID MoviMenta" colado na linha, move para IMPLANTADA / CANCELADA.
-// Só envia sozinho depois que o Kalyl LIGAR pelo menu (MOVIMENTA_AUTO = sim); antes disso, só o teste de 1 proposta pelo menu.
-const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, sisweb: false, operadoraPadrao: 'HAPVIDA', idAdm: '3472ebe3-ff23-4c39-b64f-0a4d12bfaeb1',   // v222: idAdm = Kezia (administrativo)
+
+const MM_API = { base: 'https://api.movimentahub.com.br', porRodada: 8, sisweb: false, operadoraPadrao: 'HAPVIDA', idAdm: '3472ebe3-ff23-4c39-b64f-0a4d12bfaeb1',
   corretor: { 'Mogi': 'e1269723-e2e7-48d1-b4d3-580e58c6676d', 'Consolação': '56e93a51-337d-4181-953d-8d6422f4af8f', 'Gileade': 'd1fa8e62-77be-4acc-a3d1-f79ccd4d022e' } };
 function mmApi_(props, metodo, caminho, corpo) {
   const k = props.getProperty('MOVIMENTA_API_KEY'); if (!k) throw new Error('sem chave');
@@ -10605,34 +10207,34 @@ function mmApi_(props, metodo, caminho, corpo) {
   let msg = '', id = ''; try { const j = JSON.parse(r.getContentText() || '{}'); msg = String(j.error || j.message || '');
     const d = j.data || j.proposta || j.result || {}; id = String(j.id || j.idProposta || d.id || d.idProposta || (d.proposta && d.proposta.id) || ''); } catch (e) { msg = String(r.getContentText() || '').slice(0, 120); }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { const u = String(r.getContentText() || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || [];
-    id = u.filter(x => [MM_API.idAdm].concat(Object.keys(MM_API.corretor).map(k => MM_API.corretor[k])).indexOf(x) < 0)[0] || ''; }   /* v268: ID da proposta criada (para mover sozinha depois) */
-  const corpoR = String(r.getContentText() || '').replace(/[\w.+-]+@[\w.-]+/g, '***').replace(/\d[\d.\-\/]{7,}\d/g, '***').replace(/\s+/g, ' ').slice(0, 160);   /* v270: resposta do MoviMenta (sem documento/e-mail) para conferir cadastro que não apareceu */
-  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160), id, corpo: corpoR };   // nunca registra documento
+    id = u.filter(x => [MM_API.idAdm].concat(Object.keys(MM_API.corretor).map(k => MM_API.corretor[k])).indexOf(x) < 0)[0] || ''; }
+  const corpoR = String(r.getContentText() || '').replace(/[\w.+-]+@[\w.-]+/g, '***').replace(/\d[\d.\-\/]{7,}\d/g, '***').replace(/\s+/g, ' ').slice(0, 160);
+  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160), id, corpo: corpoR };
 }
 function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
-const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
-const MM_SEGURAR = {};   /* v284/v286: propostas seguradas até o Kalyl decidir (vazio) */
-const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' }, '4823542': { vend: 'Gabrielly de Jesus Santos', motivo: 'repetida da 4799471 (Luciano, mesmo valor) — no MoviMenta fica só a 4799471 (Kalyl 04/12)' }, '4785672': { vend: 'Wanderleia Gugel Soares', motivo: 'repetida da 4800250 (Anderson Souza Franco, mesmo valor, já Implantada) — no MoviMenta fica só a 4800250 (Kalyl 04/12)' }, '4812985': { vend: 'Kevelin Diniz', motivo: 'repetida da 4831036 (Joana Stefany, mesmo valor, já Implantada) — no MoviMenta fica só a 4831036 (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
-const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
+const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };
+const MM_SEGURAR = {};
+const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' }, '4823542': { vend: 'Gabrielly de Jesus Santos', motivo: 'repetida da 4799471 (Luciano, mesmo valor) — no MoviMenta fica só a 4799471 (Kalyl 04/12)' }, '4785672': { vend: 'Wanderleia Gugel Soares', motivo: 'repetida da 4800250 (Anderson Souza Franco, mesmo valor, já Implantada) — no MoviMenta fica só a 4800250 (Kalyl 04/12)' }, '4812985': { vend: 'Kevelin Diniz', motivo: 'repetida da 4831036 (Joana Stefany, mesmo valor, já Implantada) — no MoviMenta fica só a 4831036 (Kalyl 04/12)' } };
+const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
-const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
+const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];
 /** v273: nome de plano de verdade (não código "Plano 36197", não "Reg. ANS", não número). */
 function mmPlanoValido_(p) { const t = String(p == null ? '' : p).trim(); return t.length >= 5 && /[a-z]{3,}/i.test(t) && !/^\(|ver contrato|conferir|preencher|n[aã]o (informad|achad)/i.test(t) && !/^plano\s*\d+$/i.test(t) && !/^reg\.?\s*ans/i.test(t) && !/^(c[oó]d(igo)?\b|n[º°]|\d)/i.test(t); }
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
   const D = dadosPF || {}, P = pme || {};
-  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = [txt(o['Plano']), txt(D['Plano contratado']), MM_PLANO_INFORMADO[nu] || ''].find(mmPlanoValido_) || '';   /* v273: plano errado (código/Reg. ANS) não vai para o MoviMenta */
-  const cardC = P.card || cardDoCliente_(nu, '', txt(o['Cliente'])).card, LC = contatoDoCard_(cardC);   /* v278 (Kalyl 04/12: "subir com o máximo de dados"): contrato/Planium → linha → lead do card */
+  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = [txt(o['Plano']), txt(D['Plano contratado']), MM_PLANO_INFORMADO[nu] || ''].find(mmPlanoValido_) || '';
+  const cardC = P.card || cardDoCliente_(nu, '', txt(o['Cliente'])).card, LC = contatoDoCard_(cardC);
   const okMail = x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(txt(x)), okTel = x => { const d = dig(x).replace(/^55(?=\d{10,11}$)/, ''); return d.length === 10 || d.length === 11 ? d : ''; };
   const email = [D['E-mail'], P.email, o['E-mail'], LC.email].map(txt).find(okMail) || '', tel = [D['Telefone'], D['Celular'], P.tel, o['Telefone'], LC.tel].map(okTel).find(Boolean) || '';
   const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
   const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
   const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email) falta.push('e-mail'); if (!tel) falta.push('telefone');
-  if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');   // v223: sem documento não cadastra
+  if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');
   if (!plano) falta.push(txt(o['Plano']) ? 'plano ("' + txt(o['Plano']).slice(0, 30) + '" não é nome de plano)' : 'plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
   const pS = semAcento_(plano), comCop = /com copart/.test(pS) && !/sem copart/.test(pS);
@@ -10642,7 +10244,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
     porteProposta: tipo === 'PME' ? 'PME' : vidas > 1 ? 'FAMILIAR' : 'INDIVIDUAL',
     observacao: `Cadastrada pela automação W3G (Projeto Hapvida) · situação na Hapvida: ${txt(o['Situação na Hapvida']) || '—'} · vendedor(a): ${txt(o['Vendedor(a)']) || '—'}` };
   if (comCop) c.porcentagemCoparticipacao = 'TRINTA_TOTAL';
-  if (/enfermaria|\benf\b/.test(pS)) c.acomodacao = 'ENFERMARIA'; else if (/apart|\bapto?\b/.test(pS)) c.acomodacao = 'APARTAMENTO';   /* v278: "... ENF" / "... APT" do nome do plano Hapvida */
+  if (/enfermaria|\benf\b/.test(pS)) c.acomodacao = 'ENFERMARIA'; else if (/apart|\bapto?\b/.test(pS)) c.acomodacao = 'APARTAMENTO';
   if (tipo === 'PME') c.tipoEmpresa = 'MATRIZ';
   if (doc.length === 11 || doc.length === 14) c.numeroDocumento = doc;
   const da = iso(o['Data da proposta']); if (da) c.dataAssinatura = da;
@@ -10651,7 +10253,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
 }
 /** Lê a planilha "00 - Dados para cadastro" de uma proposta PF (campo | valor; vale o 1º de cada campo = titular).
  *  v223: procura direto na pasta da proposta no Drive (a aba _movimenta_dados pode não ter a linha). */
-function mmDadosPF_(nu, pastaUrl, leve) {   /* v278: leve = só a planilha de dados (sem ler o PDF da ficha) */
+function mmDadosPF_(nu, pastaUrl, leve) {
   let arq = null;
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_DADOS);
     const lin = a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, 5).getValues().find(r => String(r[0]) === String(nu)) : null;
@@ -10703,24 +10305,24 @@ function movimentaEnviar_(props, so) {
     if (obs) { const c = aba.getRange(l, MM_C['Observação'] + 1), v = String(c.getValue() || '').replace(/\s*·?\s*API MoviMenta [^·]*/g, ''); c.setValue([v, `API MoviMenta ${quando}: ${obs}`].filter(Boolean).join(' · ')); } };
   let feitos = 0, sitH = '', stMM = '';
   for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
-    const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));   // v228: aceita o link inteiro do painel ou só o ID
+    const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));
     if (!nu || (so && nu !== String(so))) continue;
-    if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000) && !(/^faltam dados/.test(err[nu].msg || '') && Date.now() - (err[nu].ts || 0) > 30 * 60000)) continue;   // v246: faltavam dados → tenta de novo em 30 min (o dado pode ter chegado no mesmo dia)   // erro de dados: tenta de novo só amanhã; MoviMenta fora do ar (5xx): tenta na rodada seguinte (v231)
+    if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000) && !(/^faltam dados/.test(err[nu].msg || '') && Date.now() - (err[nu].ts || 0) > 30 * 60000)) continue;
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
-      if (txt(o['Status no MoviMenta (hoje)']) || st[nu] || MM_SEGURAR[nu]) continue;   /* v284: segurada até o Kalyl decidir */
+      if (txt(o['Status no MoviMenta (hoje)']) || st[nu] || MM_SEGURAR[nu]) continue;
       const semPasta = o['Tipo'] !== 'PME' && !txt(o['Pasta no Drive']), urg = semPasta ? mmPodeSemPasta_(props, nu, o) : '';
-      if (semPasta && !so && !urg) continue;   /* v279: ordem normal = pasta no Drive ANTES do MoviMenta; sem pasta só sobe se for urgente */
+      if (semPasta && !so && !urg) continue;
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
       if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta, ts: Date.now() }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
       if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++;
-        if (r.id) {   /* v268: guarda o ID sozinha e, se a Hapvida já processou, já move para IMPLANTADA (ninguém precisa colar link) */
+        if (r.id) {
           try { aba.getRange(i + 3, MM_C['ID MoviMenta'] + 1).setValue(r.id); } catch (e) {}
           let movida = false; if (/implantad/i.test(txt(o['Lançar como']))) { const r2 = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(r.id), { novoStatus: 'IMPLANTADA' }); if (r2.code === 200) { st[nu] = 'Implantada'; movida = true; res.movidas++; } }
           anota(i, movida ? 'Implantada' : 'Em Análise', movida ? 'cadastrada e movida para Implantada (Projeto Hapvida)' : 'cadastrada (Em Análise + Projeto Hapvida) · ID guardado: a automação acompanha o status sozinha');
-        } else anota(i, 'Em Análise', 'MoviMenta respondeu ' + r.code + ' (cadastrada, Em Análise) · resposta: ' + (r.corpo || '(vazia)') + ' · se não aparecer no painel, avisar');   /* v270 */
+        } else anota(i, 'Em Análise', 'MoviMenta respondeu ' + r.code + ' (cadastrada, Em Análise) · resposta: ' + (r.corpo || '(vazia)') + ' · se não aparecer no painel, avisar');
         if (semPasta) { anota(i, '', `subiu ANTES da pasta (${urg || 'teste'}) — a pasta no Drive é agora a 1ª prioridade da automação`); }
         res.msgs.push(`${nu}: ✅ cadastrada` + (semPasta ? ' (sem pasta ainda — pasta em 1ª prioridade)' : '')); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
@@ -10729,20 +10331,20 @@ function movimentaEnviar_(props, so) {
       r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), novo === 'CANCELADA' ? { novoStatus: novo, observacao: 'Cancelada/recusada na Hapvida (automação W3G)' } : { novoStatus: novo });
       if (r.code === 200) { const s = novo === 'IMPLANTADA' ? 'Implantada' : 'Cancelada'; st[nu] = s; delete err[nu]; ok = true; res.movidas++; anota(i, s, `movida para ${s}`); res.msgs.push(`${nu}: ✅ ${s}`); }
     } else if (sit === MM_SIT.humano && (so || MM_API.sisweb)) {
-      // v229: tirar de Validação SISWEB pela API → EM ANÁLISE (se a Hapvida já implantou, a rodada seguinte move para IMPLANTADA)
+
       if (!id) { if (so) res.msgs.push(`${nu}: falta o link da proposta na coluna "ID MoviMenta" (copie do painel e cole lá)`); continue; }
       feitos++; r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), { novoStatus: 'EM_ANALISE' });
       if (r.code === 200) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.movidas++; anota(i, 'Em Análise', 'tirada de Validação SISWEB → Em Análise'); res.msgs.push(`${nu}: ✅ saiu da Validação SISWEB → Em Análise`); }
     } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && sit !== MM_SIT.excluir && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
         && !/implantad|cancel|sisweb/.test(stMM) && !/implantad|processad|cancel|recusad/.test(sitH)
         && (/pend/.test(sitH) ? !/pendencia/.test(stMM) : /pendencia/.test(stMM))) {
-      // v228: acompanha a Hapvida — entrou em pendência → PENDÊNCIA; saiu da pendência → volta para EM ANÁLISE
+
       feitos++; const pendente = /pend/.test(sitH);
       r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), pendente ? { novoStatus: 'PENDENCIA', observacao: 'Pendência aberta na Hapvida — conferir no sistema da operadora (automação W3G)' } : { novoStatus: 'EM_ANALISE' });
       if (r.code === 200) { const s = pendente ? 'Pendência' : 'Em Análise'; st[nu] = s; delete err[nu]; ok = true; res.movidas++; anota(i, s, `movida para ${s} (acompanhando a Hapvida)`); res.msgs.push(`${nu}: ✅ ${s}`); }
     } else continue;
     if (r && r.code === 401) { props.setProperty('MM_API_RES', `${quando}: ❌ o MoviMenta recusou a chave (inválida, revogada ou expirada) — salve uma nova pelo menu 🔑`); props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); return { erro: 'chave recusada (401)', msgs: res.msgs }; }
-    if (r && !ok) { const fora = r.code >= 500 || r.code === 429 || r.code === 0;   // v231: MoviMenta instável → não é culpa da proposta; tenta de novo em ~15 min e para esta rodada
+    if (r && !ok) { const fora = r.code >= 500 || r.code === 429 || r.code === 0;
       const m = r.code === 404 ? 'ID MoviMenta não encontrado — conferir o ID colado' : fora ? `MoviMenta fora do ar (erro ${r.code}) — tenta de novo sozinho na próxima rodada` : `erro ${r.code}: ${r.msg}`;
       res.erros++; err[nu] = { dia: hoje, msg: m, fora: fora ? 1 : 0, ts: Date.now() }; anota(i, '', m); res.msgs.push(`${nu}: ❌ ${m}`); if (fora && !so) break; }
   }
@@ -10793,15 +10395,12 @@ function movimentaResumo_() { const p = PropertiesService.getScriptProperties();
 function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScriptProperties(), true); SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_MM_FILA + '" atualizada.\n\n' + Object.keys(r || {}).map(k => `${k}: ${r[k]}`).join('\n')); }
 
 // ===================== v218: ORDEM DO KALYL (30/11) — fila + Novo lead igual para todos =====================
-// Pedido do Kalyl (30/11, autorizado por ele): ABRIR a fila da Wanderleia, FECHAR a do Victor e dividir TODOS os cards parados em
-// Novo lead (de todas as equipes) igualmente entre quem está com a fila ABERTA. Roda uma vez (id abaixo); se não der tempo numa rodada,
-// continua na próxima, sempre recalculando com os números do PipeRun daquele momento. Só mexe em card ABERTO em Novo lead.
-// v219 (30/11, pedido do Kalyl): FECHAR a fila da Gabrielly e dividir os Novo lead DELA entre quem está com a fila aberta (quem tem menos recebe primeiro).
+
 const ORDEM_KALYL = { id: '2026-11-30-gabrielly-fecha', abrir: [], fechar: ['Gabrielly de Jesus Santos'], igualarTodos: true, so: ['Gabrielly de Jesus Santos'],
   titulo: '🔁 Novo lead da Gabrielly dividido entre a fila aberta (fila da Gabrielly fechada)' };
 function ordemKalyl_(props, t0) {
   const O = ORDEM_KALYL; if (!O || props.getProperty('ORDEM_FEITA') === O.id) return null;
-  if (props.getProperty('ORDEM_ID') !== O.id) { ['ORDEM_ACUM', 'ORDEM_TENT'].forEach(k => props.deleteProperty(k)); props.setProperty('ORDEM_ID', O.id); }   // v219: ordem nova começa do zero
+  if (props.getProperty('ORDEM_ID') !== O.id) { ['ORDEM_ACUM', 'ORDEM_TENT'].forEach(k => props.deleteProperty(k)); props.setProperty('ORDEM_ID', O.id); }
   if (props.getProperty('ORDEM_FILA') !== O.id) {
     const a = O.abrir && O.abrir.length ? filaAbrirFechar_(O.abrir, true) : { feitos: [], ignorados: [] }, f = O.fechar && O.fechar.length ? filaAbrirFechar_(O.fechar, false) : { feitos: [], ignorados: [] };
     props.setProperty('ORDEM_FILA', O.id);
@@ -10827,7 +10426,7 @@ function ordemKalyl_(props, t0) {
 }
 /** Todos os cards ABERTOS em Novo lead (todas as equipes) divididos igualmente entre quem está com a fila aberta. Fila fechada → fica com 0.
  *  Quem passa: os MAIS ANTIGOS de quem tem acima da meta. Quem recebe: quem está mais abaixo da meta. O card muda de funil se a equipe mudar. */
-function igualarNovoLeadTodos_(props, segMax, so) {   // v219: so = só passa os cards dessas pessoas (ex.: quem teve a fila fechada)
+function igualarNovoLeadTodos_(props, segMax, so) {
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const todos = CFG.FILA_ORDEM.filter(v => mapaV[v] && mapaV[v].id), abertos = filaAtiva_().grupo.filter(v => todos.indexOf(v) >= 0);
   if (!abertos.length) throw new Error('ninguém com a fila aberta');
@@ -10870,7 +10469,7 @@ function igualarNovoLeadTodos_(props, segMax, so) {   // v219: so = só passa os
     } catch (e) { pulados.push(c.id + ' (erro: ' + String(e.message || e).slice(0, 60) + ')'); if (/429/.test(String(e))) { faltou++; break; } }
   }
   const depois = {}; todos.forEach(v => { depois[v] = cards[v].length - passar.filter(c => c.de === v).length + (para[v] || 0); });
-  // pulados ("o card já andou") não contam como pendência: na próxima rodada a conta é refeita com os números novos
+
   const fim = faltou === 0 && (cheio || passar.length === feitos + pulados.length) && pulados.every(p => /já andou/.test(p));
   Object.keys(depois).forEach(v => { if (!depois[v] && !antes[v] && abertos.indexOf(v) < 0) delete depois[v]; });
   return { total, abertos, meta: base + (total % abertos.length ? ' a ' + (base + 1) : ''), antes, depois, para, feitos, pulados, fim };
