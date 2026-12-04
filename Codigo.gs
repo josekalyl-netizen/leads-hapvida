@@ -1,7 +1,7 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v273 (04/12/2026) — Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
+ * VERSÃO: v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
  * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
  * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
  * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
@@ -2547,6 +2547,7 @@ function implBaixar_(jar, url) {
   b.setContentType({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', tif: 'image/tiff', tiff: 'image/tiff' }[e.toLowerCase()] || b.getContentType());
   return b;
 }
+var __ASI_RELOGOU = false;
 function implantacoesAsi_(props, contratos, dealDoTel) {
   const C = CFG.IMPLANTACAO, alvo = {};
   let jaTem = {}; try { const a0 = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (a0 && a0.getLastRow() > 1) a0.getRange(2, 1, a0.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) jaTem[String(r[0])] = 1; }); } catch (e) {}   // v242
@@ -2596,6 +2597,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     const lerC = x => rscLinha_(x.getContentText(), 1);
     let cj = lerC(pedir());
     if (!cj || (cj.ok === undefined && !cj.notFound)) { acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); }
+    if (!(cj && cj.ok && cj.data) && !__ASI_RELOGOU) { __ASI_RELOGOU = true; try { jar = asiLogin_(props); acao = asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO'); cj = lerC(pedir()); } catch (x) { Logger.log('ASI relogin (pasta): ' + x); } }   /* v273: 04/12 as 6 PF do dia ficaram sem pasta com "ASI não devolveu o contrato" (sessão do ASI vencida) → entra de novo 1x e tenta */
     const c = cj && cj.ok && cj.data; if (!c) { implPulou_(props, nu, 'ASI não devolveu o contrato'); return; }
     if (c.hapvidaNuOrcamento && String(c.hapvidaNuOrcamento) !== nu) { implPulou_(props, nu, 'o ASI devolveu outro orçamento (' + c.hapvidaNuOrcamento + ')'); return; }   // telefone com outro orçamento mais novo: não mistura
     const pes = implPessoas_(c), tit = pes[0] || {};
@@ -9626,7 +9628,7 @@ function mmContratoPME_(props, t0) {
   const a = ss.getSheetByName(ABA_PLANIUM_PROP), pastaDe = {};
   if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { if (r[1] && r[13]) pastaDe[String(r[1])] = String(r[13]); });
   const alvo = movimentaLerPorCab_(aba).filter(o => String(o['Tipo']) === 'PME' && String(o['Nº proposta'] || '').trim() && !/^✅/.test(String(o['SITUAÇÃO'] || ''))).map(o => String(o['Nº proposta']).trim())
-    .filter(nu => pastaDe[nu] && !(mapa[nu] && mapa[nu].plano) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));   /* v270: tenta até achar (1 vez a cada 30 min), sem limite de tentativas */
+    .filter(nu => pastaDe[nu] && !(mapa[nu] && mmPlanoValido_(mapa[nu].plano)) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));   /* v270: tenta até achar (1 vez a cada 30 min), sem limite de tentativas */
   if (!alvo.length) return;
   const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, num = t => Number(String(t).replace(/\./g, '').replace(',', '.')) || 0;
   alvo.slice(0, 3).forEach(nu => { if (t0 && Date.now() - t0 > 200000) return; let tmp = ''; const m = mapa[nu] = mapa[nu] || {}; m.tent = (m.tent || 0) + 1; m.tts = Date.now();
@@ -9637,7 +9639,7 @@ function mmContratoPME_(props, t0) {
       const linhas = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${tmp}/export?mimeType=text%2Fplain`, { headers: H, muteHttpExceptions: true }).getContentText().split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
       const prox = k => { for (let j = k + 1; j < Math.min(linhas.length, k + 4); j++) if (linhas[j]) return linhas[j]; return ''; };
       let planos = [];
-      linhas.forEach((l, k) => { const a1 = l.match(/^Nome do plano:?\s*(.*)$/i) || l.match(/^(?:Plano|Produto)(?: contratado)?:\s*(.+)$/i); if (!a1) return; const v = (a1[1] || '').trim() || prox(k); if (v && !/^(tot|vidas|copart|abrang)/i.test(v)) planos.push(v.slice(0, 120)); });   /* v270: nome na mesma linha ou na de baixo */
+      linhas.forEach((l, k) => { const a1 = l.match(/^Nome do plano:?\s*(.*)$/i) || l.match(/^(?:Plano|Produto)(?: contratado)?:\s*(.+)$/i); if (!a1) return; const v = (a1[1] || '').trim() || prox(k); if (v && !/^(tot|vidas|copart|abrang)/i.test(v) && mmPlanoValido_(v)) planos.push(v.slice(0, 120)); });   /* v273: Ramilly pegou "Reg. ANS" */   /* v270: nome na mesma linha ou na de baixo */
       if (!planos.length) linhas.forEach(l => { const a2 = l.match(/\b((?:NOSSO PLANO|NOSSO M[EÉ]DICO|SMART|PLENO|MIX|COMPLETO|ESSENCIAL|PREMIUM|HAPVIDA)\b[^,;]{0,80}\b(?:ENF|APT|APTO|APART\w*|ENFERMARIA)\b[^,;]{0,40})/i); if (a2) planos.push(a2[1].trim().slice(0, 120)); });   /* v270: nome do produto em qualquer linha (ex.: SMART FLEX SP I VJ AHO CCF ENF) */
       const vals = []; linhas.forEach((l, k) => { const v1 = l.match(/^Tot\/?\s*plano\s*(?:R\$\s*)?([\d.]+,\d{2})?/i); if (!v1) return; const v = v1[1] || (prox(k).match(/^(?:R\$\s*)?([\d.]+,\d{2})$/) || [])[1]; if (v) vals.push(num(v)); });
       if (!planos.length) try {   /* v270: não achou → guarda as linhas com "plano" (sem números longos) na aba _mm_busca para conferência */
@@ -10011,18 +10013,20 @@ const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
 const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
+/** v273: nome de plano de verdade (não código "Plano 36197", não "Reg. ANS", não número). */
+function mmPlanoValido_(p) { const t = String(p == null ? '' : p).trim(); return t.length >= 5 && /[a-z]{3,}/i.test(t) && !/^plano\s*\d+$/i.test(t) && !/^reg\.?\s*ans/i.test(t) && !/^(c[oó]d(igo)?\b|n[º°]|\d)/i.test(t); }
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
   const D = dadosPF || {}, P = pme || {};
-  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = txt(o['Plano']) || txt(D['Plano contratado']) || MM_PLANO_INFORMADO[nu] || '';
+  const corretor = MM_API.corretor[txt(o['Equipe'])], plano = [txt(o['Plano']), txt(D['Plano contratado']), MM_PLANO_INFORMADO[nu] || ''].find(mmPlanoValido_) || '';   /* v273: plano errado (código/Reg. ANS) não vai para o MoviMenta */
   const email = txt(o['E-mail']) || txt(D['E-mail']) || txt(P.email), tel = dig(o['Telefone']) || dig(D['Telefone']) || dig(P.tel);
   const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
   const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
   const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email || !/@/.test(email)) falta.push('e-mail'); if (tel.length < 10) falta.push('telefone');
   if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');   // v223: sem documento não cadastra
-  if (!plano) falta.push('plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
+  if (!plano) falta.push(txt(o['Plano']) ? 'plano ("' + txt(o['Plano']).slice(0, 30) + '" não é nome de plano)' : 'plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
   const pS = semAcento_(plano), comCop = /com copart/.test(pS) && !/sem copart/.test(pS);
   const c = { idAdm: (props.getProperty('MOVIMENTA_ID_ADM') || MM_API.idAdm), idCorretor: corretor, tipoDocumentoSolicitado: tipo === 'PME' ? 'CNPJ' : 'CPF', nomeCliente: nome, email, telefone: tel,

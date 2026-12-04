@@ -202,3 +202,18 @@ Correção v273 (commit neste branch):
 - `VERSAO_CODIGO = 273`, `node --check` OK.
 **Para entrar em produção:** levar o commit para o `claude/relaxed-cori-57cnjz`. Isso só pode ser feito com autorização do Kalyl.
 - Acesso à planilha nesta sessão: o conector Google Drive não está ligado, e a rede da sessão bloqueia `docs.google.com` (403 do proxy). O Kalyl precisa ligar o Google Drive em claude.ai/customize/connectors e **abrir uma sessão nova**. A v273 continua fora de produção, aguardando o "pode subir" explícito.
+
+**04/12/2026 — mesma sessão (`claude/stoic-volta-a72g2w`), com o Google Drive ligado: conferência real da planilha (exportada ~09:55).**
+- `_status`: rodando a **v272**, aplicada às 09:14. Conta principal em 🛑 freio (16.893/20.000). `kalylsoarescorporativo` com última rodada às 09:04. `josekalyl` com **última rodada em 29/11**, ou seja, o gatilho dessa conta não está rodando.
+- "PME em digitação (Planium)" = **ainda não rodou**. A última leitura do Planium foi às 07:35. Isso confirma o problema 1: o Planium não roda durante o freio.
+- **As 6 PF do ASI** (4839071, 4840281, 4841252, 4842010, 4842403, 4842954) estão sem pasta. Motivo em `IMPL_PULOU`: "ASI não devolveu o contrato" às 09:14, nas 6 ao mesmo tempo. Nenhuma pasta é atualizada desde 07:39, então a causa é geral (provavelmente a sessão do ASI venceu), e não um problema dessas propostas. Elas também estão **sem card** e por isso sem equipe: é preciso o Kalyl dizer quem vendeu.
+- **Dados errados que já foram para o MoviMenta:**
+  - Ramilly 1252724 foi com o plano "Reg. ANS". O certo, pelo contrato, é **NOSSO MEDICO SERTAOZINHO VJ AHO CCF ENF**, R$ 452,55.
+  - Estas PF foram com o código no lugar do nome do plano: 4809898, 4810465 e 4804162 ("Plano 36197"/"Plano 42220"), 4818696 ("Plano 41795"), 4824710 ("Plano 35489"), 4834874 ("Plano 42219"), 4799471 ("Plano 11330").
+  - A API do MoviMenta não permite alterar o plano, então a correção no painel é **à mão**.
+- **IDs do MoviMenta:** 0 das 120 linhas OK têm ID, e toda resposta 200 da API vem vazia. Sem ID a automação não consegue mover para Implantada. Sônia, Thales, Fábio, Mirari e Vitória continuam em "Falta mover", e esse passo é do Kalyl. Também é preciso confirmar no painel se a Sônia aparece.
+- **v273, adicionado a esta versão:**
+  - (a) Em `implantacoesAsi_`, quando o ASI não devolve o contrato, a automação faz login de novo no ASI uma vez (`__ASI_RELOGOU`) e tenta outra vez.
+  - (b) `mmPlanoValido_()`: o `mmCorpo_` não envia ao MoviMenta plano que não seja nome ("Plano 123", "Reg. ANS", número). Nesse caso a linha fica com "faltam dados: plano (…)".
+  - (c) Em `mmContratoPME_`, "Reg. ANS" não é aceito como plano, e um plano inválido já guardado é lido de novo.
+  - `node --check` OK e teste da função de plano OK.
