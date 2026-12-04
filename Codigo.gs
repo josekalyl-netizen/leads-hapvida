@@ -1,7 +1,7 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v270 (04/12/2026) — Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
+ * VERSÃO: v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
@@ -9747,8 +9747,23 @@ function ajusteCardPerdido_(props, a, d, r, lista, ler) {
   }
   const g = ler(a.card); r.ok = situacaoDeal_(g) === 'Perdida'; r.msg = 'Perdido · ' + situacaoDeal_(g);
 }
+/** v270 (Kalyl 04/12: "não tem como mover uma proposta que não está no MoviMenta"): a API devolveu 200 em 03/12 17:29, mas a proposta não está no painel.
+ *  Uma vez só: limpa o status gravado e cadastra de novo. Se ela já existir, o MoviMenta recusa o nº repetido (não duplica) e a linha mostra isso. */
+const MM_RECADASTRAR = ['4840424', '4841210', '4841308', '4841403', '1199712'];
+function mmRecadastrar_(props) {
+  let feito = {}; try { feito = JSON.parse(props.getProperty('MM_RECAD_FEITO') || '{}'); } catch (e) {}
+  const falta = MM_RECADASTRAR.filter(nu => !feito[nu]); if (!falta.length) return;
+  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
+  const st = mmJson_(props, 'MM_API_ST'), err = mmJson_(props, 'MM_API_ERR');
+  movimentaLerPorCab_(aba).forEach((o, i) => { const nu = String(o['Nº proposta'] || '').trim(); if (falta.indexOf(nu) < 0 || String(o['ID MoviMenta'] || '').trim()) return;
+    aba.getRange(i + 3, MM_C['Status no MoviMenta (hoje)'] + 1).setValue('');
+    aba.getRange(i + 3, MM_C['SITUAÇÃO'] + 1).setValue(MM_SIT.falta);
+    delete st[nu]; delete err[nu]; feito[nu] = Date.now(); });
+  props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_RECAD_FEITO', JSON.stringify(feito));
+}
 function mmUrgenteEnviar_(props) {   // v247: urgente com pasta e ainda sem status no MoviMenta → cadastra já pela API · v266: também TODA linha "Falta cadastrar" com pasta (sem prazo)
   if (!props.getProperty('MOVIMENTA_API_KEY')) return;
+  try { mmRecadastrar_(props); } catch (e) { Logger.log('Recadastrar: ' + e); }   /* v270 */
   const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba) return;
   let tent = {}; try { tent = JSON.parse(props.getProperty('MM_AUTO_TENT') || '{}'); } catch (e) {}
   const auto = mmFaltando_().comPasta, t0 = Date.now(); let mudou = false;
@@ -9982,7 +9997,8 @@ function mmApi_(props, metodo, caminho, corpo) {
     const d = j.data || j.proposta || j.result || {}; id = String(j.id || j.idProposta || d.id || d.idProposta || (d.proposta && d.proposta.id) || ''); } catch (e) { msg = String(r.getContentText() || '').slice(0, 120); }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { const u = String(r.getContentText() || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || [];
     id = u.filter(x => [MM_API.idAdm].concat(Object.keys(MM_API.corretor).map(k => MM_API.corretor[k])).indexOf(x) < 0)[0] || ''; }   /* v268: ID da proposta criada (para mover sozinha depois) */
-  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160), id };   // nunca registra documento
+  const corpoR = String(r.getContentText() || '').replace(/[\w.+-]+@[\w.-]+/g, '***').replace(/\d[\d.\-\/]{7,}\d/g, '***').replace(/\s+/g, ' ').slice(0, 160);   /* v270: resposta do MoviMenta (sem documento/e-mail) para conferir cadastro que não apareceu */
+  return { code: r.getResponseCode(), msg: msg.replace(/\d{11,14}/g, '***').slice(0, 160), id, corpo: corpoR };   // nunca registra documento
 }
 function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) || '{}'); } catch (e) { return {}; } }
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
@@ -10087,7 +10103,7 @@ function movimentaEnviar_(props, so) {
           try { aba.getRange(i + 3, MM_C['ID MoviMenta'] + 1).setValue(r.id); } catch (e) {}
           let movida = false; if (/implantad/i.test(txt(o['Lançar como']))) { const r2 = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(r.id), { novoStatus: 'IMPLANTADA' }); if (r2.code === 200) { st[nu] = 'Implantada'; movida = true; res.movidas++; } }
           anota(i, movida ? 'Implantada' : 'Em Análise', movida ? 'cadastrada e movida para Implantada (Projeto Hapvida)' : 'cadastrada (Em Análise + Projeto Hapvida) · ID guardado: a automação acompanha o status sozinha');
-        } else anota(i, 'Em Análise', 'cadastrada (Em Análise + Projeto Hapvida). Para a automação acompanhar o status, cole o link da proposta (do painel) na coluna "ID MoviMenta"');
+        } else anota(i, 'Em Análise', 'MoviMenta respondeu ' + r.code + ' (cadastrada, Em Análise) · resposta: ' + (r.corpo || '(vazia)') + ' · se não aparecer no painel, avisar');   /* v270 */
         res.msgs.push(`${nu}: ✅ cadastrada`); }
       else if (r.code === 400 && /n[uú]mero.*proposta|proposta.*(repetid|existe|cadastrad)|j[aá] (existe|cadastrad)|duplic/i.test(r.msg)) { st[nu] = 'Já estava no MoviMenta'; delete err[nu]; ok = true; res.jaExistia++; anota(i, 'Já estava no MoviMenta', 'o nº já existe no MoviMenta (não duplicou) — conferir o status lá'); res.msgs.push(`${nu}: já existia (não duplicou)`); }
     } else if (id && (sit === MM_SIT.mover || sit === MM_SIT.cancelar)) {
