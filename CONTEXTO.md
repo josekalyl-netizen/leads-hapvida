@@ -300,3 +300,9 @@ Correção v273 (commit neste branch):
   - Nova linha no `_status`: "Régua única", com os casos de 2+ contratos no mesmo card, os parados e as propostas sem card.
   - `forcarTudo_` também zera `PAINEL_EQ_TS`, `TV_CACHE_TS` e `REGUA_PR_ULTIMA`.
   - **Aberto:** a aba MoviMenta ainda junta "mesmo cliente" num registro só (regra antiga). Perguntar ao Kalyl se, com "2 propostas = 2 contratos", os dois devem ir ao MoviMenta.
+- **v282 (Kalyl: "use as cotas reservas das outras 2 contas… dividir os limites… atualizar o mais rápido possível"):**
+  - **Causa:** `contaRegistrar_` rodava depois da trava. A conta de reserva perdia o `tryLock` para a rodada longa da principal, saía sem se registrar, e `outraContaMelhor_` a via como inativa. Por isso a principal nunca cedia a vez (kalylsoares@ parada desde 09:04, josekalyl@ desde 29/11).
+  - **Correção:** `contaRegistrar_` passa a rodar antes da trava.
+  - `outraContaMelhor_` divide a carga: cede a vez sempre que outra conta viva gastou pelo menos 10% do limite a menos. No modo economia, cede também para conta abaixo de 55%. Não cede para conta acima de 75% nem para conta de reserva que passou do teto de 75 min/dia. O `economia_` saiu da condição em `rodar()`.
+  - **Intervalos:** painéis e TV (`PAINEL_EQ_TS`) 60 → 15 min; Planium no início 30 → 15 min; `reguaPipeRun_` 30 → 15 min.
+  - Se josekalyl@ continuar sem aparecer no `_status` depois disso, o gatilho dela não existe mais: o Kalyl precisa abrir a planilha com essa conta e ativar a automação.

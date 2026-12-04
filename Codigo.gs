@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
+ * VERSÃO: v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
+ * v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
  * v280 (04/12/2026) — PF sem pasta ("ASI não devolveu o contrato"): lê a resposta do ASI em qualquer linha, tenta também o orçamento dado pelo telefone e grava no _status o motivo exato (HTTP, não existe, recusado)
  * v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
  * v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
@@ -450,6 +451,7 @@ function testarRelatorioMensal() { enviarRelatorioMensal_(addDias_(hojeStr_(), -
 
 /** Executada pelo gatilho a cada 5 min. */
 function rodar() {
+  try { contaRegistrar_(PropertiesService.getScriptProperties()); } catch (e) {}   /* v282 (Kalyl 04/12: "use as cotas reservas das outras 2 contas"): a conta avisa que está viva ANTES da trava — antes ela perdia a trava para a rodada longa da principal, saía sem se registrar e a principal nunca cedia a vez (kalylsoares parada desde 09:04, josekalyl desde 29/11) */
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   let erro = null; const t0 = Date.now();
@@ -461,7 +463,7 @@ function rodar() {
     try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }   /* v277 */
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
-    try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 30 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
+    try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
@@ -469,7 +471,7 @@ function rodar() {
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }   // v112: conta de e-mail manda tudo; a outra só o que está parado há muito
-    if (economia_(props0) && outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }   /* v273: _status gravado também na saída do revezamento */   // v162: reveza entre as 3 contas
+    if (outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }   /* v273: _status gravado também na saída do revezamento */   // v162: reveza entre as 3 contas
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }   // v164
     try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }   // v218
@@ -516,7 +518,7 @@ function rodar() {
     try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
     try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 260000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }   // v121
-    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('PAINEL_EQ_TS') || 0) >= 60 * 60000 && Date.now() - t0 < 200000) painelEquipes_(); } catch (e) { Logger.log('Painel por equipe: ' + e); }
+    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000 && Date.now() - t0 < 200000) painelEquipes_(); } catch (e) { Logger.log('Painel por equipe: ' + e); }
     try { if (Date.now() - t0 < 215000) foraManualAtualizar_(props); } catch (e) { Logger.log('Fora do projeto (manual): ' + e); }   // v138
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 210000) ativaAtualizar_(props, 40); if (props.getProperty('RETRAB_PLANILHA') && Date.now() - Number(props.getProperty('PAINEL_NAOHAP_TS') || 0) >= 60 * 60000) { painelNaoHapvida_(); props.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } } catch (e) { Logger.log('Desempenho Não Hapvida: ' + e); }
     // v97: virou o mês → salva o desempenho do mês que fechou numa aba fixa (1x)
@@ -1191,7 +1193,8 @@ function outraContaMelhor_(props) {
     let h = {}; try { h = JSON.parse(props.getProperty('UF_HORAS' + m[e].suf) || '{}'); } catch (x) {}
     const n = Object.keys(h).filter(k => k > corte).reduce((a, k) => a + (Number(h[k]) || 0), 0), rt = Number(props.getProperty('RUNTIME' + m[e].suf + '_' + dia) || 0) / 60000;
     const cr = Number(props.getProperty('COTA_ESGOTADA_TS' + m[e].suf) || 0);
-    return n < lim * 0.55 && (m[e].suf === '' || rt < (CFG.REFORCO_MAX_MIN || 75) - 5) && !(cr && Date.now() - cr < 24 * 3600000); });
+    const eu24 = uf24_(props);   /* v282 (Kalyl 04/12: "dividir os limites"): cede a vez sempre que outra conta viva gastou bem menos (10% do limite a menos) — a carga fica dividida entre as 3 contas, não só no freio */
+    return (n < lim * 0.55 || n < eu24 - lim * 0.1) && n < lim * 0.75 && (m[e].suf === '' || rt < (CFG.REFORCO_MAX_MIN || 75) - 5) && !(cr && Date.now() - cr < 24 * 3600000) && (economia_(props) || n < eu24 - lim * 0.1); });
 }
 function contasResumo_(props) {
   const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}, corte = Utilities.formatDate(new Date(Date.now() - 24 * 3600000), CFG.TZ, 'yyyy-MM-dd HH');
@@ -2918,7 +2921,7 @@ function reguaPagCard_(id) { const x = reguaIdx_().card[String(id)]; return !!(x
  *  proposta implantada → Implantado; proposta aberta e card antes de Em contrato → Em contrato). Não mexe em Standby, perdido, dono nem cria card. Nota no card. */
 function reguaPipeRun_(props, t0) {
   if (!props.getProperty('PIPERUN_TOKEN') || cotaRecusada_(props) || economia_(props)) return null;
-  if (Date.now() - Number(props.getProperty('REGUA_PR_ULTIMA') || 0) < 30 * 60000 && props.getProperty('FORCAR_TUDO_V') === props.getProperty('REGUA_PR_V')) return null;
+  if (Date.now() - Number(props.getProperty('REGUA_PR_ULTIMA') || 0) < 15 * 60000 && props.getProperty('FORCAR_TUDO_V') === props.getProperty('REGUA_PR_V')) return null;
   props.setProperty('REGUA_PR_ULTIMA', String(Date.now())); props.setProperty('REGUA_PR_V', String(props.getProperty('FORCAR_TUDO_V') || ''));
   const R = reguaIdx_(), foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const ORDEM = ['Novo lead', 'Tratativa iniciada', 'Negociação com estudo', 'Follow up', 'Ponto de atenção', 'Aguardando documentação', 'Em contrato'];
@@ -9508,7 +9511,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 281;
+const VERSAO_CODIGO = 282;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
