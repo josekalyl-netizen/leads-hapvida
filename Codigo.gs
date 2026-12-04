@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
+ * VERSÃO: v270 (04/12/2026) — PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
+ * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
  * v266 (03/12/2026) — Autocorreção: toda proposta "Falta cadastrar" sem pasta ganha pasta sozinha e toda com pasta sobe sozinha no MoviMenta (sem lista fixa, sem prazo).
@@ -664,6 +665,7 @@ function gravarStatus_() {
     ['Pedidos do menu', ((asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length ? `${(asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length} aguardando a próxima rodada · ` : '') + ((asiJson_(props.getProperty('PEDIDOS_RES') || '[]') || []).slice().reverse().join(' | ') || 'nenhum')],   // v164
     ['Responsável trocado no PipeRun → planilha', props.getProperty('DONO_PR_RES') || 'nenhuma diferença encontrada ainda (confere os Novo lead a cada 10 min; menu 🔄 confere todos os abertos)'],   // v207
     ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
+    ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],   /* v270 */
     ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],   // v156
     ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
     ['E-mails (cota de envio)', (() => { try { return `restam ${MailApp.getRemainingDailyQuota()} destinatários hoje nesta conta · log de cada envio na aba oculta "_emails"`; } catch (e) { return 'erro: ' + e.message; } })()],
@@ -2989,8 +2991,32 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
   if (n > 1) aba.getRange(2, 1, n - 1, PLANIUM_PROP_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, PLANIUM_PROP_COLS.length).setValues(linhas); }
   try { planiumPastas_(props, brutos); } catch (e) { Logger.log('Pastas PME: ' + e); }   // v168 · v199: + dados completos
+  try { planiumAndamento_(props, lista); } catch (e) { Logger.log('Planium em digitação: ' + e); }   /* v270 */
   props.setProperty('PLANIUM_PROP_RES', `${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}: ${lista.length} proposta(s) enviadas no Planium · ${impl} implantada(s) com data · ${linhas.filter(r => r[7] === 'implantada' && !(r[11] || r[10])).length} implantada(s) sem card ligado`);
   return { propostas: lista.length, implantadas: impl, timelines: tl };
+}
+/** v270 (Kalyl 04/12: "essas duas empresas feitas ontem não estão no MoviMenta nem na fila"): a busca só lia a lista "finalizadas" do portal
+ *  de vendas; PME ainda em digitação (sem nº de proposta) não aparecia em lugar nenhum. Lê também a lista em andamento (só leitura) →
+ *  propriedade PLANIUM_ANDAMENTO (ID, empresa, status, data — sem CNPJ). Quando for enviada, entra em "finalizadas" e sobe sozinha. */
+function planiumAndamento_(props, finalizadas) {
+  const fin = {}; (finalizadas || []).forEach(p => { fin[String(p.propostaID)] = 1; });
+  const cand = [props.getProperty('PLANIUM_TIPO_ANDAMENTO')].concat(['andamento', 'emandamento', 'em_andamento', 'abertas', 'digitacao', 'rascunho', 'pendentes']).filter(Boolean);
+  let lista = null, tipo = '';
+  for (let k = 0; k < cand.length && !lista; k++) {
+    try { const r = planiumPost_(props, PLANIUM_SVC + '/portalvenda/portal.api', { action: 'getpropostas', tipo: cand[k] }) || {};
+      if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; } } catch (e) {}
+  }
+  const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + ': não consegui ler a lista de propostas em digitação do Planium'); return; }
+  props.setProperty('PLANIUM_TIPO_ANDAMENTO', tipo);
+  const lim = Date.now() - 20 * 86400000, out = [];
+  lista.forEach(p => { const id = String(p.propostaID || ''); if (!id || fin[id]) return;
+    const d = planiumDataUtc_(p.datacriacao || p.data_criacao || p.datamodificacao || p.date_criacao); if (d && d.getTime() < lim) return;
+    out.push({ id, cli: String(p.contratante_nome || p.responsavel_nome || p.titular_nome || '').replace(/\s+\d{11,14}$/, '').replace(/^\d{8}\s+/, '').trim(), st: String(p.status || 'em digitação'),
+      em: String(p.contratante_email || '').trim().toLowerCase(), vidas: Number(p.beneficiarios) || '', data: d ? Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy') : '' }); });
+  props.setProperty('PLANIUM_ANDAMENTO', JSON.stringify(out.slice(0, 40)));
+  const velhas = out.filter(o => { const m = o.data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m && Date.now() - new Date(m[3] + '-' + m[2] + '-' + m[1] + 'T12:00:00').getTime() > 86400000; }).length;
+  props.setProperty('PLANIUM_ANDAMENTO_RES', `${quando}: ${out.length} PME em digitação no Planium (ainda sem nº — sobem no MoviMenta quando forem enviadas)${velhas ? ' · ⚠️ ' + velhas + ' parada(s) há mais de 1 dia: conferir com a vendedora' : ''}`);
 }
 // v168: PASTA NO DRIVE PARA CADA PROPOSTA PME (Planium) — pasta do projeto → "PME — Empresas" → equipe → "✅ IMPLANTADO — EMPRESA — Prop nº — equipe".
 // Dentro: ficha em PDF com os dados da proposta (contratante, responsável, CNPJ, e-mail, vidas, vigência, status, data de implantação, vendedor/card).
@@ -9315,7 +9341,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 269;
+const VERSAO_CODIGO = 270;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9809,7 +9835,7 @@ function movimentaFila_(props, forcar) {
     if (/^⚠\s*Falta:?\s*$/i.test(cad)) cad = '✔ 100% OK';
     if (/^✖/.test(cad)) cad = mm ? '✔ 100% OK' : '';   // "NÃO cadastrada" → a SITUAÇÃO já diz ⏳ Falta cadastrar
     const sitMM = semAcento_(mm), incompleto = /^⚠/.test(cad);
-    const sit = o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
@@ -9820,10 +9846,10 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (o cliente já está no MoviMenta por outra proposta)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)'
-    }[sit] || '—';
+    }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
     const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
-    const acao = [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
+    const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
     const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
@@ -9860,6 +9886,9 @@ function movimentaFila_(props, forcar) {
      
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
+  // v270: PME ainda em digitação no Planium (sem nº) — só aparece; sobe sozinha quando for enviada e ganhar o nº
+  try { JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANIUM_ANDAMENTO') || '[]').forEach(x => {
+    monta({ nu: 'Planium ' + x.id, tipo: 'PME', cli: x.cli, equipe: '', vend: '(conferir)', sitHap: 'em digitação no Planium' + (x.data ? ' desde ' + x.data : ''), alvo: 'Em Análise', vig: '', plano: '', valor: '', vidas: x.vidas, pasta: '', outra: false, digitando: true }); }); } catch (e) {}
   // propostas que estão no MoviMenta / nas pendências mas o sistema não acompanha (ex.: sem pasta) continuam como estão
   const ja = {}; linhas.forEach(l => { ja[l[MM_C['Nº proposta']]] = 1; });
   Object.keys(atual).concat(Object.keys(seed), Object.keys(pend)).forEach(nu => { if (ja[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1;
