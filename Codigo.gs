@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
+ * VERSÃO: v301 (04/12/2026) — Fluxo de dezembro (Kalyl): projeto = proposta no ASI/Planium → TV → pasta no Drive → MoviMenta; fora do projeto = card no PipeRun em Em contrato/Implantado/ganho → TV (pasta e MoviMenta feitos à mão pelo adm). Conferência no _status lista a venda fora do projeto que está na TV e ainda não está na base do MoviMenta.
+ * v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
  * v299 (04/12/2026) — Kalyl: "força a atualização disso tudo e da TV": ao entrar, refaz já (1x) vendas fora do projeto, Desempenho Não Hapvida, datas de implantação, painéis e TV (além do que o forçar tudo já fazia); leads do Victor começam na mesma rodada.
  * v298 (04/12/2026) — Leads do Victor: a redistribuição roda no INÍCIO da rodada (no fim não chegava a vez: freio/tempo), até ~90 s e 40 cards por rodada.
  * v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
@@ -8987,7 +8988,22 @@ function mmBaseConferencia_(P, FP) {
     Object.keys(CFG.TV.equipes || {}).forEach(k => { const u = (CFG.UNIDADES || []).find(x => semAcento_(x.nome) === semAcento_(CFG.TV.equipes[k])); if (!u) return;
       const t = tvFormato_(u, P, FP), tv = (t.kpis.contratoImpl.valor || 0) + (t.fora.valor || 0), E = B.equipe[u.nome]; if (!E) return;
       out.push(`${u.nome}: TV ${brl_(tv)} × MoviMenta ${brl_(E.prod[1])} (${E.prod[0]} contratos, ${E.prod[2]} vidas) → diferença ${brl_(Math.round((E.prod[1] - tv) * 100) / 100)}`); });
+    const falta = mmBaseForaSemCadastro_(); if (falta.length) out.push(`⚠ FORA DO PROJETO NA TV AINDA SEM CADASTRO NO MOVIMENTA (adm de vendas fora do projeto cadastra): ${falta.slice(0, 20).join(' | ')}`);
     return out.join(' | '); } catch (e) { return 'erro: ' + e.message; }
+}
+/** v301 (Kalyl 04/12: "o destino final de todos é estar na TV e no MoviMenta"): venda fora do projeto que já conta na TV (card do PipeRun no ciclo)
+ *  e que ainda não aparece na base exportada do MoviMenta (pelo nome do cliente). Só aviso — o cadastro delas é feito à mão pelo adm. */
+function mmBaseForaSemCadastro_() {
+  const ss = SpreadsheetApp.getActive(), a = ss.getSheetByName(ABA_FORA_MAN), b = ss.getSheetByName(ABA_MM_BASE); if (!a || a.getLastRow() < 2 || !b || b.getLastRow() < 2) return [];
+  const toks = t => semAcento_(t).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x.length > 2);
+  const nomes = b.getRange(2, 10, b.getLastRow() - 1, 1).getValues().map(r => toks(r[0])).filter(t => t.length);
+  const C = cicloImpl_(new Date()), out = [];
+  a.getRange(2, 1, a.getLastRow() - 1, FORA_MAN_COLS.length).getValues().forEach(r => {
+    if (r[0] === '' || r[8] !== 'sim' || !(Number(r[6]) > 0)) return; const ent = retrabData_(r[7]); if (!ent || cicloImpl_(ent).chave !== C.chave) return;
+    const t = toks(String(r[2]).split('|').slice(-1)[0]).length >= 2 ? toks(String(r[2]).split('|').slice(-1)[0]) : toks(r[2]); if (t.length < 1) return;
+    const achou = nomes.some(n => t.filter(x => n.indexOf(x) >= 0).length >= Math.min(2, t.length));
+    if (!achou) out.push(`${String(r[2]).slice(0, 40)} (${primeiroNome_(r[1])}, ${brl_(r[6])})`); });
+  return out;
 }
 // ===================== v138: VENDAS FORA DO PROJETO LANÇADAS À MÃO NO PIPERUN =====================
 // Card que não veio da planilha Hapvida, nem da troca de equipe, nem da fila de abordagem ativa (essa já conta pela fila)
@@ -9796,7 +9812,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 300;
+const VERSAO_CODIGO = 301;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

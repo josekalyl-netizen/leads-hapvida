@@ -469,3 +469,8 @@ Correção v273 (commit neste branch):
   - **Vendedora:** pelo nº da proposta (aba MoviMenta, Implantações (Drive), outra promotoria e Planium → card) ou pelo nome do cliente nos cards. Sem vendedora → soma no total da equipe e aparece no `_status` (`MM_VEND_INFORMADA` aceita o nº ou o nome).
   - **Ciclos:** a base manda só no fechamento de novembro (`CFG.MM_BASE_MANDA = ['2026-11']`). Em dezembro a TV continua pelo PipeRun e o `_status` mostra a conferência TV × MoviMenta por equipe (`MM_CONF_RES`).
   - **Teste com o CSV de 04/12:** a vendedora foi achada em quase todas. Sem vendedora: Verus 4, Mogi 14, Gileade 2, quase todas de outras operadoras.
+- **Kalyl: fluxo da TV de dezembro em diante.**
+  - **Projeto:** proposta inserida no ASI/Planium → venda na TV (vendedor e equipe) → pasta no Drive → MoviMenta.
+  - **Fora do projeto:** card no PipeRun em Em contrato, Implantado ou ganho → só a TV. A pasta e o MoviMenta são feitos à mão pelo adm de vendas fora do projeto.
+  - **Destino final de todas as vendas:** TV + MoviMenta.
+- **v301:** `mmBaseForaSemCadastro_` entra na conferência do `_status` e lista as vendas fora do projeto que já estão na TV e não aparecem na base exportada do MoviMenta (por nome do cliente).
