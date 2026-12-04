@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
+ * VERSÃO: v288 (04/12/2026) — Aba MoviMenta: proposta repetida já cadastrada vira AÇÃO com o texto exato ("Cancelar no painel do MoviMenta a proposta X … marcar Feito ✔" ou colar o link)
+ * v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
  * v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
  * v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
  * v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
@@ -9520,7 +9521,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 287;
+const VERSAO_CODIGO = 288;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -10057,7 +10058,7 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
         + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
-      [MM_SIT.cancelar]: 'Marcar como CANCELADA (cancelada/recusada na Hapvida)',
+      [MM_SIT.cancelar]: MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),   /* v288: ação clara na planilha (Kalyl 04/12) */
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)'

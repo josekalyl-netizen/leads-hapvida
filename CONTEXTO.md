@@ -356,3 +356,8 @@ Correção v273 (commit neste branch):
   - v287: fica a 4799471 (Aguardando pagamento, mais adiantada). A 4823542 (Assinado) entrou em `MM_CANCELADA_INFORMADA`.
   - Na aba, a 4823542 aparece como "🔁 Falta marcar Cancelada", com prioridade sobre a Validação SISWEB, e sai das contas.
   - A API só cancela com o ID da proposta, e a API não devolve esse ID. O Kalyl cancela no painel do MoviMenta, ou cola o link na coluna "ID MoviMenta" e a automação marca CANCELADA.
+- **Kalyl confirmou:** Luciano fica com a 4799471 (Ag. pagamento). Pediu que o cancelamento apareça como ação na planilha.
+  - v288: o "O que fazer" da linha cancelada informada diz exatamente "Cancelar no painel do MoviMenta a proposta X (motivo) e marcar Feito ✔ — ou colar o link…".
+  - Quem faz: Equipe do Kalyl.
+  - Ao marcar ✔, o status vira Cancelada.
+- **Pergunta do Kalyl, vendedores das repetidas:** Anderson Souza Franco (4785672) é da Wanderleia; Joana Stefany (4812985) é da Kevelin. Aguarda o Kalyl dizer se cancela.
