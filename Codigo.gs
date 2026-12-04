@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
+ * VERSÃO: v278 (04/12/2026) — Thais 4842954 (Vitor Henrique) cancelada: cliente desistiu, não vai ao MoviMenta · MoviMenta com o máximo de dados: e-mail e celular procurados no contrato/Planium, na linha e no lead do card (e preenchidos na aba) · e-mail e celular validados antes de enviar · acomodação também pelo código do plano (ENF/APT) · "(ver contrato)" e afins não contam como plano.
+ * v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
  * v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
  * v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
  * v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
@@ -2567,8 +2568,14 @@ function cardIdx_() {
       const nu = String(r[3] || '').trim(); if (nu && !X.porOrc[nu]) X.porOrc[nu] = { card, fonte: 'orçamento no ASI' };
       const k = telChave_(r[2]); if (k) X.porTel[k] = { card, fonte: 'telefone do orçamento' }; }); } catch (e) {}
   try { const m = mapaTelDeal_(); Object.keys(m).forEach(k => { if (m[k] && m[k].deal && !X.porTel[k]) X.porTel[k] = { card: String(m[k].deal), fonte: 'telefone do lead' }; }); } catch (e) {}
+  X.contato = {};   /* v278: card → e-mail e celular do lead (planilha de leads) e celular do card */
+  try { const pl = leadsDaPlanilha_(); lerRegistros_(ss.getSheetByName(CFG.ABA_REG)).forEach(r => { const card = String(r[7] || '').trim(), L = pl[String(r[0])]; if (!card || !L) return;
+      const c = X.contato[card] = X.contato[card] || {}; if (!c.email && /@/.test(String(L.email || ''))) c.email = String(L.email).trim(); const t = soNumeros_(L.tel || L.telFmt || r[2]); if (!c.tel && t.length >= 10) c.tel = t; }); } catch (e) {}
+  Object.keys(X.foto).forEach(id => { const c = X.contato[id] = X.contato[id] || {}; if (!c.tel) { const d = String(X.foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).find(x => x.length >= 10 && x.length <= 13); if (d) c.tel = d; } });
   return (__CARD_IDX = X);
 }
+/** v278: e-mail e celular de uma proposta a partir do card (lead da planilha / título do card). */
+function contatoDoCard_(card) { const c = card && cardIdx_().contato[String(card)]; return c ? { email: c.email || '', tel: c.tel || '' } : { email: '', tel: '' }; }
 function cardDoCliente_(nu, tel, nome) {
   const X = cardIdx_(); nu = String(nu || '').trim();
   if (nu && X.porOrc[nu]) return X.porOrc[nu];
@@ -2586,7 +2593,7 @@ function forcarTudo_(props) {
   props.setProperty('MM_FORCAR', '1'); props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
   props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': v' + VERSAO_CODIGO + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
 }
-var __ASI_RELOGOU = false;
+var __ASI_RELOGOU = false, __MM_PME = null, __MM_LEITURAS = 0;
 function implantacoesAsi_(props, contratos, dealDoTel) {
   const C = CFG.IMPLANTACAO, alvo = {};
   let jaTem = {}; try { const a0 = SpreadsheetApp.getActive().getSheetByName(ABA_IMPL); if (a0 && a0.getLastRow() > 1) a0.getRange(2, 1, a0.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) jaTem[String(r[0])] = 1; }); } catch (e) {}   // v242
@@ -9389,7 +9396,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 277;
+const VERSAO_CODIGO = 278;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9891,11 +9898,13 @@ function movimentaFila_(props, forcar) {
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
     if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }   /* v270 */
+    if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo + ' · não cadastrar no MoviMenta'; }   /* v278 */
     if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
     if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
     if (!mm && MM_API_ST[o.nu]) mm = MM_API_ST[o.nu];   // v221: cadastrada pela API
+    if (!mm && MM_CANCELADA_INFORMADA[o.nu]) mm = 'Cancelada (não foi ao MoviMenta)';   /* v278: cliente desistiu antes de cadastrar → nada a fazer, nada a enviar */
     let cad = txt(a['Cadastro completo?'] != null ? a['Cadastro completo?'] : s['CADASTRO (100%?)']) || (p.faltaDados && !p.feitoDados ? p.faltaDados : '');
     const feito = a['Feito? (✔)'] === true;
     let sit0 = txt(a['SITUAÇÃO']);
@@ -9932,7 +9941,11 @@ function movimentaFila_(props, forcar) {
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', (mmContratoMapa_()[String(o.nu)] || {}).plano || o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', (mmContratoMapa_()[String(o.nu)] || {}).valor || MM_VALOR_CONTRATO[String(o.nu)] || o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
-    put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); put('E-mail', txt(a['E-mail'] || s['E-mail'])); put('Telefone', txt(a['Telefone'] || s['Telefone']));
+    put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); { let em = txt(a['E-mail'] || s['E-mail']), tl = txt(a['Telefone'] || s['Telefone']);   /* v278 (Kalyl: "máximo de dados"): contrato (pasta) / Planium → lead do card; o que acha fica gravado na linha */
+      if ((!em || !tl) && o.tipo === 'PME') { __MM_PME = __MM_PME || mmPME_(); const P = __MM_PME[o.nu] || {}; em = em || txt(P.email); tl = tl || txt(P.tel); }
+      if ((!em || !tl) && o.tipo === 'PF' && o.pasta && __MM_LEITURAS < 6) { __MM_LEITURAS++; try { const D = mmDadosPF_(o.nu, o.pasta, true); em = em || txt(D['E-mail']); tl = tl || txt(D['Telefone'] || D['Celular']); } catch (e) {} }
+      if (!em || !tl) { const LC = contatoDoCard_(cardDoCliente_(o.nu, '', o.cli).card); em = em || LC.email; tl = tl || LC.tel; }
+      put('E-mail', em || ''); put('Telefone', tl || ''); }
     put('Corretor no MoviMenta', MM_CORRETOR[o.equipe] || txt(a['Corretor no MoviMenta'])); put('Pasta no Drive', o.pasta || txt(a['Pasta no Drive']));
     put('Entrou em', a['Entrou em'] || a['Entrou na fila em'] || agora); put('Atualizado em', agora); let obs = (txt(a['Observação'] != null ? a['Observação'] : s['Observação']) || o.obs || '').replace(/\s*·?\s*mesmo cliente das propostas\s+—\s*1 registro só no MoviMenta/g, '').replace(/^\s*·\s*/, '');   // v256: tira o aviso vazio gravado pela v255
     if (p.det && sit !== MM_SIT.ok && sit !== MM_SIT.mesmo && obs.indexOf('Pendência 28/11:') < 0) obs = [obs, 'Pendência 28/11: ' + p.det].filter(Boolean).join(' · ');   // v214
@@ -10054,21 +10067,24 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
+const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
 const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
 /** v273: nome de plano de verdade (não código "Plano 36197", não "Reg. ANS", não número). */
-function mmPlanoValido_(p) { const t = String(p == null ? '' : p).trim(); return t.length >= 5 && /[a-z]{3,}/i.test(t) && !/^plano\s*\d+$/i.test(t) && !/^reg\.?\s*ans/i.test(t) && !/^(c[oó]d(igo)?\b|n[º°]|\d)/i.test(t); }
+function mmPlanoValido_(p) { const t = String(p == null ? '' : p).trim(); return t.length >= 5 && /[a-z]{3,}/i.test(t) && !/^\(|ver contrato|conferir|preencher|n[aã]o (informad|achad)/i.test(t) && !/^plano\s*\d+$/i.test(t) && !/^reg\.?\s*ans/i.test(t) && !/^(c[oó]d(igo)?\b|n[º°]|\d)/i.test(t); }
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
   const D = dadosPF || {}, P = pme || {};
   const corretor = MM_API.corretor[txt(o['Equipe'])], plano = [txt(o['Plano']), txt(D['Plano contratado']), MM_PLANO_INFORMADO[nu] || ''].find(mmPlanoValido_) || '';   /* v273: plano errado (código/Reg. ANS) não vai para o MoviMenta */
-  const email = txt(o['E-mail']) || txt(D['E-mail']) || txt(P.email), tel = dig(o['Telefone']) || dig(D['Telefone']) || dig(P.tel);
+  const cardC = P.card || cardDoCliente_(nu, '', txt(o['Cliente'])).card, LC = contatoDoCard_(cardC);   /* v278 (Kalyl 04/12: "subir com o máximo de dados"): contrato/Planium → linha → lead do card */
+  const okMail = x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(txt(x)), okTel = x => { const d = dig(x).replace(/^55(?=\d{10,11}$)/, ''); return d.length === 10 || d.length === 11 ? d : ''; };
+  const email = [D['E-mail'], P.email, o['E-mail'], LC.email].map(txt).find(okMail) || '', tel = [D['Telefone'], D['Celular'], P.tel, o['Telefone'], LC.tel].map(okTel).find(Boolean) || '';
   const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
   const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
-  const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email || !/@/.test(email)) falta.push('e-mail'); if (tel.length < 10) falta.push('telefone');
+  const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email) falta.push('e-mail'); if (!tel) falta.push('telefone');
   if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');   // v223: sem documento não cadastra
   if (!plano) falta.push(txt(o['Plano']) ? 'plano ("' + txt(o['Plano']).slice(0, 30) + '" não é nome de plano)' : 'plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
@@ -10079,7 +10095,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
     porteProposta: tipo === 'PME' ? 'PME' : vidas > 1 ? 'FAMILIAR' : 'INDIVIDUAL',
     observacao: `Cadastrada pela automação W3G (Projeto Hapvida) · situação na Hapvida: ${txt(o['Situação na Hapvida']) || '—'} · vendedor(a): ${txt(o['Vendedor(a)']) || '—'}` };
   if (comCop) c.porcentagemCoparticipacao = 'TRINTA_TOTAL';
-  if (/enfermaria/.test(pS)) c.acomodacao = 'ENFERMARIA'; else if (/apart|apto/.test(pS)) c.acomodacao = 'APARTAMENTO';
+  if (/enfermaria|\benf\b/.test(pS)) c.acomodacao = 'ENFERMARIA'; else if (/apart|\bapto?\b/.test(pS)) c.acomodacao = 'APARTAMENTO';   /* v278: "... ENF" / "... APT" do nome do plano Hapvida */
   if (tipo === 'PME') c.tipoEmpresa = 'MATRIZ';
   if (doc.length === 11 || doc.length === 14) c.numeroDocumento = doc;
   const da = iso(o['Data da proposta']); if (da) c.dataAssinatura = da;
@@ -10088,7 +10104,7 @@ function mmCorpo_(props, o, dadosPF, pme) {
 }
 /** Lê a planilha "00 - Dados para cadastro" de uma proposta PF (campo | valor; vale o 1º de cada campo = titular).
  *  v223: procura direto na pasta da proposta no Drive (a aba _movimenta_dados pode não ter a linha). */
-function mmDadosPF_(nu, pastaUrl) {
+function mmDadosPF_(nu, pastaUrl, leve) {   /* v278: leve = só a planilha de dados (sem ler o PDF da ficha) */
   let arq = null;
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_DADOS);
     const lin = a && a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, 5).getValues().find(r => String(r[0]) === String(nu)) : null;
@@ -10096,9 +10112,9 @@ function mmDadosPF_(nu, pastaUrl) {
   if (!arq) { const id = (String(pastaUrl || '').match(/folders\/([\w-]+)/) || [])[1];
     if (id) try { const it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext()) { const f = it.next(); if (/^00 - Dados para cadastro/.test(f.getName()) && f.getMimeType() === MimeType.GOOGLE_SHEETS) { arq = SpreadsheetApp.openById(f.getId()); break; } } } catch (e) {} }
   const o = {};
-  if (!arq) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; return o; }
+  if (!arq) { if (leve) return o; const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; return o; }
   try { arq.getSheets()[0].getDataRange().getValues().forEach(r => { const k = String(r[0]).trim(); if (k && o[k] == null && String(r[1]).trim()) o[k] = String(r[1]).trim(); }); } catch (e) {}
-  if (!o['CPF']) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; else MM_DIAG = 'planilha de dados sem CPF · ficha: ' + MM_DIAG; }
+  if (!o['CPF'] && !leve) { const cpf = mmCpfDaFicha_(pastaUrl); if (cpf) o['CPF'] = cpf; else MM_DIAG = 'planilha de dados sem CPF · ficha: ' + MM_DIAG; }
   return o;
 }
 /** v224: sem a planilha de dados, lê o CPF do titular no PDF "00 - Ficha completa" da pasta (converte uma cópia temporária em texto e apaga a cópia na hora).
@@ -10124,7 +10140,7 @@ function mmCpfDaFicha_(pastaUrl) {
 function mmPME_() {
   const a = SpreadsheetApp.getActive().getSheetByName(ABA_PLANIUM_PROP), m = {}; if (!a || a.getLastRow() < 2) return m;
   const fotoTel = {}; lerFotoFunil_().forEach(f => { const t = String(f[1] || '').match(/\(?\d{2}\)?\s*9?\d{4}-?\d{4}/); if (t) fotoTel[String(f[0])] = t[0]; });
-  a.getRange(2, 1, a.getLastRow() - 1, 12).getValues().forEach(r => { const nu = String(r[1] || r[0]).trim(), card = String(r[11] || r[10]).trim(); if (nu) m[nu] = { cnpj: r[4], email: r[5], vidas: r[6], tel: fotoTel[card] || '' }; });
+  a.getRange(2, 1, a.getLastRow() - 1, 12).getValues().forEach(r => { const nu = String(r[1] || r[0]).trim(), card = String(r[11] || r[10]).trim(); if (nu) m[nu] = { cnpj: r[4], email: r[5], vidas: r[6], tel: fotoTel[card] || '', card }; });
   return m;
 }
 /** Envia para o MoviMenta. so = Nº de proposta (teste) ou null (rodada automática). Devolve um resumo. */

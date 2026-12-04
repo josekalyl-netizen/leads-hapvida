@@ -241,3 +241,12 @@ Correção v273 (commit neste branch):
   - Não mexe em `MM_API_ST`, então nada é reenviado nem duplicado.
   - O resultado fica em `FORCAR_TUDO_RES`.
 - **Thais 4842954:** fica **pendente**. O Kalyl manda a equipe e a vendedora quando souber.
+- **v278 (Kalyl: "subir com o máximo de dados possível, nenhum erro de dado"):**
+  - Em `mmCorpo_`, e-mail e celular são procurados nesta ordem: contrato (planilha "Dados para cadastro" da pasta) → Planium (`_planium_propostas`) → linha da aba → lead do card (`contatoDoCard_`, via `cardIdx_().contato`).
+  - O e-mail precisa ter formato válido. O celular precisa ter 10 ou 11 dígitos, sem o 55.
+  - A acomodação também é lida pelo código do plano (ENF/APT).
+  - `mmPlanoValido_` recusa "(ver contrato)", "conferir" etc. Cerca de 30 PME estão com "(ver contrato)" na coluna Plano. Essas já estão no MoviMenta; daqui para a frente esse valor não é enviado.
+  - A aba MoviMenta preenche as colunas E-mail e Telefone quando estão vazias: PME pelo Planium; PF pela planilha de dados da pasta (até 6 leituras por rodada, `mmDadosPF_(…, leve=true)`, sem ler o PDF); depois pelo lead do card. O valor achado fica gravado na linha.
+  - Simulação: 31 linhas estavam sem e-mail/telefone na aba, e 16 se resolvem só pelo lead. O resto vem da planilha de dados da pasta ou do Planium.
+- **Thais 4842954:** CANCELADA. É cliente do Vitor Henrique e desistiu (Kalyl 04/12). Está em `MM_CANCELADA_INFORMADA`: status "Cancelada (não foi ao MoviMenta)", situação ✅, não é cadastrada e não ganha pasta.
+- **Limite da API do MoviMenta:** os campos enviados são só os que o código já conhece (`mmCorpo_`). Não há documentação no repo de campos extras (endereço, nascimento etc.), e mandar campo desconhecido pode dar 400 em tudo. Para incluir mais campos é preciso a documentação da API.
