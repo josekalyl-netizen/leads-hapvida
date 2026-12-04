@@ -511,3 +511,9 @@ Correção v273 (commit neste branch):
 - **TV:** `reguaIdx_` ignora toda linha com "outra promotoria" na SITUAÇÃO (Desempenho, Painel e TV). A base de novembro já tirava (v302/v303).
 - **Drive:** já era automático (v167). `implRenomearStatus_` põe "⛔ OUTRA PROMOTORIA" no nome da pasta e a move para "NÃO CADASTRAR — outra promotoria" (a cada 20 min).
 - O aviso no `_status` (linha "Base do MoviMenta") agora aponta para a tarefa EXCLUIR.
+
+### 04/12 — v306: base do MoviMenta aceita Excel
+- O Kalyl salvou "propostas - 05-11 a 04-12.csv" na pasta "MoviMenta — base exportada (TV)" às 16:21. A automação lê esse arquivo em até 10 min, e a TV de novembro passa a seguir o MoviMenta.
+- **Kalyl:** "se eu quiser fazer um bate, coloco um Excel lá e ele confere". Antes, Excel era recusado.
+- **v306:** `mmBaseLerExcel_` converte o .xlsx numa cópia temporária em Planilha Google (Drive API v3 oficial, `files.copy`), lê e manda a cópia para a lixeira. Continua valendo o arquivo mais novo da pasta.
+- **Kalyl confirmou o fluxo:** de dezembro em diante a TV não se baseia no MoviMenta (TV → Drive → MoviMenta). O arquivo de dezembro serve só como conferência: a diferença por equipe aparece no `_status`.

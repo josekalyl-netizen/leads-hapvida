@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
+ * VERSÃO: v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
+ * v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
  * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
  * v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
  * v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
@@ -8922,6 +8923,16 @@ function mmBaseVendPorNome_(I, cli) {
   const cand = {}; Object.keys(I.porNome).forEach(n => { const w = n.split(' '); if (w[0] === t[0] && w.indexOf(t[t.length - 1]) >= 0) Object.keys(I.porNome[n]).forEach(v => { cand[v] = 1; }); });
   return Object.keys(cand).length === 1 ? Object.keys(cand)[0] : '';
 }
+/** v306: lê um Excel (.xlsx) convertendo numa cópia Planilha Google temporária (Drive API v3 oficial), que vai para a lixeira logo depois. */
+function mmBaseLerExcel_(id) {
+  let tmp = '';
+  try { const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/copy?supportsAllDrives=true', { method: 'post', contentType: 'application/json',
+      payload: JSON.stringify({ name: 'tmp MoviMenta (apagar)', mimeType: MimeType.GOOGLE_SHEETS }), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) { Logger.log('Excel MoviMenta: ' + r.getResponseCode()); return null; }
+    tmp = JSON.parse(r.getContentText()).id; return SpreadsheetApp.openById(tmp).getSheets()[0].getDataRange().getValues();
+  } catch (e) { Logger.log('Excel MoviMenta: ' + e); return null; }
+  finally { if (tmp) try { DriveApp.getFileById(tmp).setTrashed(true); } catch (e) {} }
+}
 /** Lê o arquivo mais novo da pasta e grava a aba oculta _mm_base (sem CPF/CNPJ). A cada 10 min. */
 function mmBaseAtualizar_(props, forcar) {
   if (!forcar && Date.now() - Number(props.getProperty('MM_BASE_TS') || 0) < 10 * 60000) return null;
@@ -8932,7 +8943,9 @@ function mmBaseAtualizar_(props, forcar) {
   if (!arq) { props.setProperty('MM_BASE_RES', `${quando}: pasta vazia — salve a exportação de propostas do MoviMenta (CSV) em ${pasta.getUrl()} · enquanto isso a TV conta pelo PipeRun`); props.deleteProperty('MM_BASE_ARQ_TS'); return null; }
   let linhas = null; const mt = arq.getMimeType();
   if (mt === MimeType.GOOGLE_SHEETS) linhas = SpreadsheetApp.openById(arq.getId()).getSheets()[0].getDataRange().getValues();
-  else { let txt = arq.getBlob().getDataAsString('UTF-8'); if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1); if (/^PK/.test(txt)) { props.setProperty('MM_BASE_RES', `${quando}: o arquivo "${arq.getName()}" é Excel — exporte do MoviMenta em CSV (ou abra como Planilha Google) · a TV conta pelo PipeRun`); return null; } linhas = Utilities.parseCsv(txt.replace(/\r\n?/g, '\n')); }
+  else { let txt = arq.getBlob().getDataAsString('UTF-8'); if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1); if (/^PK/.test(txt)) { linhas = mmBaseLerExcel_(arq.getId());   /* v306 (Kalyl 04/12: "coloco um Excel lá e ele confere"): Excel aceito — vira Planilha Google temporária (API oficial do Drive), lê e vai pra lixeira */
+      if (!linhas) { props.setProperty('MM_BASE_RES', `${quando}: não consegui abrir o Excel "${arq.getName()}" — salve em CSV ou como Planilha Google · a TV conta pelo PipeRun`); return null; } }
+    else linhas = Utilities.parseCsv(txt.replace(/\r\n?/g, '\n')); }
   const h = linhas.findIndex(r => r.some(c => String(c).trim() === 'cadastrada_em') && r.some(c => String(c).trim() === 'numero_proposta'));
   if (h < 0) { props.setProperty('MM_BASE_RES', `${quando}: o arquivo "${arq.getName()}" não tem as colunas da exportação de propostas (cadastrada_em, numero_proposta…) · a TV conta pelo PipeRun`); return null; }
   const cab = linhas[h].map(c => String(c).trim()), ix = {}; cab.forEach((c, i) => { ix[c] = i; });
@@ -9821,7 +9834,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 305;
+const VERSAO_CODIGO = 306;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
