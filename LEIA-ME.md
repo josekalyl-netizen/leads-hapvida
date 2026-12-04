@@ -1,6 +1,7 @@
 # LEIA-ME PARA O CLAUDE CODE — Sistema "Leads GNDI" (W3G / Optas) + MoviMenta
 
 > Documento de passagem de bastão, escrito em 29/11/2026 a partir de toda a conversa e do código (Codigo.gs v210, 9.158 linhas).
+> **➡ Estado mais recente (04/12/2026, v272): leia também o `CONTEXTO.md`.**
 > Quem lê: o Claude Code. Quem manda: Kalyl Soares.
 
 ---

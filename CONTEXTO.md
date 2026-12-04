@@ -1,0 +1,177 @@
+# CONTEXTO COMPLETO — Automação Leads Hapvida + MoviMenta
+
+> Estado em **04/12/2026 09:15**, escrito a partir de toda a conversa com o Kalyl e do `Codigo.gs` **v272**.
+> Este arquivo **complementa** o `LEIA-ME.md`, que descreve o sistema como estava em 29/11 (v210): visão geral, abas, integrações e glossário. Aqui está tudo o que veio depois, as regras atuais e o que ficou pendente.
+> Se algo aqui estiver diferente do código, o **código vence**. Confirme com `grep` antes de afirmar.
+
+---
+
+## 1. Regras firmes (não quebrar)
+
+1. **Segredos:** nunca coloque senha, token, chave de API ou CPF/CNPJ em arquivo, resposta, commit ou log. Os segredos ficam em *Propriedades do script* do Apps Script. A chave da API do MoviMenta fica só em Propriedade do script.
+2. **Leads e cards:** a automação **não** muda, move nem troca o dono de leads/cards sem autorização do Kalyl.
+3. **Aba `_registros`** (oculta): nunca apagar, renomear nem editar.
+4. **Nada financeiro:** sem pagamentos nem ações financeiras.
+5. **CPF/CNPJ:** não digitar o de cliente sem confirmação do Kalyl. Nunca repetir CPF/CNPJ; sempre mascarar.
+6. **MoviMenta:** sem gambiarra para o erro 403, sem tokens de sessão e sem login no painel. Só a API oficial.
+7. **Logs** sem dados pessoais.
+8. **E-mails:** nenhum entre 23h e 6h.
+9. **Escopo:** mudar só o que foi pedido. Nunca duplicar (1 linha por proposta, 1 cadastro por cliente).
+10. **Card não achado no PipeRun:** perguntar ao Kalyl.
+11. **Plano e valor** sempre existem no contrato PME (PDF do Planium) ou no ASI: "procure até encontrar".
+12. **Versão — cada mudança tem de:**
+    - Atualizar a linha 4 do cabeçalho para `* VERSÃO: vN (dd/mm/aaaa) — …`. A versão anterior desce como linha de histórico (`* vN-1 …`).
+    - Subir `const VERSAO_CODIGO = N;`.
+    - ⚠ **A atualização automática só aplica quando `VERSAO_CODIGO` AUMENTA.** Um commit com o mesmo número **nunca entra** (aconteceu na v270, que obrigou a criar a v271).
+13. **Comentários:** nunca colocar `//` no meio da linha depois de código novo; usar `/* */`.
+14. **Antes de cada push:**
+    ```bash
+    cp Codigo.gs "$SCRATCH/c.js" && node --check "$SCRATCH/c.js"
+    ```
+15. **Git:**
+    - Branch: `claude/relaxed-cori-57cnjz`. A automação lê o código deste branch.
+    - Os commits terminam com:
+      ```
+      Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+      Claude-Session: https://claude.ai/code/session_01PJZ6nfKa8YybWxBvTWR2kE
+      ```
+16. **Comunicação:** respostas ao Kalyl em português, curtas, objetivas e numeradas.
+
+**Intenção permanente do Kalyl:**
+- Toda proposta que entra no **ASI** (PF) ou no **Planium** (PME) tem de chegar ao **MoviMenta sozinha**.
+- O sistema se corrige sozinho e só pergunta ao Kalyl quando for realmente necessário. Nas palavras dele: "isso precisa funcionar ta, sem por a mao".
+
+---
+
+## 2. Como o código chega na produção
+
+- Planilha: `1VcAVBC00KTM8xx1S2k6GLDeWZHU_MF3-2REqpFcsGKg`. O Apps Script fica ligado a ela.
+- O `rodar()` roda a cada 5 min (`Codigo.gs` ~linha 443).
+  - A primeira coisa que ele faz é `autoAtualizar_`, que lê o GitHub e troca o código quando a versão é maior.
+  - Para ver a versão que está rodando, olhe a linha "Atualização automática (GitHub → Apps Script → TVs)" da aba `_status`.
+- **Contas no revezamento:**
+  - `automacao@w3gconsultoria.com` é a principal.
+  - As outras duas são `josekalyl@gmail.com` e `kalylsoarescorporativo@gmail.com`.
+  - Cada conta tem 20.000 chamadas externas em 24h.
+  - Com **80%** da cota, entra o **🛑 FREIO**: a rodada faz só entrada de leads, fila e criação de card, e volta (`economia_`/`outraContaMelhor_`).
+- **O link das TVs** (implantação …BFuR3k) só é atualizado pela conta que o criou (`kalylsoarescorporativo@gmail.com`). Nas outras contas o 403 ali é esperado.
+- **Início do `rodar()`** — o que roda mesmo com o freio, na ordem:
+  1. `autoAtualizar_` e `autoImplantar_`
+  2. `dadosLinksBate_`
+  3. `implantacoesDaJornada_`, para as urgentes (pasta no Drive)
+  4. `mmContratoPME_`, se t < 60 s (v270)
+  5. `movimentaFila_`, se t < 70 s; ele mesmo limita a 1 vez a cada 15 min (v270)
+  6. `mmUrgenteEnviar_` (MoviMenta pela API), que começa chamando `mmRecadastrar_` (v270)
+  7. `movimentaTeste_` e `ajusteCardsKalyl_`
+  8. `drenarEmails_`
+  9. Aqui fica o ponto de saída do freio/revezamento.
+
+---
+
+## 3. Fluxo "proposta → MoviMenta" (como está na v272)
+
+### PF (ASI)
+1. A proposta aparece no ASI e no histórico `_orc_hist`.
+2. **Desde a v270**, todo `_orc_hist` com status *aguardando pagamento / assinado / processad / autorizad* dos últimos 60 dias que ainda não está na aba vira linha PF na aba **MoviMenta**:
+   - o card é achado pelo telefone (últimos 8 dígitos, `telCard`);
+   - a Observação fica "No ASI · a pasta no Drive é criada sozinha".
+3. **Sem pasta no Drive** (a pasta é onde ficam o CPF e as fichas):
+   - a cadeia é `mmFaltando_().semPasta` → `implUrg_()` → `implUrgentePendente_()` → `implantacoesDaJornada_()`, que usa o `_orc_hist` pelo ID do orçamento;
+   - tenta a cada 30 min, até 8 vezes (propriedade `IMPL_AUTO_TENT`);
+   - quem fica sem pasta aparece com o motivo em `IMPL_PULOU`, na linha "Pastas de implantação" da aba `_status`.
+4. **Com pasta**, o cadastro pela API sai por `mmUrgenteEnviar_`:
+   - as linhas "Falta cadastrar" tentam 1 vez a cada 30 min (propriedade `MM_AUTO_TENT`);
+   - as da lista `MM_URGENTE` tentam em toda rodada.
+5. **Sem equipe ou vendedor** (sem card), não sobe. A aba diz "avisar o Kalyl de quem é a venda".
+   - As respostas do Kalyl ficam em `MM_EQUIPE_INFORMADA`. Hoje: `{'4777837': {equipe:'Mogi', vend:'Wanderleia'}}`.
+
+### PME (Planium)
+1. `planiumPropostasAtualizar_` lê as propostas **finalizadas** (`getpropostas`).
+2. **v270:** `planiumAndamento_(props, finalizadas)` também tenta ler as propostas **em digitação**:
+   - o nome do `tipo` certo é desconhecido, então ele testa: `PLANIUM_TIPO_ANDAMENTO` (guardado) → andamento → emandamento → em_andamento → abertas → digitacao → rascunho → pendentes;
+   - guarda `PLANIUM_ANDAMENTO` com {id, cli, st, em, vidas, data}, sem CNPJ, só dos últimos 20 dias;
+   - escreve o resultado em `PLANIUM_ANDAMENTO_RES`;
+   - na aba MoviMenta essas propostas entram como "📝 Em digitação no Planium (sem nº)", sem caixa ✔;
+   - linha nova no `_status`: **"PME em digitação (Planium)"**. Se disser "não consegui ler a lista…", nenhum tipo funcionou e é preciso descobrir o nome certo na API.
+3. **Plano e valor vêm do contrato PDF** (`mmContratoPME_`):
+   - **v270:** sem o limite de 3 tentativas. Pula só quem já tem plano ou foi tentado há menos de 30 min.
+   - Acha o plano por "Nome do plano:", "Plano:" ou "Produto:" na mesma linha ou na próxima.
+   - Se não achar, procura pelo nome do produto (NOSSO PLANO, NOSSO MÉDICO, SMART, PLENO, MIX… com ENF/APT).
+   - O valor vem de "Tot/ plano".
+   - Quando não acha o plano, grava em `_mm_busca` as linhas do PDF que falam de plano/produto/acomodação, mascaradas (fonte "contrato (sem plano) p1"). Use isso para corrigir a leitura.
+
+### API do MoviMenta
+- Chamadas: `POST /proposta` (cria) e `PATCH /proposta/status/{id}` (move). **Não existe GET**: não dá para consultar se uma proposta já está lá.
+- Número repetido volta 400, que vira "Já estava no MoviMenta", sem duplicar.
+- **v270:** `mmApi_` devolve também `corpo`, a resposta mascarada (e-mails e números com 9+ dígitos viram `***`, até 160 caracteres).
+  - Criou mas não veio ID: a Observação fica "MoviMenta respondeu 200 (cadastrada, Em Análise) · resposta: … · se não aparecer no painel, avisar".
+- **v268:** quando vem ID, ele é guardado. Se a proposta já é Implantada, é movida na hora.
+- Para mover uma proposta é preciso o ID MoviMenta. Ele vem da API ou do link do painel colado na coluna "ID MoviMenta".
+
+### Aba MoviMenta
+- Linha 1 é o resumo, linha 2 o cabeçalho. É uma fila da proposta mais antiga para a mais recente.
+- Colunas: # · SITUAÇÃO · O que fazer · Quem faz · Quando · Feito? (✔) · Nº proposta · Data · Tipo · Cliente · Equipe · Vendedor(a) · Situação na Hapvida · Status no MoviMenta (hoje) · Lançar como · Projeto Hapvida · … · Observação · ID MoviMenta.
+- **Caixa ✔:**
+  - existe só onde há tarefa;
+  - quando é marcada, a rodada confere a linha em até 15 min;
+  - tudo certo → a linha fica ✅ OK, sem caixa;
+  - algo faltando → vira nova tarefa, com a caixa desmarcada.
+- "Aguardando Confirmação do Cliente" fica como está (Kalyl confirmou).
+- **"Falta mover para Implantada": o Kalyl move à mão.** Não automatizar sem ordem.
+- **v272:** PF sem pasta diz "⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada". Antes dizia, errado, "NÃO SOBE SOZINHO".
+
+---
+
+## 4. O que foi feito em 04/12/2026 (v270 → v272)
+
+| Problema relatado pelo Kalyl | Causa | Correção |
+|---|---|---|
+| 2 PME feitas em 03/12 não estavam no MoviMenta nem na fila | Só as finalizadas do Planium eram lidas | `planiumAndamento_` (v270). O nome do tipo ainda não foi confirmado. |
+| Propostas do ASI fora do MoviMenta: GIRLENE 4839071, MOACIR 4840281 e 4841252, MATHEUS LOUREIRO 4842010, ELIENE 4842403, THAIS DA SILVA BATISTA 4842954 | A linha PF exigia pasta no Drive | Linhas vindas do `_orc_hist` (v270). **Já aparecem na aba desde 09:06.** |
+| "Força o envio de tudo", com a conta principal no freio | A aba e o contrato PME ficavam depois do ponto de saída do freio | Os dois passaram para o início do `rodar()` (v270) |
+| VALDECIR 4777837 sem equipe | Sem card | `MM_EQUIPE_INFORMADA` = Mogi / Wanderleia |
+| RAMILLY 1252724 (PME) sem plano | Limite de 3 tentativas e regex estreita | Leitura nova do contrato (v270) + `_mm_busca` |
+| SÔNIA 4840424: a API deu 200, mas ela **não está no MoviMenta** | Desconhecida | `MM_RECADASTRAR` = 4840424, 4841210, 4841308, 4841403, 1199712. Cadastra de novo 1 vez (`MM_RECAD_FEITO`), só nas linhas sem ID: limpa o status, volta para "Falta cadastrar" e apaga `MM_API_ST`/`MM_API_ERR`. A resposta da API agora fica na Observação. |
+| A v270 tinha vários commits com o mesmo número | Atualização só com número maior | v271 (mesmo conteúdo, número novo) |
+| Texto enganoso "NÃO SOBE SOZINHO" em PF sem pasta | Texto antigo | v272 |
+
+**`MM_URGENTE` atual:** 4777837, 1252724, 4838057, 4836446, 1148284, 1160511, 1151583, 1199712, 451247655, 4840415, 4840424.
+
+**Commits do dia:** 17c35d1, 1f69205, 3960d6a, d3a6f47 (v270), d0dc9ee (v271), 0fd8cd3 (v272).
+
+---
+
+## 5. Situação na última conferência (04/12 09:13)
+
+- **Aba MoviMenta** (atualizada às 09:06): 133 propostas.
+  - ⏳ Falta cadastrar: 8
+    - Valdecir;
+    - as 6 do ASI listadas acima, todas ainda **sem pasta e sem card ligado**;
+    - Ramilly, ainda sem plano.
+  - 🔁 Falta mover: 1 (Sônia).
+  - ✅ OK: 122.
+  - ✅ Mesmo cliente: 2.
+- **Atualização automática:** o `_status` diz "última: 04/12 08:49: v269 → v270 aplicada". Ainda **não confirmou a v271/v272**.
+  - Sinais de que elas não entraram: Valdecir ainda aparece como "sem equipe", Sônia continua em "Falta mover" e o texto antigo "NÃO SOBE SOZINHO" ainda está na aba.
+- **`_status`:** "Atualizado em" parado em **08:51**, embora as rodadas continuem (a aba mudou às 09:06).
+  - Provável causa: a conta principal está no 🛑 freio (16.119/20.000) e a rodada sai antes de gravar o `_status`.
+  - Com o revezamento, a vez deveria passar para `kalylsoarescorporativo@` (9.491) ou `josekalyl@` (0).
+- **Ramilly:** ainda "faltam dados (plano)".
+- **Kolmeya:** erro 403. Falta liberar o IP com o suporte do Kolmeya. Não é com a gente.
+- **Planium:** o último erro de login (senha recusada) é de 16/11 e já passou.
+
+---
+
+## 6. Pendências (para quem continuar)
+
+1. **Confirmar a v271/v272 aplicada.** Olhar a linha "Atualização automática" do `_status`. Se não entrou, ver `ATUALIZA_ERRO` e `ATUALIZA_PAUSA*` nas propriedades, ou pedir ao Kalyl o menu "🔄 Atualização automática: atualizar agora".
+2. **Sônia 4840424 e o recadastro.** Ler a Observação da linha:
+   - "MoviMenta respondeu 200 … resposta: …" → analisar a resposta;
+   - "Já estava no MoviMenta" → pedir ao Kalyl para buscar no painel pelo número.
+3. **As 6 PF do ASI.** Confirmar que ganharam pasta no Drive e subiram. Se alguma ficou sem card, o motivo está em `IMPL_PULOU`; nesse caso perguntar ao Kalyl de quem é a venda.
+4. **Ramilly 1252724.** Se continuar sem plano, ler as linhas "contrato (sem plano)" da aba `_mm_busca` e ajustar a leitura em `mmContratoPME_`.
+5. **PME em digitação.** Conferir a linha "PME em digitação (Planium)" do `_status`. Se nenhum tipo funcionou, descobrir o nome certo do `tipo` na API do Planium.
+6. **`_status` parado desde 08:51.** Entender por que a rodada não chega ao fim (freio ou tempo).
+7. **"Falta mover para Implantada"** fica com o Kalyl.
+
+**Agendamentos:** em 04/12 09:15 o Kalyl pediu para parar ("não faz mais nada"). As conferências automáticas agendadas nesta sessão foram canceladas. Não há nada rodando por conta do Claude.
