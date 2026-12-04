@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.12 (04/12/2026) — Plantão do fim de semana na fila: sex 18h→sáb 18h Vitor Henrique + Kevelin; sáb 18h→dom 18h Samia + Elaine; depois fila normal.
+ * VERSÃO 1.1.13 (04/12/2026) — Plantão: lead que chegou desde o início do plantão e está parado em Novo lead com outra vendedora passa para os plantonistas (rodízio, nota no card).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -367,6 +367,7 @@ function rodar() {
     try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 100000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }
     try { if (Date.now() - t0 < 110000) mmBaseAtualizar_(props0); } catch (e) { props0.setProperty('MM_BASE_RES', 'erro: ' + String(e.message || e).slice(0, 200)); Logger.log('Base MoviMenta: ' + e); }
     try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }
+    try { if (Date.now() - t0 < 170000) plantaoNovoLead_(props0, Date.now()); } catch (e) { props0.setProperty('PLANTAO_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); }   // 1.1.13
     try { if (Date.now() - t0 < 180000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
@@ -592,6 +593,7 @@ function gravarStatus_() {
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
     ['Base do MoviMenta (TV = MoviMenta no fechamento de novembro · conferência depois)', (props.getProperty('MM_BASE_RES') || 'ainda não leu') + (props.getProperty('MM_CONF_RES') ? ' · CONFERÊNCIA ' + props.getProperty('MM_CONF_RES') : '')],
+    ['Plantão: Novo lead desde o início → plantonistas', props.getProperty('PLANTAO_RES') || 'aguardando a 1ª rodada'],   // 1.1.13
     ['Leads do Victor (desligado) → Consolação', props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada'],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
@@ -1229,6 +1231,50 @@ function abaEscala_() {
   return aba;
 }
 /** Linhas válidas da escala: [{linha, ini, fim, vendedoras, chave}] */
+/** 1.1.13 (Kalyl 04/12: "o que tiver parado desde 18h em Novo lead você distribui para os dois do plantão de sábado"):
+ *  lead que CHEGOU durante um plantão (CFG.ESCALA_GARANTIR), ainda ABERTO em Novo lead e com outra vendedora → passa para os plantonistas daquele período,
+ *  em rodízio (muda de funil se a equipe mudar), com nota no card. Só PipeRun + aba do mês (a _registros não é tocada). Confere a cada 10 min até o plantão acabar. */
+function plantaoNovoLead_(props, t0) {
+  const lista = (CFG.ESCALA_GARANTIR || []).map(e => ({ ini: new Date(e[0]), fim: new Date(e[1]), vend: String(e[2]).split(',').map(x => nomeVendedora_(x.trim())).filter(Boolean) })).filter(e => e.vend.length);
+  if (!lista.length || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
+  const agora = Date.now(); if (!lista.some(e => e.ini.getTime() <= agora && agora < e.fim.getTime() + 3600000)) return;
+  if (agora - Number(props.getProperty('PLANTAO_TS') || 0) < 10 * 60000) return; props.setProperty('PLANTAO_TS', String(agora));
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  let feito = {}; try { feito = JSON.parse(props.getProperty('PLANTAO_FEITO') || '{}'); } catch (e) {}
+  const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG); if (!reg) return;
+  const quando = x => { if (x instanceof Date) return x.getTime(); const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`).getTime() : new Date(x).getTime(); };
+  const ondeId = {}; abasMes_().forEach(aba => { const m = mapaColunas_(aba), n = aba.getLastRow(); if (n < 2 || !m['ID'] || !m['Vendedora']) return;
+    aba.getRange(2, m['ID'], n - 1, 1).getValues().forEach((x, k) => { if (x[0] !== '' && !ondeId[String(x[0])]) ondeId[String(x[0])] = { aba, linha: k + 2, col: m['Vendedora'] }; }); });
+  const ets = {}, etapas = pp => ets[pp] = ets[pp] || prLista_(pr_('get', `/stages?show=200&pipeline_id=${pp}`));
+  const conta = {}; let movidos = 0, ja = 0, erros = 0;
+  lerRegistros_(reg).forEach(r => {
+    if (Date.now() - t0 > 60000 || erros >= 3) return;
+    const deal = String(r[7] || '').replace(/\.0+$/, ''), t = quando(r[1]); if (!deal || isNaN(t) || r[3] !== 'Verdadeiro') return;   // só lead verdadeiro (não repetido)
+    const E = lista.find(e => e.ini.getTime() <= t && t < e.fim.getTime()); if (!E) return;
+    const vAtual = nomeVendedora_(String(r[8] || r[9] || '')) || String(r[8] || r[9] || '');
+    if (feito[deal]) { conta[feito[deal]] = (conta[feito[deal]] || 0) + 1; ja++; return; }
+    if (E.vend.indexOf(vAtual) >= 0) { feito[deal] = vAtual; conta[vAtual] = (conta[vAtual] || 0) + 1; ja++; return; }
+    try {
+      const j = pr_('get', '/deals/' + deal), d = (j && j.data && (j.data.data || j.data)) || {};
+      if (!d.id) { feito[deal] = '(card não existe)'; return; }
+      const dono = Object.keys(mapaV).find(v => mapaV[v] && String(mapaV[v].id) === String(d.owner_id)) || '';
+      if (E.vend.indexOf(dono) >= 0) { feito[deal] = dono; conta[dono] = (conta[dono] || 0) + 1; ja++; return; }
+      const et = (etapas(d.pipeline_id).find(e => Number(e.id) === Number(d.stage_id)) || {}).name;
+      if (Number(d.status || 0) !== 0 || !ehNovoLead_(et)) { feito[deal] = '(já andou com ' + primeiroNome_(dono || vAtual) + ')'; return; }
+      const v = E.vend.slice().sort((a, b) => (conta[a] || 0) - (conta[b] || 0) || E.vend.indexOf(a) - E.vend.indexOf(b))[0];
+      if (!mapaV[v] || !mapaV[v].id) throw new Error('sem usuário no PipeRun para ' + v);
+      const fuV = funilUnidade_(props, unidadeDe_(v)), corpo = { owner_id: Number(mapaV[v].id) };
+      if (fuV.pipeline && String(fuV.pipeline) !== String(d.pipeline_id)) { corpo.pipeline_id = Number(fuV.pipeline); corpo.stage_id = Number(fuV.stage); }
+      pr_('put', '/deals/' + deal, corpo);
+      if (corpo.pipeline_id) { if (fuV.proprio) marcarDealExtra_(props, deal, fuV.pipeline); else { const m = dealsExtra_(props); delete m[deal]; salvarDealsExtra_(props, m); } }
+      const pl = ondeId[String(r[0])]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v);
+      try { pr_('post', '/notes', { deal_id: Number(deal), text: `🔁 <b>Plantão</b> — lead chegou durante o plantão (${Utilities.formatDate(E.ini, CFG.TZ, 'dd/MM HH:mm')} → ${Utilities.formatDate(E.fim, CFG.TZ, 'dd/MM HH:mm')}) e passou de ${esc_(primeiroNome_(dono || vAtual))} para ${esc_(primeiroNome_(v))} (pedido do Kalyl).` }); } catch (e) {}
+      feito[deal] = v; conta[v] = (conta[v] || 0) + 1; movidos++;
+    } catch (e) { erros++; marcarCota_(props, e); Logger.log('Plantão card ' + deal + ': ' + e); }
+  });
+  props.setProperty('PLANTAO_FEITO', JSON.stringify(feito));
+  props.setProperty('PLANTAO_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${movidos} movido(s) agora · com os plantonistas: ` + (Object.keys(conta).filter(v => !/^\(/.test(v)).map(v => primeiroNome_(v) + ' ' + conta[v]).join(', ') || '—') + (erros ? ` · ${erros} erro(s), tenta de novo em 10 min` : ''));
+}
 function escalaGarantir_(aba) {
   const props = PropertiesService.getScriptProperties(), lista = CFG.ESCALA_GARANTIR || []; if (!aba || !lista.length) return;
   const tem = {}; if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] instanceof Date) tem[r[0].getTime()] = 1; });
@@ -9533,7 +9579,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 314;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 315;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

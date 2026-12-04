@@ -619,3 +619,12 @@ Correção v273 (commit neste branch):
   - 05/12 18:00 → 06/12 18:00: Samia Pereira Mesquita, Elaine Aparecida Martinez
   - A escala faz rodízio entre as vendedoras da linha, e fora dos períodos vale a fila normal.
 - **Novo `PROXIMA-SESSAO.md`:** passagem completa para a próxima sessão (regras, versão, fluxo da TV e do MoviMenta, Victor, plantão, pendências, como conferir).
+
+### 04/12 — 1.1.13 (315): lead parado em Novo lead desde o início do plantão → plantonistas
+- **Kalyl:** "o que tiver parado desde 18h em lead novo você distribui para os dois do plantão de sábado". É autorização explícita para trocar o dono.
+- **`plantaoNovoLead_`** roda no início do `rodar`, a cada 10 min, enquanto houver plantão em `CFG.ESCALA_GARANTIR` (até 1h depois do fim). Lê a `_registros` sem editar nada nela: só leads com Tipo = Verdadeiro e Criado em dentro do período.
+  - Se o card está aberto, em Novo lead e com dono que não é plantonista, vai para o plantonista com menos leads naquele período (rodízio entre os dois).
+  - Se a equipe muda, o card troca de funil (`funilUnidade_`).
+  - Também atualiza a coluna Vendedora na aba do mês e põe nota "🔁 Plantão" no card.
+  - Card que já andou de etapa não mexe.
+  - Controle em `PLANTAO_FEITO` e nova linha no `_status`: "Plantão: Novo lead desde o início → plantonistas".
