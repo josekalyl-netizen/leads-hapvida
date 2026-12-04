@@ -437,3 +437,20 @@ Correção v273 (commit neste branch):
 - **Kalyl: "força a atualização disso tudo e da TV".**
   - **v299:** `forcarTudo_` também zera `FORA_MAN_TS`, `PAINEL_NAOHAP_TS` e `IMPL_DATAS_ULTIMA` e liga `FORA_FORCAR`.
   - **Novo início do `rodar`:** fora do projeto (forçado) → painéis/TV → leads do Victor (até 90 s).
+- **Base do MoviMenta enviada pelo Kalyl (CSV "propostas 05-11 a 04-12", 544 linhas, todas as carteiras), conferência da Verus (Consolação):**
+  - **Total da Verus, sem canceladas:** 74 contratos, 116 vidas, R$ 48.237,07. Bate com a tela.
+  - **A) Automação (Hapvida, na aba MoviMenta):** 51 contratos, 86 vidas, R$ 24.430,03.
+    - 37 implantadas: 66 vidas, R$ 15.886,76.
+    - 13 em análise: R$ 8.076,76.
+    - 1 em pendência: R$ 466,51.
+  - **B) 18 propostas Hapvida que a automação marca como "outra promotoria" e tira de todas as contas:** 18 vidas, R$ 7.594,09.
+    - 17 implantadas e 1 em análise (4832927).
+    - Estão na carteira da Verus, cadastradas em 27/11 e 30/11.
+  - **C) 5 de outras operadoras:** 12 vidas, R$ 16.212,95.
+    - AMIL 2 (Samia e Vitor no PipeRun "fora do projeto").
+    - Unimed Guarulhos, MedSênior e Bradesco R$ 8.121,86 (sem card achado).
+  - A + B + C = 74 contratos, 116 vidas, R$ 48.237,07.
+  - **Diferença para a TV:**
+    - A TV conta só Em contrato + Implantado do projeto, sem os parados (+7 dias) e sem outra promotoria.
+    - Fora do projeto vem dos cards do PipeRun.
+  - **Decisões pendentes do Kalyl:** contar ou cancelar as 18 de outra promotoria; usar a exportação do MoviMenta como fonte da TV.
