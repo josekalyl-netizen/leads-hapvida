@@ -367,3 +367,12 @@ Correção v273 (commit neste branch):
   - Fonte da data: `_orc_hist` "Criado em" pelo nº (ASI); se não tiver, "Data da proposta" da aba MoviMenta (PME: data da operadora).
   - Card sem proposta continua pela data de entrada em Em contrato/Implantado.
   - "Implantados no mês" continua pela vigência. Perguntei ao Kalyl se esse quadro também passa a usar a data de inserção.
+- **Kalyl, regras da TV:**
+  - O valor só vai para a TV quando a proposta é identificada no ASI/Planium.
+  - Proposta identificada mas sem equipe vai para a planilha como "definir qual é a equipe" e só conta quando o Kalyl disser.
+  - A data é a da criação da proposta no ASI/Planium.
+  - Pediu também os números de novembro (fechamento de hoje, 04/12) por essa lógica.
+- **v291:**
+  - Em `painelDadosCalc_`, a meta (fat) e os implantados do ciclo (impC) só contam com proposta. Card sem proposta não entra.
+  - Data da proposta: `_orc_hist` "Criado em" (ASI) e `PLANIUM_CRIADA`, gravada em `planiumPropostasAtualizar_` a partir de `p.datacriacao`. A "Data da proposta" da aba só é usada como reserva para PME.
+  - Proposta sem card: entra em `MM_VEND_INFORMADA` (nº → vendedora), preenchido quando o Kalyl informar. Enquanto isso fica em `R.semCard`, que aparece no `_status` como "⚠ DEFINIR QUAL É A EQUIPE", e a linha da aba diz "DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda".

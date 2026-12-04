@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
+ * VERSÃO: v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
+ * v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
  * v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
  * v288 (04/12/2026) — Aba MoviMenta: proposta repetida já cadastrada vira AÇÃO com o texto exato ("Cancelar no painel do MoviMenta a proposta X … marcar Feito ✔" ou colar o link)
  * v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
@@ -702,7 +703,7 @@ function gravarStatus_() {
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
-    ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · proposta sem card (conta só no MoviMenta): ${R.semCard.slice(0, 12).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
+    ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
     ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],
     ['Ordem do Kalyl (fila + Novo lead igual)', props.getProperty('ORDEM_RES') || '—'],   // v218   // v212/v213
     ['Atualização automática (GitHub → Apps Script → TVs)', autoAtualizarResumo_()],   // v212
@@ -2867,7 +2868,9 @@ function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenç
 //  • implantado conta no mês da VIGÊNCIA;  • pendente SEM AÇÃO há 7 dias (nem status na Hapvida nem movimento do card) sai das contas;
 //  • 2 propostas no mesmo card = 2 contratos (somam) e ficam sinalizadas;  • cada lugar mantém o seu período (Painel/Desempenho = mês civil, TV = ciclo).
 // Fonte: a aba MoviMenta (todas as propostas do ASI e do Planium). Vendas fora do projeto não entram aqui (seguem só na TV).
-var __REGUA = null;
+var __REGUA = null, __PL_CRIADA = {};
+/** v291 (Kalyl 04/12): proposta achada no ASI/Planium mas SEM equipe identificada → a aba pede "definir qual é a equipe" e ela só conta quando o Kalyl disser de quem é. Nº → vendedora. */
+const MM_VEND_INFORMADA = {};
 function reguaEtHap_(s) { const t = semAcento_(s); if (!t) return '';
   if (/cancel|recusad|desist|expirad|reprovad/.test(t)) return 'Cancelada';
   if (/processad|autorizad|implantad/.test(t)) return 'Implantado';
@@ -2877,7 +2880,7 @@ function reguaData_(x) { if (x instanceof Date) return isNaN(x) ? null : x; cons
   if (!m) return null; const d = m[1].length === 4 ? new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00-03:00`) : new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00-03:00`); return isNaN(d) ? null : d; }
 function reguaIdx_() {
   if (__REGUA) return __REGUA;
-  const R = { card: {}, multi: [], parados: [], semCard: [] }, ss = SpreadsheetApp.getActive(), props = PropertiesService.getScriptProperties();
+  const R = { card: {}, multi: [], parados: [], semCard: [], porVend: {} }, ss = SpreadsheetApp.getActive(), props = PropertiesService.getScriptProperties();
   const num = x => { const n = typeof x === 'number' ? x : Number(String(x == null ? '' : x).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
   // nº da proposta → card (pasta PF, Planium, orçamento, telefone, nome)
   const cardNu = {};
@@ -2885,6 +2888,7 @@ function reguaIdx_() {
   try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = String(r[11] || r[10] || '').replace(/\.0+$/, '').trim(); if (/^\d+$/.test(c)) { if (r[1]) cardNu[String(r[1]).trim()] = c; if (r[0]) cardNu[String(r[0]).trim()] = c; } }); } catch (e) {}
   // última movimentação de cada card (para "7 dias sem ação")
   const ultMov = {}; try { lerMovimentos_().forEach(m => { const d = m[0] instanceof Date ? m[0] : new Date(m[0]), id = String(m[1]).replace(/\.0+$/, ''); if (!isNaN(d) && (!ultMov[id] || d > ultMov[id])) ultMov[id] = d; }); } catch (e) {}
+  let plCriada = {}; try { plCriada = JSON.parse(props.getProperty('PLANIUM_CRIADA') || '{}'); } catch (e) {}
   const criada = {}; try { const ah = ss.getSheetByName(ABA_ORC_HIST); if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 8).getValues().forEach(r => { const nu = String(r[7] || '').trim(), d = r[1] instanceof Date ? r[1] : reguaData_(r[1]); if (nu && d && (!criada[nu] || d < criada[nu])) criada[nu] = d; }); } catch (e) {}   /* v290: data em que a proposta foi inserida no ASI */
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
@@ -2892,7 +2896,7 @@ function reguaIdx_() {
     const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
-    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(o['Data da proposta']), parado: false };
+    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), parado: false };   /* v291: data = CRIAÇÃO da proposta no ASI (_orc_hist) / Planium */
     if (et === 'Em contrato') {   // pendente: última ação = mudança de status na Hapvida (guardada aqui) ou movimento do card
       const ant = acao[nu]; let ts = ant && ant[0] === sitHap ? ant[1] : agora;
       if (!ant) { const dp = reguaData_(o['Data da proposta']); ts = dp ? dp.getTime() : agora; }
@@ -2900,7 +2904,7 @@ function reguaIdx_() {
       const ult = Math.max(ts, card && ultMov[card] ? ultMov[card].getTime() : 0);
       if (agora - ult > D7) { p.parado = true; R.parados.push(nu); }
     }
-    if (!card) { R.semCard.push(nu); return; }
+    if (!card) { const vi = MM_VEND_INFORMADA[nu]; if (vi) (R.porVend[vi] = R.porVend[vi] || []).push(p); else if (p.et !== 'Cancelada') R.semCard.push(nu); return; }   /* v291: sem equipe → pendente até o Kalyl dizer */
     (R.card[card] = R.card[card] || { props: [] }).props.push(p);
   });
   try { props.setProperty('REGUA_ACAO', JSON.stringify(acaoNova)); } catch (e) {}
@@ -3039,11 +3043,11 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
       const v = nomeV(f[4]); if (!V[v]) return;
       xr.usa.forEach(p => { if (p.data && cicloImpl_(p.data).chave === cicloAgora.chave) { V[v].fat[0]++; V[v].fat[1] += p.val; V[v].fat[2] += p.vid; } });
       return; }
-    const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
-    const v = nomeV(f[4]); if (!V[v]) return;
-    const val = reguaVal_(f), vid = reguaVid_(f[0]);
-    V[v].fat[0]++; V[v].fat[1] += val; V[v].fat[2] += vid;
+    /* v291 (Kalyl 04/12): "o valor só vai para a TV quando for identificada a proposta no Planium e no ASI" — card sem proposta não conta na meta */
   });
+  { const R = reguaIdx_(); Object.keys(R.porVend).forEach(vi => { const v = nomeV(vi) || vi; if (!V[v]) return;   /* v291: proposta sem card cuja vendedora o Kalyl informou */
+      R.porVend[vi].forEach(p => { if (p.et === 'Cancelada' || p.parado || !p.data || cicloImpl_(p.data).chave !== cicloAgora.chave) return; V[v].fat[0]++; V[v].fat[1] += p.val; V[v].fat[2] += p.vid;
+        if (p.et === 'Implantado') { V[v].impC[0]++; V[v].impC[1] += p.val; V[v].impC[2] += p.vid; } }); }); }
   foto.forEach(f => {
     const id = String(f[0]), sit = String(f[6] || ''), nomeEt = semAcento_(String(f[3] || ''));
     if (/perdid/i.test(sit) || etR(f) === 'Perdido' || (!/implant|pos.?venda|pago/.test(nomeEt) && etR(f) !== 'Implantado') || (reguaIdx_().card[id] && etR(f) !== 'Implantado')) return;   /* v281: com proposta, só conta se a Hapvida implantou */   // v187: + implantado na Hapvida       // só quem ESTÁ em Implantado (ou depois) e não foi perdido
@@ -3052,7 +3056,7 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
     (hist[c.chave] = hist[c.chave] || { rotulo: c.rotulo, q: 0, v: 0, vidas: 0 }); hist[c.chave].q = (hist[c.chave].q || 0) + 1; hist[c.chave].v += val; hist[c.chave].vidas += vid;
     const v = nomeV(f[4]); if (!V[v]) return;
     V[v].impT[0]++; V[v].impT[1] += val; V[v].impT[2] += vid;
-    if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }
+    if (c.chave === cicloAgora.chave && reguaIdx_().card[id]) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }   /* v291: na TV só conta implantado com proposta identificada */
   });
   return { V, hoje, semIni, mesIni, ciclo: cicloAgora, histImpl: hist };
 }
@@ -3169,12 +3173,14 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
         dImpl = ev || planiumDataUtc_(p.datamodificacao); } catch (e) { Logger.log('Planium timeline ' + id + ': ' + e); }
     }
     if (st === 'implantada' && dImpl) impl++;
+    try { const dc = planiumDataUtc_(p.datacriacao || p.data_criacao || p.date_criacao); if (dc && p.oper_propnum) __PL_CRIADA[String(p.oper_propnum)] = Utilities.formatDate(dc, CFG.TZ, 'yyyy-MM-dd'); } catch (e) {}   /* v291: data de criação da proposta no Planium */
     linhas.push([id, String(p.oper_propnum || ''), String(p.contratante_nome || ''), String(p.responsavel_nome || p.titular_nome || ''), String(p.contratante_cnpj || p.contratante_cpf || ''), em,
       Number(p.beneficiarios) || '', st, String(p.date_vigencia || ''), st === 'implantada' && dImpl ? dImpl : '', card, v[11] || '', agora, v[13] || '']);
   });
   Object.keys(velho).forEach(id => { if (!lista.some(p => String(p.propostaID) === id)) { const r = velho[id].slice(); while (r.length < PLANIUM_PROP_COLS.length) r.push(''); linhas.push(r); } });   // não some com o que saiu da lista
   if (n > 1) aba.getRange(2, 1, n - 1, PLANIUM_PROP_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, PLANIUM_PROP_COLS.length).setValues(linhas); }
+  try { let m = {}; try { m = JSON.parse(props.getProperty('PLANIUM_CRIADA') || '{}'); } catch (e) {} Object.assign(m, __PL_CRIADA); props.setProperty('PLANIUM_CRIADA', JSON.stringify(m)); } catch (e) {}   /* v291 */
   try { planiumPastas_(props, brutos); } catch (e) { Logger.log('Pastas PME: ' + e); }   // v168 · v199: + dados completos
   try { planiumAndamento_(props, lista); } catch (e) { Logger.log('Planium em digitação: ' + e); }   /* v270 */
   props.setProperty('PLANIUM_PROP_RES', `${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}: ${lista.length} proposta(s) enviadas no Planium · ${impl} implantada(s) com data · ${linhas.filter(r => r[7] === 'implantada' && !(r[11] || r[10])).length} implantada(s) sem card ligado`);
@@ -9530,7 +9536,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 290;
+const VERSAO_CODIGO = 291;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -10023,7 +10029,7 @@ function movimentaFila_(props, forcar) {
   const MM_API_ERR = mmJson_(props, 'MM_API_ERR');   // v253: por que o cadastro automático não subiu (faltam dados / erro)
   // v253 (Kalyl 03/12): o que a equipe precisa fazer para destravar cada dado que falta (aparece no "O que fazer")
   const mmDestrava = (o, msg) => { const f = String(msg || '').replace(/^faltam dados:\s*/i, '').split(/\s*,\s*/).filter(Boolean), out = [];
-    f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push(o.tipo === 'PME' ? 'sem card/equipe: colar o nº do card em "Card — corrigir aqui" (aba _planium_propostas) ou avisar o Kalyl de quem é a venda' : 'sem equipe: avisar o Kalyl de quem é a venda');
+    f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push('sem equipe: DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda (até lá não conta na TV nem nos painéis)');   /* v291 */
       else if (/^(cpf|cnpj)$/i.test(x)) out.push(o.tipo === 'PME' ? 'sem CNPJ no Planium: conferir a proposta' : (o.pasta ? 'sem CPF na pasta do Drive: conferir a ficha' : 'sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta'));
       else if (/e-?mail/i.test(x)) out.push('sem e-mail: preencher a coluna E-mail desta linha');
       else if (/telefone/i.test(x)) out.push('sem telefone: preencher a coluna Telefone desta linha');
@@ -10040,6 +10046,7 @@ function movimentaFila_(props, forcar) {
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
     if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }   /* v270 */
+    if (MM_VEND_INFORMADA[o.nu] && !o.equipe) { const vi = MM_VEND_INFORMADA[o.nu], u = unidadeDe_(vi); o.vend = primeiroNome_(vi); o.equipe = u ? u.nome : ''; }   /* v291: equipe informada pelo Kalyl */
     if (MM_CANCELADA_INFORMADA[o.nu]) { const ci = MM_CANCELADA_INFORMADA[o.nu], u = unidadeDe_(ci.vend); o.alvo = 'Cancelada'; o.vend = primeiroNome_(ci.vend) + ' ' + (ci.vend.split(' ')[1] || ''); o.equipe = o.equipe || (u ? u.nome : ''); o.sitHap = (o.sitHap || '') + ' · ' + ci.motivo; o.obs = 'Cancelada — ' + ci.motivo; }   /* v278 */
     if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
