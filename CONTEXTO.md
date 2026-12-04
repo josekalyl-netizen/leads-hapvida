@@ -488,3 +488,14 @@ Correção v273 (commit neste branch):
     - A outra promotoria cadastrada no MoviMenta até 04/12 conta no fechamento de novembro, com a vendedora pelo card do cliente.
     - A cadastrada depois de 04/12 não conta e é só sinalizada.
   - **Novembro, base de 04/12:** Verus 74 contratos, 116 vidas, R$ 48.237,07; Optas Mogi 107 sem canceladas; Guilherme 5.
+
+### 04/12 — v304 e conferência do Victor (16h)
+- **Kalyl: "propostas paradas há mais de 7 dias — isso só vale para o PF, o PME não entra nisso".**
+  - **v304:** em `reguaIdx_`, a proposta só vira "parada" (sai das contas) quando `p.tipo !== 'PME'`. PME em Em contrato fica nas contas, sem limite de 7 dias.
+  - Card em Em contrato **sem nº de proposta** continua com a regra antiga dos 7 dias (`reguaEtapa_`), porque o card sozinho não diz se é PF ou PME.
+- **Victor (planilha de 15:56):**
+  - A `_victor_redist` listou **348** cards, não 190: 208 abertos, 131 perdidos e 9 ganhos.
+  - 11 feitos (Gabrielly 3, Samia 3, Karoline 3, Vitor 2) e 337 na fila, sem erro.
+  - Ritmo: ~11 por rodada, então a fila deve levar ~2–3 h.
+  - Os 5 primeiros feitos eram IMPLANTADO — GANHA; viraram card novo em Novo lead. Os próximos na fila também são ganhos (EM CONTRATO — GANHA). Perguntado ao Kalyl se ganhos e perdidos devem mesmo virar lead novo.
+- **Versão:** rodava a v299, e a v301 tinha sido aplicada às 15:54. O link da TV não foi atualizado (403): só a conta que criou o link consegue atualizar.
