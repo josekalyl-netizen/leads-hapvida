@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
+ * VERSÃO: v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
+ * v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
  * v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
  * v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
  * v280 (04/12/2026) — PF sem pasta ("ASI não devolveu o contrato"): lê a resposta do ASI em qualquer linha, tenta também o orçamento dado pelo telefone e grava no _status o motivo exato (HTTP, não existe, recusado)
@@ -9512,7 +9513,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 283;
+const VERSAO_CODIGO = 284;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -10138,6 +10139,7 @@ function movimentaFila_(props, forcar) {
             if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo)) { l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
         if (grupos.length > 1) { const outros = grupos.filter(x => x !== gr).map(x => x[0][iN]).join(', ');
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (valor diferente da ${outros}) — os dois vão ao MoviMenta`].filter(Boolean).join(' · '); } }); }); });
+  linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });   /* v284 */
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
   const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
   // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
@@ -10206,6 +10208,7 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
+const MM_SEGURAR = { '4840281': 'Moacir: o ASI trocou esta proposta pela 4841252 (2 vidas), que já está no MoviMenta — Kalyl confirma se é a mesma venda refeita ou um 2º contrato' };   /* v284: não envia até o Kalyl decidir */
 const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
@@ -10300,7 +10303,7 @@ function movimentaEnviar_(props, so) {
     if (!so && err[nu] && err[nu].dia === hoje && !((err[nu].fora || /erro 5\d\d/.test(err[nu].msg || '')) && Date.now() - (err[nu].ts || 0) > 14 * 60000) && !(/^faltam dados/.test(err[nu].msg || '') && Date.now() - (err[nu].ts || 0) > 30 * 60000)) continue;   // v246: faltavam dados → tenta de novo em 30 min (o dado pode ter chegado no mesmo dia)   // erro de dados: tenta de novo só amanhã; MoviMenta fora do ar (5xx): tenta na rodada seguinte (v231)
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
-      if (txt(o['Status no MoviMenta (hoje)']) || st[nu]) continue;
+      if (txt(o['Status no MoviMenta (hoje)']) || st[nu] || MM_SEGURAR[nu]) continue;   /* v284: segurada até o Kalyl decidir */
       const semPasta = o['Tipo'] !== 'PME' && !txt(o['Pasta no Drive']), urg = semPasta ? mmPodeSemPasta_(props, nu, o) : '';
       if (semPasta && !so && !urg) continue;   /* v279: ordem normal = pasta no Drive ANTES do MoviMenta; sem pasta só sobe se for urgente */
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();

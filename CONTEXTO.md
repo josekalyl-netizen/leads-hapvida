@@ -318,3 +318,7 @@ Correção v273 (commit neste branch):
     - nunca são enviadas as duas.
   - Mesmo cliente com **valor diferente** = 2 contratos (regra 7 do Kalyl): os dois vão ao MoviMenta e os dois contam. Caso atual: Karoline 4840281 (R$ 1.668,75) e 4841252 (R$ 2.917,38).
   - O texto antigo "mesmo cliente das propostas…" é apagado de todas as linhas.
+- **04/12 10:57: a v280 resolveu o ASI.** Saíram pastas para 4839071, 4841252 e 4842010, e as três foram cadastradas no MoviMenta (Girlene, Moacir e Matheus). A kalylsoares@ voltou a rodar às 10:54, e o link da TV está na versão 136.
+  - **Pendente:** Eliene 4842403, que só falta a pasta.
+  - **Moacir 4840281:** o ASI diz que o orçamento do telefone passou a ser o 4841252 (2 vidas, R$ 2.917,38), e esse já está no MoviMenta. A 4840281 (1 vida, R$ 1.668,75, Assinado) ficou como "mesmo cliente".
+  - **v284:** `MM_SEGURAR` segura a 4840281. Ela não vai ao MoviMenta até o Kalyl dizer se é a mesma venda refeita ou um 2º contrato.
