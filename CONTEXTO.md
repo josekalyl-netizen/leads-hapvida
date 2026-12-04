@@ -201,3 +201,4 @@ Correção v273 (commit neste branch):
 - `gravarStatus_()` antes do `return` do revezamento.
 - `VERSAO_CODIGO = 273`, `node --check` OK.
 **Para entrar em produção:** levar o commit para o `claude/relaxed-cori-57cnjz`. Isso só pode ser feito com autorização do Kalyl.
+- Acesso à planilha nesta sessão: o conector Google Drive não está ligado, e a rede da sessão bloqueia `docs.google.com` (403 do proxy). O Kalyl precisa ligar o Google Drive em claude.ai/customize/connectors e **abrir uma sessão nova**. A v273 continua fora de produção, aguardando o "pode subir" explícito.
