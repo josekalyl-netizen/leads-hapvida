@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
+ * VERSÃO: v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
+ * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
  * v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
  * v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
  * v301 (04/12/2026) — Fluxo de dezembro (Kalyl): projeto = proposta no ASI/Planium → TV → pasta no Drive → MoviMenta; fora do projeto = card no PipeRun em Em contrato/Implantado/ganho → TV (pasta e MoviMenta feitos à mão pelo adm). Conferência no _status lista a venda fora do projeto que está na TV e ainda não está na base do MoviMenta.
@@ -2917,7 +2918,7 @@ function reguaIdx_() {
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
   movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => {
-    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
+    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v305: outra promotoria fora da TV */   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
     const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), parado: false };   /* v291: data = CRIAÇÃO da proposta no ASI (_orc_hist) / Planium */
@@ -8964,7 +8965,7 @@ function mmBaseAtualizar_(props, forcar) {
   props.setProperty('MM_BASE_ARQ_TS', String(arq.getLastUpdated().getTime()));
   __MMB = null; const B = mmBaseCiclo_(new Date());
   const tot = Object.keys(B.equipe).map(e => `${e} ${B.equipe[e].prod[0]} contratos · ${B.equipe[e].prod[2]} vidas · ${brl_(B.equipe[e].prod[1])}`).join(' | ');
-  props.setProperty('MM_BASE_RES', `${quando}: arquivo "${arq.getName()}" de ${Utilities.formatDate(arq.getLastUpdated(), CFG.TZ, 'dd/MM HH:mm')} · ${sai.length} proposta(s) das carteiras · ` + (B.manda ? 'TV = MoviMenta ✅ (fechamento ' + B.ciclo.rotulo + ') ' : B.ok ? 'CONFERÊNCIA (a TV conta pelo PipeRun: TV → Drive → MoviMenta) · MoviMenta: ' : '⚠ TV pelo PipeRun (' + B.motivo + ') ') + tot + (semV.length ? ` · ⚠ DEFINIR A VENDEDORA (${semV.length}, somam só no total da equipe): ${semV.slice(0, 25).join(' | ')}` : '') + (outraMM.length ? ` · ⚠ OUTRA PROMOTORIA QUE ENTROU NO MOVIMENTA (não conta na TV — conferir no MoviMenta) ${outraMM.length}: ${outraMM.slice(0, 25).join(' | ')}` : ''));
+  props.setProperty('MM_BASE_RES', `${quando}: arquivo "${arq.getName()}" de ${Utilities.formatDate(arq.getLastUpdated(), CFG.TZ, 'dd/MM HH:mm')} · ${sai.length} proposta(s) das carteiras · ` + (B.manda ? 'TV = MoviMenta ✅ (fechamento ' + B.ciclo.rotulo + ') ' : B.ok ? 'CONFERÊNCIA (a TV conta pelo PipeRun: TV → Drive → MoviMenta) · MoviMenta: ' : '⚠ TV pelo PipeRun (' + B.motivo + ') ') + tot + (semV.length ? ` · ⚠ DEFINIR A VENDEDORA (${semV.length}, somam só no total da equipe): ${semV.slice(0, 25).join(' | ')}` : '') + (outraMM.length ? ` · ⚠ OUTRA PROMOTORIA QUE ENTROU NO MOVIMENTA (não conta na TV — tarefa 🗑️ EXCLUIR no topo da aba MoviMenta; pasta vai para NÃO CADASTRAR) ${outraMM.length}: ${outraMM.slice(0, 25).join(' | ')}` : ''));
   return B;
 }
 /** Números do ciclo atual a partir da _mm_base: { ok, motivo, vend: { v: { hap, hapImp, fora } }, equipe: { e: { prod, semVend } } } — [qtd, valor, vidas]. */
@@ -9820,7 +9821,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 304;
+const VERSAO_CODIGO = 305;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9936,7 +9937,8 @@ const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito?
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
-  completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
+  completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
+  excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)' };   // v305 (Kalyl 04/12): outra promotoria que entrou no MoviMenta depois de 04/12 → tarefa de excluir
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10316,6 +10318,11 @@ function movimentaFila_(props, forcar) {
       procASI[nu] = { card: telCard[txt(r[2])] || '', st: txt(r[5]) || 'Processado', data: '', nome: txt(r[8]) }; });
   } catch (e) { Logger.log('MoviMenta (histórico ASI): ' + e); }
   const outra = implOutraNus_(), vid = vidasMapa_(), agora = new Date(), linhas = [];
+  /* v305 (Kalyl 04/12): outra promotoria NÃO pode ficar no MoviMenta — a que entrou depois de 04/12 vira tarefa "EXCLUIR do MoviMenta" nesta aba,
+     sai da TV (régua) e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive (implRenomearStatus_). A que entrou até 04/12 fica (v303). */
+  const mmB = {}; ler(ABA_MM_BASE, MM_BASE_COLS.length).forEach(r => { const nu = txt(r[0]); if (nu) mmB[nu] = { d: r[1] instanceof Date ? r[1] : retrabData_(r[1]), st: txt(r[6]), cli: txt(r[9]), eq: txt(r[3]) }; });
+  let mmExcl = {}; try { mmExcl = JSON.parse(props.getProperty('MM_OUTRA_EXCLUIDA') || '{}'); } catch (e) {}
+  const ateOutra = CFG.MM_OUTRA_CONTA_ATE || '2026-12-04', diaTxt = d => d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : '';
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
   const MM_API_ERR = mmJson_(props, 'MM_API_ERR');   // v253: por que o cadastro automático não subiu (faltam dados / erro)
   // v253 (Kalyl 03/12): o que a equipe precisa fazer para destravar cada dado que falta (aparece no "O que fazer")
@@ -10344,6 +10351,7 @@ function movimentaFila_(props, forcar) {
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
     if (/^n[aã]o cadastrad/i.test(mm)) mm = '';
     if (!mm && MM_API_ST[o.nu]) mm = MM_API_ST[o.nu];   // v221: cadastrada pela API
+    if (!mm && o.outra && mmB[o.nu] && mmB[o.nu].st && mmB[o.nu].st !== 'CANCELADA') mm = mmB[o.nu].st;   // v305: outra promotoria que aparece na base exportada do MoviMenta
     if (!mm && MM_CANCELADA_INFORMADA[o.nu]) mm = 'Cancelada (não foi ao MoviMenta)';   /* v278: cliente desistiu antes de cadastrar → nada a fazer, nada a enviar */
     let cad = txt(a['Cadastro completo?'] != null ? a['Cadastro completo?'] : s['CADASTRO (100%?)']) || (p.faltaDados && !p.feitoDados ? p.faltaDados : '');
     const feito = a['Feito? (✔)'] === true;
@@ -10352,13 +10360,17 @@ function movimentaFila_(props, forcar) {
     if (feito) {
       if (sit0 === MM_SIT.completar) cad = '✔ 100% OK';
       else if (sit0 === MM_SIT.cancelar) mm = 'Cancelada';
+      else if (sit0 === MM_SIT.excluir && o.outra) mmExcl[o.nu] = Date.now();   // v305: excluída do MoviMenta à mão
       else if ([MM_SIT.falta, MM_SIT.mover, MM_SIT.humano].indexOf(sit0) >= 0) mm = alvo || 'Em Análise';
     }
     cad = cad.replace(/;?\s*sair de Valida[cç][aã]o SISWEB[^;]*/gi, '').trim();   // isso já aparece na SITUAÇÃO (🙋)
     if (/^⚠\s*Falta:?\s*$/i.test(cad)) cad = '✔ 100% OK';
     if (/^✖/.test(cad)) cad = mm ? '✔ 100% OK' : '';   // "NÃO cadastrada" → a SITUAÇÃO já diz ⏳ Falta cadastrar
     const sitMM = semAcento_(mm), incompleto = /^⚠/.test(cad);
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    if (o.outra && mmExcl[o.nu]) mm = 'Excluída (outra promotoria)';
+    const outraRef = o.outra && mm ? ((mmB[o.nu] || {}).d || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || null) : null;   // v305: data em que entrou no MoviMenta (base exportada) ou da proposta
+    const outraExcluir = !!(o.outra && mm && !mmExcl[o.nu] && !/cancel|exclu/i.test(semAcento_(mm)) && !(outraRef && diaTxt(outraRef) <= ateOutra));
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
@@ -10368,9 +10380,10 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.cancelar]: MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),   /* v288: ação clara na planilha (Kalyl 04/12) */
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
-      [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)'
+      [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
+      [MM_SIT.excluir]: `EXCLUIR no painel do MoviMenta a proposta ${o.nu} (venda de OUTRA PROMOTORIA — não é nossa, não conta na TV) e marcar Feito ✔. A pasta no Drive já vai sozinha para "NÃO CADASTRAR — outra promotoria".`
     }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
-    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
+    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
     const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
@@ -10433,6 +10446,9 @@ function movimentaFila_(props, forcar) {
     monta({ nu, tipo: txt(a['Tipo'] || s['Tipo']) || (/\(PME\)/.test(txt((pend[nu] || {}).cli)) ? 'PME' : ''), cli: txt(a['Cliente'] || s['Cliente']) || txt((pend[nu] || {}).cli), equipe: txt(a['Equipe']), vend: '', sitHap: txt(a['Situação na Hapvida'] || s['Situação na operadora']),
       alvo: alvo0 || (/processad|autorizad|implantad/.test(sitS) ? 'Implantada' : 'Em Análise'), vig: txt(a['Vigência / implantação']), outra: /outra promotoria/i.test(txt(a['SITUAÇÃO'])),
       obs: 'sem pasta no sistema — conferir à mão' }); });
+  Object.keys(mmB).forEach(nu => { if (ja[nu] || !outra[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1; const b = mmB[nu];   // v305
+    monta({ nu, tipo: '', cli: b.cli, equipe: b.eq, vend: '', sitHap: '', alvo: 'Em Análise', vig: '', outra: true, obs: 'outra promotoria — está na base exportada do MoviMenta' }); });
+  try { props.setProperty('MM_OUTRA_EXCLUIDA', JSON.stringify(mmExcl)); } catch (e) {}
   // mesmo cliente com mais de uma proposta (regra: 1 registro por cliente no MoviMenta)
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
   const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k && !MM_CANCELADA_INFORMADA[l[iN]]) (porCli[k] = porCli[k] || []).push(l); });
@@ -10457,7 +10473,7 @@ function movimentaFila_(props, forcar) {
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });   /* v284 */
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
-  const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
+  const ordem = [MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
   // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
   const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
   linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
@@ -10492,7 +10508,7 @@ function movimentaFila_(props, forcar) {
     // v255: caixa só onde tem tarefa (desmarcada); linha OK fica sem caixa
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1' };
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
@@ -10644,7 +10660,7 @@ function movimentaEnviar_(props, so) {
       if (!id) { if (so) res.msgs.push(`${nu}: falta o link da proposta na coluna "ID MoviMenta" (copie do painel e cole lá)`); continue; }
       feitos++; r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), { novoStatus: 'EM_ANALISE' });
       if (r.code === 200) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.movidas++; anota(i, 'Em Análise', 'tirada de Validação SISWEB → Em Análise'); res.msgs.push(`${nu}: ✅ saiu da Validação SISWEB → Em Análise`); }
-    } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
+    } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && sit !== MM_SIT.excluir && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
         && !/implantad|cancel|sisweb/.test(stMM) && !/implantad|processad|cancel|recusad/.test(sitH)
         && (/pend/.test(sitH) ? !/pendencia/.test(stMM) : /pendencia/.test(stMM))) {
       // v228: acompanha a Hapvida — entrou em pendência → PENDÊNCIA; saiu da pendência → volta para EM ANÁLISE

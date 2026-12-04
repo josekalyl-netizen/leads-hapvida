@@ -499,3 +499,15 @@ Correção v273 (commit neste branch):
   - Ritmo: ~11 por rodada, então a fila deve levar ~2–3 h.
   - Os 5 primeiros feitos eram IMPLANTADO — GANHA; viraram card novo em Novo lead. Os próximos na fila também são ganhos (EM CONTRATO — GANHA). Perguntado ao Kalyl se ganhos e perdidos devem mesmo virar lead novo.
 - **Versão:** rodava a v299, e a v301 tinha sido aplicada às 15:54. O link da TV não foi atualizado (403): só a conta que criou o link consegue atualizar.
+
+### 04/12 — v305: outra promotoria não pode ficar no MoviMenta
+- **Kalyl:** "isso não pode acontecer; caso aconteça, precisa ser colocada na aba MoviMenta para deletar do MoviMenta, sai do cálculo da TV e é movida para o Drive onde fica outra promotoria".
+- **Aba MoviMenta:**
+  - Nova situação `MM_SIT.excluir` = "🗑️ EXCLUIR do MoviMenta (outra promotoria)". Fica no topo da aba, em vermelho claro, com "Quem faz: Equipe do Kalyl" e Feito ✔.
+  - Quando aparece: o nº está em `_outra_promotoria` e a proposta está no MoviMenta (status pela aba, pela API ou pela `_mm_base`), não está cancelada nem excluída, e entrou depois de `CFG.MM_OUTRA_CONTA_ATE` (04/12). A data de entrada vem do "Cadastrada em" da base exportada; sem ela, usa a data da proposta. A que entrou até 04/12 fica, como na v303.
+  - Feito ✔ grava o nº em `MM_OUTRA_EXCLUIDA`. O status passa a "Excluída (outra promotoria)" e a linha sai da aba.
+  - A outra promotoria que só existe na base exportada também entra como tarefa.
+  - A API não mexe nessas linhas: a exclusão é à mão, porque a API oficial não tem como excluir.
+- **TV:** `reguaIdx_` ignora toda linha com "outra promotoria" na SITUAÇÃO (Desempenho, Painel e TV). A base de novembro já tirava (v302/v303).
+- **Drive:** já era automático (v167). `implRenomearStatus_` põe "⛔ OUTRA PROMOTORIA" no nome da pasta e a move para "NÃO CADASTRAR — outra promotoria" (a cada 20 min).
+- O aviso no `_status` (linha "Base do MoviMenta") agora aponta para a tarefa EXCLUIR.
