@@ -271,3 +271,11 @@ Correção v273 (commit neste branch):
   - tenta também o `budget.id` que vem pelo telefone (a trava de nº do orçamento continua);
   - `IMPL_PULOU` registra o motivo exato: HTTP, resposta ilegível, notFound ou recusado.
   - Próximo passo: ler esse motivo no `_status` e corrigir a causa.
+- **Números diferentes entre visões (Kalyl 04/12): "Desempenho — Projeto Hapvida", "Painel de Implantação", TV e MoviMenta precisam bater (vendas do projeto; as de fora do projeto ficam só na TV).**
+  - Diagnóstico (foto 04/12 09:42): hoje são 3 motores e réguas diferentes.
+    - **Desempenho** (`painelEquipesSimples_`/`painelDadosCalc_` com mês) só considera os leads que chegaram no mês. Dez: Em contrato 4 (8 vidas), Standby 4 (5 vidas), Implantado 13 (28 vidas, R$ 7.737,21).
+    - **Painel** (`painelImplantacaoDados_`, mês civil) considera tudo o que está aberto agora. Dez: Em contrato 41 vidas, Ag. pagamento 21 vidas, Standby 98 vidas, Implantado 28 vidas (R$ 7.737,21: **bate** com o Desempenho).
+    - **TV** (`tvDados_` → `painelDados_`, `cicloImpl_`) usa outro corte: o ciclo de novembro vai até 04/12. Por isso a TV soma dez/01–04 dentro de novembro.
+    - **MoviMenta** conta propostas, com valor e vidas do contrato. Os painéis usam valor/vidas do card no PipeRun. Implantadas com vigência em dez: 15 propostas, 30 vidas, R$ 8.990,25 (o Painel dá 28 vidas e R$ 7.737,21). Nov: MoviMenta 108 vidas, R$ 27.808; Painel 100 vidas, R$ 30.128.
+    - 36 propostas PF estão em Ag. pagamento/Assinado/Ag. confirmação, várias paradas desde o início de novembro.
+  - Perguntas mandadas ao Kalyl (mês, fonte de valor/vidas, data do implantado, régua de Em contrato, propostas velhas, Standby). **Não mudar nada antes da resposta.**
