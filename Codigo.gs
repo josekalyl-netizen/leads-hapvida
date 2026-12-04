@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v307 (04/12/2026) — Kalyl: lead do Victor que já estava IMPLANTADO (ou Standby) fica com ele; só vai para a Consolação o que está de Em contrato para trás. Os que já tinham ido: card antigo volta para o Victor (título original) e o card novo criado fica perdido com nota.
+ * VERSÃO: v308 (04/12/2026) — Kalyl: "força a atualização geral": ao entrar refaz tudo de novo (1x), agora também a base do MoviMenta, as pastas do Drive e a outra promotoria.
+ * v307 (04/12/2026) — Kalyl: lead do Victor que já estava IMPLANTADO (ou Standby) fica com ele; só vai para a Consolação o que está de Em contrato para trás. Os que já tinham ido: card antigo volta para o Victor (título original) e o card novo criado fica perdido com nota.
  * v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
  * v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
  * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
@@ -2634,7 +2635,7 @@ function cardDoCliente_(nu, tel, nome) {
  *  MoviMenta refeita. Não apaga linha nem status: o que já está no MoviMenta (MM_API_ST) não é enviado de novo (sem duplicidade). */
 function forcarTudo_(props) {
   if (props.getProperty('FORCAR_TUDO_V') === String(VERSAO_CODIGO) && props.getProperty('FORCAR_TUDO') !== '1') return;
-  ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO', 'PAINEL_EQ_TS', 'TV_CACHE_TS', 'REGUA_PR_ULTIMA', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS', 'IMPL_DATAS_ULTIMA'].forEach(k => props.deleteProperty(k));
+  ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO', 'PAINEL_EQ_TS', 'TV_CACHE_TS', 'REGUA_PR_ULTIMA', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS', 'IMPL_DATAS_ULTIMA', 'MM_BASE_TS', 'IMPL_PREFIXO_TS', 'OUTRA_PERDER_TS'].forEach(k => props.deleteProperty(k));   /* v308: + base do MoviMenta, pastas no Drive (outra promotoria → NÃO CADASTRAR) e outra promotoria → perdido */
   props.setProperty('MM_FORCAR', '1'); props.setProperty('FORA_FORCAR', '1');   /* v299: + fora do projeto, Não Hapvida e datas de implantação refeitos já */ props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
   props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': v' + VERSAO_CODIGO + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
 }
@@ -9857,7 +9858,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 307;
+const VERSAO_CODIGO = 308;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

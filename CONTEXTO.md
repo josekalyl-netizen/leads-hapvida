@@ -528,3 +528,7 @@ Correção v273 (commit neste branch):
   - Resultado: "fica com o Victor (desfeito: antigo voltou, novo perdido)".
 - **Estado:** `VICTOR_REDIST` só refaz a lista quando está vazio (antes refazia com qualquer valor diferente de 'listado'). `VICTOR_FICA='1'` marca que a correção terminou.
 - **`_status`:** a linha do Victor mostra quantos ficam com ele e quantos ainda faltam desfazer.
+
+### 04/12 — v308: atualização geral forçada
+- O Kalyl aplicou a v307 pelo menu (v305 → v307, implantação BFuR3k na versão 147) e pediu "força a atualização geral".
+- **v308:** a versão nova faz o `forcarTudo_` rodar de novo (1x). A lista do que ele zera ganhou `MM_BASE_TS` (base do MoviMenta lida já), `IMPL_PREFIXO_TS` (pastas renomeadas e movidas para NÃO CADASTRAR já) e `OUTRA_PERDER_TS`.
