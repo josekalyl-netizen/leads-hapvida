@@ -559,3 +559,16 @@ Correção v273 (commit neste branch):
 - **v310:** `mmBaseCiclo_` guarda `E.imp` (IMPLANTADA + EM_IMPLANTACAO da carteira, todas as operadoras). `tvFormato_` usa esse número no card Implantados enquanto a base manda.
 - **Pelo CSV:** Mogi 84 / R$ 42.797,38 · Consolação 55 / R$ 26.559,03.
 - **Diferença que sobra na Mogi (2 propostas, R$ 2.481,18):** o MoviMenta conta implantações do período de propostas cadastradas antes de 05/11, e a exportação só traz as cadastradas no período (o filtro é pela `cadastrada_em`).
+
+### 04/12 — v311: vendas de hoje depois da exportação + virada às 00h
+- **Kalyl:** "temos vendas de hoje que subiram para o MoviMenta e uma na fila — isso precisa bater também; até 00h finalizamos e de 00h em diante entramos na contagem de dezembro".
+- **`mmBaseCiclo_` reescrita:** função `soma` única. Além da `_mm_base`, soma as linhas da aba MoviMenta (Projeto Hapvida) que atendem a tudo isto:
+  - não estão na base, nem pelo nº nem pelo nome do cliente (≥ 2–3 palavras iguais). Ex.: a 4803596 (Aline) foi cadastrada no MoviMenta como 4803696 e por isso não duplica;
+  - não estão canceladas, repetidas, seguradas nem são de outra promotoria;
+  - estão no MoviMenta ou em "⏳ Falta cadastrar";
+  - foram cadastradas depois da última `cadastrada_em` da exportação (pelo carimbo "API MoviMenta dd/MM HH:MM: cadastrada" da Observação) ou têm proposta do dia da exportação em diante.
+  - Na planilha das 16:17, só a 1264886 (Wanderleia, PME, R$ 188,08, na fila porque o MoviMenta deu erro 500).
+- **`_status`:** a linha "Base do MoviMenta" lista essas vendas ("+ N de depois da exportação").
+- **Virada:**
+  - `cicloImpl_` já fecha novembro em 04/12. A partir de 05/12, `MM_BASE_MANDA` (só '2026-11') deixa de valer e a TV conta pelo PipeRun.
+  - **v311:** quando a chave do ciclo muda (`TV_CICLO`), o `rodar` zera `PAINEL_EQ_TS`/`TV_CACHE_TS`/`FORA_MAN_TS`/`PAINEL_NAOHAP_TS` e liga `FORA_FORCAR`. A TV de dezembro sai na primeira rodada depois da 00h.
