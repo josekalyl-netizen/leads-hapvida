@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
+ * VERSÃO: v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
+ * v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
  * v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
  * v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
  * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
@@ -2724,7 +2725,7 @@ let __IMPL_URG = null;
 function implUrg_() {
   if (__IMPL_URG) return __IMPL_URG;
   const props = PropertiesService.getScriptProperties(); let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
-  const auto = mmFaltando_().semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || (tent[nu].n < 8 && Date.now() - tent[nu].ts > 30 * 60000)));   /* tenta de novo a cada 30 min, até 8 vezes; depois a linha da aba diz o que fazer */
+  const auto = mmFaltando_().semPasta.filter(nu => IMPL_URGENTE.indexOf(nu) < 0 && (!tent[nu] || Date.now() - tent[nu].ts > 30 * 60000));   /* tenta de novo a cada 30 min, até 8 vezes; depois a linha da aba diz o que fazer */
   __IMPL_URG = IMPL_URGENTE.concat(auto); return __IMPL_URG;
 }
 function implAutoTentou_(props) {
@@ -9350,7 +9351,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 274;
+const VERSAO_CODIGO = 275;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9844,6 +9845,9 @@ function movimentaFila_(props, forcar) {
       else if (/vidas/i.test(x)) out.push('sem vidas: preencher a coluna Vidas desta linha');
       else out.push('falta ' + x); });
     if (!f.length && msg) out.push('o envio automático deu erro (' + String(msg).slice(0, 60) + ') — cadastrar à mão ou esperar a próxima tentativa');
+    if (o.tipo === 'PF' && !o.pasta) {   /* v275 (Kalyl 04/12: "não sobe sozinho, tem que subir sozinho"): PF sem pasta — e-mail, telefone, CPF, plano e vidas VÊM da pasta; ninguém preenche à mão */
+      const eq = out.filter(x => /^sem equipe/.test(x));
+      return ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha.' + (eq.length ? ' ⚠ Única coisa que trava: ' + eq.join('') + '.' : ' Não precisa fazer nada.'); }
     return out.length ? ' ⚠ NÃO SOBE SOZINHO — ' + out.join(' · ') + '. Depois disso a automação cadastra sozinha (ou cadastre à mão e marque Feito ✔).' : ''; };
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';

@@ -220,3 +220,13 @@ Correção v273 (commit neste branch):
 - **v273 em produção:** o Kalyl autorizou ("pode subir, você tem autorização"), e o `claude/relaxed-cori-57cnjz` avançou até o 05a646e.
 - **v274 (mesmo dia):** bug em `movimentaFila_`, no `telCard`. O telefone do card fica na foto do funil no formato "(51) 98206-4548". O código trocava tudo que não era dígito por espaço e depois exigia pedaços de 10 a 13 dígitos, então **nenhuma PF vinda do ASI achava o card**. Por isso Girlene (card 66119151, Isabela), Moacir (66091309, Karoline), Matheus (66066022, Wanderleia) e Eliene (66199267, Karoline) apareciam como "sem card". Todos esses cards estão EM CONTRATO/Ganha. Corrigido: o código agora junta os dígitos de cada parte separada por "|".
 - **Thais 4842954:** é a única sem lead e sem card na planilha ("telefone não está na planilha"). Falta o Kalyl dizer de quem é a venda.
+- **v275 (mesmo dia, autorizada):** a proposta não pode ficar parada.
+  - `implUrg_` não tem mais o limite de 8 tentativas: a pasta é tentada a cada 30 min, sem fim.
+  - `mmDestrava`: para PF sem pasta, a aba diz "⏳ SOBE SOZINHO" e não manda preencher à mão e-mail, telefone, CPF, plano e vidas, porque esses dados vêm da pasta. Só pede a equipe quando não há card.
+- **Situação às 10:04:** a planilha ainda roda a v272, porque a v273/v274/v275 foram enviadas depois da última conferência do GitHub. As 6 PF continuam com "ASI não devolveu o contrato", com tentativas às 09:14 e às 09:54.
+- **Cadeia que travava as 6 PF:**
+  1. A linha nasce do `_orc_hist` sem card, por causa do bug do `telCard` (v274).
+  2. A pasta não sai porque o ASI não devolve o contrato (a v273 faz login de novo).
+  3. Sem pasta não há e-mail, telefone, CPF, plano nem vidas, e a API recusa.
+  4. O texto da aba mandava o humano preencher tudo (corrigido na v275).
+- **Próxima sessão:** confirmar no `_status` "rodando v275", conferir se a linha "Pastas de implantação" mostra pasta criada para as 6 e se a aba mostra Equipe preenchida. Se continuar "ASI não devolveu o contrato" mesmo depois do relogin, investigar `getFullContractByBudgetId` (ação `ASI_ACAO_CONTRATO`) para esses budget_id.
