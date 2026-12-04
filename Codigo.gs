@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v295 (04/12/2026) — Kalyl: "nada mais fica com o Victor": além do card novo, o card ANTIGO (histórico, título HISTÓRICO · …) também passa para quem recebeu o lead; nas contas (TV/Desempenho/fora do projeto) o histórico antigo continua sendo do Victor, para não inflar ninguém.
+ * VERSÃO: v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
+ * v295 (04/12/2026) — Kalyl: "nada mais fica com o Victor": além do card novo, o card ANTIGO (histórico, título HISTÓRICO · …) também passa para quem recebeu o lead; nas contas (TV/Desempenho/fora do projeto) o histórico antigo continua sendo do Victor, para não inflar ninguém.
  * v294 (04/12/2026) — Kalyl corrigiu: implantado (valor e VIDAS) conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência — Desempenho, Painel de Implantação e TV.
  * v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
  * v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
@@ -147,6 +148,8 @@ const CFG = {
   // v250 (Kalyl 03/12): desligados — saem da fila, da TV, do Desempenho, dos avisos e das contagens daqui em diante.
   // Os cards deles NÃO são mexidos no PipeRun (continuam no nome deles); o nome só continua aceito na coluna Vendedora das abas.
   DESLIGADOS: ['Victor Brito Marino'],
+  // v296 (Kalyl 04/12): o desligado continua nas telas (TV, Desempenho, Painel) até o fim do ciclo em que saiu — novembro conta os números do Victor.
+  DESLIGADOS_ATE: { 'Victor Brito Marino': { ate: '2026-12-05', chave: 'VENDEDORAS_CONSOLACAO' } },
   get VENDEDORAS() { return this.VENDEDORAS_MOGI.concat(this.VENDEDORAS_CONSOLACAO, this.VENDEDORAS_GILEADE); },
   FILA_UNICA_DESDE: '2026-10-29T00:00:00-03:00',   // lead que chegar a partir daqui: fila única das 9 (PF e PJ)
   // ordem do rodízio da fila única (intercala as duas equipes)
@@ -1289,6 +1292,10 @@ function ehPJ_(contratacao) { return /jur[ií]dic|^\s*pj\s*$|empresarial|cnpj/i.
 function filaUnicaDesde_() { const t = new Date(CFG.FILA_UNICA_DESDE || '').getTime(); return isNaN(t) ? Infinity : t; }
 /** Vendedoras de uma unidade. */
 function vendUnidade_(u) { return (u && CFG[u.chave]) || []; }
+/** v296: desligados que ainda contam nas telas no dia `agora` (todos, com `sempre`, para o histórico do Painel de Implantação). */
+function desligadosTela_(agora, sempre) { const D = CFG.DESLIGADOS_ATE || {}, d = diaStr_(agora || new Date()); return Object.keys(D).filter(v => sempre || d < D[v].ate); }
+/** v296: vendedoras de uma unidade nas TELAS (inclui o desligado até o fim do ciclo em que saiu). */
+function vendTela_(u, agora, sempre) { const D = CFG.DESLIGADOS_ATE || {}; return vendUnidade_(u).concat(desligadosTela_(agora, sempre).filter(v => u && D[v].chave === u.chave)); }
 /** Unidade de uma vendedora (nome da planilha OU nome do usuário no PipeRun). Sem dono / desconhecida → 1ª unidade (Mogi). */
 function unidadeDe_(nome) {
   const t = semAcento_(nome), us = CFG.UNIDADES || [];
@@ -2976,13 +2983,14 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   const props = PropertiesService.getScriptProperties();
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const vendDoPR = {}; Object.keys(mapaV).forEach(v => { vendDoPR[semAcento_(mapaV[v].nome)] = v; });
-  const nomeV = n => vendDoPR[semAcento_(n)] || (CFG.VENDEDORAS.find(v => semAcento_(v) === semAcento_(n))) || '';
+  const vendCalc = CFG.VENDEDORAS.concat(desligadosTela_(agora));   // v296
+  const nomeV = n => vendDoPR[semAcento_(n)] || (vendCalc.find(v => semAcento_(v) === semAcento_(n))) || '';
   const pl = leadsDaPlanilha_();
   const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), regs = reg ? lerRegistros_(reg) : [];
   const chegada = {}; regs.forEach(r => { if (r[3] === 'Verdadeiro' && r[7]) { const t = new Date(r[5] || r[1]); if (!isNaN(t)) chegada[String(r[7])] = t; } });
   const hoje = diaStr_(agora), dRef = meioDia_(hoje), dow = diaSemana_(dRef);
   const semIni = diaStr_(addDias_(dRef, -dow)), mesIni = hoje.slice(0, 8) + '01';
-  const V = {}; CFG.VENDEDORAS.forEach(v => { V[v] = { canc: [0, 0], cancC: [0, 0], ag5: [0, 0], ag5Lista: [], ecPag: [0, 0], ecVig: [0, 0], dia: 0, sem: 0, mes: 0, et: {}, perd: [0, 0], pos: [0, 0], total: 0, tempos: [], vidas: 0, impC: [0, 0, 0], impT: [0, 0, 0], posC: [0, 0, 0], fat: [0, 0, 0], vAg: 0, vEc: 0, leadsC: 0, leadsT: 0, convT: 0 }; PAINEL_ETAPAS.forEach(e => { V[v].et[e] = [0, 0]; }); });
+  const V = {}; vendCalc.forEach(v => { V[v] = { canc: [0, 0], cancC: [0, 0], ag5: [0, 0], ag5Lista: [], ecPag: [0, 0], ecVig: [0, 0], dia: 0, sem: 0, mes: 0, et: {}, perd: [0, 0], pos: [0, 0], total: 0, tempos: [], vidas: 0, impC: [0, 0, 0], impT: [0, 0, 0], posC: [0, 0, 0], fat: [0, 0, 0], vAg: 0, vEc: 0, leadsC: 0, leadsT: 0, convT: 0 }; PAINEL_ETAPAS.forEach(e => { V[v].et[e] = [0, 0]; }); });
   // leads recebidos (vendedora atual na planilha, pela data de chegada)
   const cicloLeads = cicloImpl_(agora).chave, TM = trocaMapas_();
   const outraTel = {}; try { const ao = SpreadsheetApp.getActive().getSheetByName(ABA_OUTRA); if (ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') outraTel[String(r[0])] = 1; }); } catch (e) {}   // v146: lead que fechou com outra promotoria sai de TODAS as contas (inclusive leads recebidos)
@@ -3337,7 +3345,7 @@ function painelImplantacaoDados_() {
   try {
     let mapaV = {}; try { mapaV = JSON.parse(PropertiesService.getScriptProperties().getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
     const vendDoPR = {}; Object.keys(mapaV).forEach(v => { vendDoPR[semAcento_(mapaV[v].nome)] = v; });
-    const nomeV = n => vendDoPR[semAcento_(n)] || (CFG.VENDEDORAS.find(v => semAcento_(v) === semAcento_(n))) || '';
+    const nomeV = n => vendDoPR[semAcento_(n)] || (CFG.VENDEDORAS.concat(desligadosTela_(null, true)).find(v => semAcento_(v) === semAcento_(n))) || '';   // v296: histórico do desligado continua no Painel
     const dataMov = x => x instanceof Date ? x : (() => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`) : null; })();
     const entrouImp = {};
     lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]), d = dataMov(m[0]), id = String(m[1]); if (!d || isNaN(d)) return;
@@ -3402,7 +3410,7 @@ function painelImplantacao_() {
   (CFG.UNIDADES || []).forEach(u => {
     const r = vazio(); r[0] = `EQUIPE ${u.nome.toUpperCase()}` + (u.gestor ? ` — gestor(a): ${u.gestor}` : ''); linhas.push(r); fmt.push('equipe');
     const T = zero();
-    vendUnidade_(u).forEach(v => { const zz = M.map(k => ((D.out[k] || {})[v]) || IMPL_GRUPOS.map(() => [0, 0, 0])); add(T, zz); linhas.push(lin(v, zz)); fmt.push(''); });
+    vendTela_(u, null, true).forEach(v => { const zz = M.map(k => ((D.out[k] || {})[v]) || IMPL_GRUPOS.map(() => [0, 0, 0])); add(T, zz); linhas.push(lin(v, zz)); fmt.push(''); });
     linhas.push(lin('TOTAL DA EQUIPE ' + u.nome.toUpperCase(), T)); fmt.push('total'); add(G, T);
     linhas.push(vazio()); fmt.push('');
   });
@@ -3564,7 +3572,7 @@ function painelEquipes_(mes, completo) {   // v190: completo = layout antigo (to
     linhas.push([`EQUIPE ${u.nome.toUpperCase()} — gestor(a): ${u.gestor || '—'}  ·  registro: ${u.registro || u.nome}`].concat(Array(cab.length - 1).fill(''))); fmt.push('equipe');
     linhas.push(cab.slice()); fmt.push('cab');
     const T = tot();
-    vendUnidade_(u).forEach(v => { const x = V[v]; if (!x) return; linhas.push(linhaDe(v, x)); fmt.push(''); soma(T, x); });
+    vendTela_(u).forEach(v => { const x = V[v]; if (!x) return; linhas.push(linhaDe(v, x)); fmt.push(''); soma(T, x); });
     linhas.push(linhaDe('TOTAL DA EQUIPE', T)); fmt.push('total'); soma(G, T);
   });
   linhas.push([''].concat(Array(cab.length - 1).fill(''))); fmt.push('');
@@ -3630,7 +3638,7 @@ function painelEquipesSimples_(a) {
     L.push([''].concat(vazio())); F.push('');
     L.push([`EQUIPE ${u.nome.toUpperCase()} — gestor(a): ${u.gestor || '—'}`].concat(vazio())); F.push('equipe');
     L.push(cab.slice()); F.push('cab');
-    const T = z(); vendUnidade_(u).forEach(v => { if (!V[v]) return; const o = de(v); L.push(linha(v, o)); F.push(''); soma(T, o); });
+    const T = z(); vendTela_(u).forEach(v => { if (!V[v]) return; const o = de(v); L.push(linha(v, o)); F.push(''); soma(T, o); });
     L.push(linha('TOTAL DA EQUIPE', T)); F.push('total'); soma(G, T); PE.push([u.nome, T]);
   });
   L.push([''].concat(vazio())); F.push('');
@@ -3683,7 +3691,7 @@ function enviarPainelEquipes_(dRef, teste) {
   const G = tot(); let blocos = '';
   (CFG.UNIDADES || []).forEach(u => {
     const T = tot(); let corpoT = '';
-    vendUnidade_(u).forEach(v => { if (V[v]) { corpoT += linha(v.split(' ').slice(0, 2).join(' '), V[v]); soma(T, V[v]); } });
+    vendTela_(u).forEach(v => { if (V[v]) { corpoT += linha(v.split(' ').slice(0, 2).join(' '), V[v]); soma(T, V[v]); } });
     soma(G, T);
     blocos += `<div style="margin:22px 0 6px 0;font-size:14px;font-weight:bold;color:#1F3864;">EQUIPE ${esc_(u.nome.toUpperCase())} <span style="font-weight:normal;color:#6B7280;">· gestor(a): ${esc_(u.gestor || '—')}</span></div>
       <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #E5E7EB;"><tr>${cab.map(c => `<td style="${td}background-color:#1F3864;color:#FFFFFF;font-weight:bold;">${c}</td>`).join('')}</tr>${corpoT}${linha('Total da equipe', T, true)}</table>`;
@@ -7538,7 +7546,7 @@ function tvLinksMenu() {
 }
 function tvDados_(u, P) {
   const { V, hoje, ciclo } = P || painelDados_(new Date());
-  const nomes = vendUnidade_(u).filter(v => V[v]);
+  const nomes = vendTela_(u).filter(v => V[v]);   // v296
   const T = { ag5: [0, 0], ag5Lista: [], ecPag: [0, 0], ecVig: [0, 0], dia: 0, mes: 0, total: 0, novo: 0, ag: [0, 0], ec: [0, 0], sb: [0, 0], vAg: 0, vEc: 0, vSb: 0, posC: [0, 0, 0], impC: [0, 0, 0], impT: [0, 0, 0], fat: [0, 0, 0], perd: 0, leadsT: 0, convT: 0 };
   const funil = PAINEL_ETAPAS.map(e => ({ etapa: e, qtd: 0, valor: 0 }));
   const vend = nomes.map(v => {
@@ -9648,7 +9656,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 295;
+const VERSAO_CODIGO = 296;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

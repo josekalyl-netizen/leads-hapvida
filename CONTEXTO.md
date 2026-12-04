@@ -402,3 +402,13 @@ Correção v273 (commit neste branch):
   - **v295:** depois de criar o card novo, o card antigo também passa para quem recebeu o lead (PUT `owner_id`), com o título "HISTÓRICO · …".
   - As linhas já marcadas como "feito" recebem a transferência nas próximas rodadas.
   - Nas contas, o card antigo continua sendo do Victor: na foto do funil (`monitorarFunil_`) e no fora do projeto. Assim, a venda ou perda antiga não infla a vendedora.
+- **Kalyl: "novembro também tem que contar os números do Victor Brito".**
+  - **v296:**
+    - `CFG.DESLIGADOS_ATE` (Victor até 2026-12-05, equipe Consolação), com `desligadosTela_()` e `vendTela_()`.
+    - `painelDadosCalc_` (Desempenho/TV) e as tabelas por equipe incluem o Victor até o fim do ciclo de novembro.
+    - O Painel de Implantação mantém o histórico dele sempre.
+  - Os cards antigos dele (redistribuídos) continuam com "Victor" como responsável na foto (v295).
+- **Verus (MoviMenta) × TV Consolação, conferência de 04/12, período 05/11 a 04/12:**
+  - **Aba MoviMenta (o que a automação manda para a Verus):** 46 propostas, 75 vidas, R$ 20.620; 31 implantadas, com 50 vidas e R$ 11.097.
+  - **Carteira da Verus no MoviMenta:** 74 contratos, 116 vidas, R$ 48.237; 57 implantações.
+  - **Diferença:** cerca de 28 contratos lançados na Verus fora da automação (vendas fora do projeto ou outras). Como não há GET no MoviMenta, é preciso a exportação da carteira para cruzar.
