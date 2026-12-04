@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
+ * VERSÃO: v272 (04/12/2026) — Aba MoviMenta: PF sem pasta não diz mais "NÃO SOBE SOZINHO" (a pasta e o cadastro saem sozinhos desde a v266/v270).
+ * v271 (04/12/2026) — Aplica as correções de 04/12 que ficaram com o nº v270 (envio MoviMenta com freio de cota, recadastro Sônia/Thales/Fábio/Mirari/Vitória, Valdecir, contrato Ramilly, ASI sem pasta, PME em digitação).
  * v270 (04/12/2026) — Sônia 4840424, Thales, Fábio Matias, Mirari e Vitória Carolina: a API disse 200 mas a Sônia não está no MoviMenta → cadastra de novo (nº repetido não duplica) e guarda a resposta da API · Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
@@ -9344,7 +9345,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 271;
+const VERSAO_CODIGO = 272;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9866,7 +9867,7 @@ function movimentaFila_(props, forcar) {
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
-        + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' ⚠ NÃO SOBE SOZINHO — sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta e marcar Feito ✔.' : ''),
+        + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
       [MM_SIT.cancelar]: 'Marcar como CANCELADA (cancelada/recusada na Hapvida)',
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
