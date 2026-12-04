@@ -1,7 +1,7 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v270 (04/12/2026) — PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
+ * VERSÃO: v270 (04/12/2026) — Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
@@ -9886,6 +9886,15 @@ function movimentaFila_(props, forcar) {
      
       plano: '', valor: (CFG.PROPOSTA_PME || {})[card] ? CFG.PROPOSTA_PME[card].valor : (f ? Number(f[5]) || '' : ''), vidas: Number(r[6]) || '', pasta: txt(r[13]), outra: false });
   });
+  // v270 (Kalyl 04/12: "assim que a proposta entrar no ASI ou no Planium, precisa ir para o MoviMenta"): PF com orçamento Aguardando Pagamento /
+  // Assinado / Processado / Autorizado no histórico do ASI entra na aba mesmo sem pasta no Drive (a pasta e o cadastro saem sozinhos depois)
+  { const jaH = {}; linhas.forEach(l => { jaH[l[MM_C['Nº proposta']]] = 1; });
+    const telCard = {}; Object.keys(foto).forEach(id => { const t = String(foto[id][1] || '').replace(/\D/g, ' ').split(/\s+/).filter(x => x.length >= 10 && x.length <= 13); t.forEach(x => { telCard[x.slice(-8)] = id; }); });
+    ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando pagamento|assinado|processad|autorizad/.test(stS)) return; jaH[nu] = 1;
+      const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
+      const card = telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;
+      monta({ nu, tipo: 'PF', cli: txt(r[8]) || (f ? String(f[1] || '').split('|')[0].trim() : ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
+        alvo: /processad|autorizad/.test(stS) ? 'Implantada' : 'Em Análise', vig: '', plano: '', valor: Number(r[6]) || '', vidas: card ? vid(card) || '' : '', pasta: '', outra: !!outra[nu], data: d0, obs: 'No ASI · a pasta no Drive é criada sozinha' }); }); }
   // v270: PME ainda em digitação no Planium (sem nº) — só aparece; sobe sozinha quando for enviada e ganhar o nº
   try { JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANIUM_ANDAMENTO') || '[]').forEach(x => {
     monta({ nu: 'Planium ' + x.id, tipo: 'PME', cli: x.cli, equipe: '', vend: '(conferir)', sitHap: 'em digitação no Planium' + (x.data ? ' desde ' + x.data : ''), alvo: 'Em Análise', vig: '', plano: '', valor: '', vidas: x.vidas, pasta: '', outra: false, digitando: true }); }); } catch (e) {}
