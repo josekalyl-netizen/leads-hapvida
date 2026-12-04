@@ -532,3 +532,22 @@ Correção v273 (commit neste branch):
 ### 04/12 — v308: atualização geral forçada
 - O Kalyl aplicou a v307 pelo menu (v305 → v307, implantação BFuR3k na versão 147) e pediu "força a atualização geral".
 - **v308:** a versão nova faz o `forcarTudo_` rodar de novo (1x). A lista do que ele zera ganhou `MM_BASE_TS` (base do MoviMenta lida já), `IMPL_PREFIXO_TS` (pastas renomeadas e movidas para NÃO CADASTRAR já) e `OUTRA_PERDER_TS`.
+
+### 04/12 — v309: TV de novembro = carteira do MoviMenta (o total não fechava)
+- **Kalyl mandou a foto da TV da Consolação às 16:34:** Projeto R$ 28.566,34 · Fora R$ 16.405,59 · **Total R$ 32.465,99**. O MoviMenta (Verus) diz R$ 48.237,07.
+- **Causa 1:** o "Total · conta na meta" somava só as linhas das vendedoras. O que é da equipe sem vendedora (R$ 12.505,94) aparecia no card Fora e ficava fora do total.
+- **Causa 2:** venda de vendedora de outra equipe dentro da carteira Verus ia para a TV da equipe dela (Mogi/Gileade): Guilherme R$ 1.096,70, Isabela R$ 402,32, Kevelin R$ 545,92, Wanderleia R$ 1.220,20 (soma R$ 3.265,14). A Mogi ficava inflada por isso.
+- **Correção:**
+  - `mmBaseCiclo_`: venda de vendedora cuja equipe (`unidadeDe_`) é diferente da equipe da carteira entra no bucket da equipe (`semVend`/`semVendHap`).
+  - `gestorForaPorUnidade_`: devolve também `hap`.
+  - `tvFormato_`: a parte Hapvida desse bucket vai para o card Projeto Hapvida e o resto para o Fora. Novo campo `extra`.
+  - HTML: `feito` e `proj` somam `D.extra`.
+  - Em dezembro, o gestor (`CRIAR_CARDS_KALYL` com gestor) também passa a entrar no Total.
+- **Esperado:**
+
+  | Equipe | Projeto Hapvida | Fora do projeto | Total |
+  |---|---|---|---|
+  | Consolação | ≈ R$ 32.024,12 | ≈ R$ 16.212,95 | **R$ 48.237,07** |
+  | Mogi | — | — | **R$ 54.002,48** |
+
+- Link da TV: o host script.google.com é bloqueado aqui, então a conferência é pela planilha ou pela foto.
