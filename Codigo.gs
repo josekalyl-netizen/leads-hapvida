@@ -1,7 +1,7 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v270 (04/12/2026) — Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
+ * VERSÃO: v270 (04/12/2026) — Aba MoviMenta + contrato PME rodam mesmo com o freio de cota · contrato PME lido até achar o plano (sem limite de tentativas, nome na linha de baixo) · Valdecir 4777837 = Wanderleia/Mogi · Toda PF do ASI em Aguardando Pagamento/Assinado/Processado entra na aba MoviMenta mesmo sem pasta (Girlene, Moacir, Matheus Loureiro, Eliene, Thais) · PME ainda em digitação no Planium (sem nº de proposta, ex.: Vanilda e CS Metrologia) aparece na aba MoviMenta como "📝 Em digitação no Planium" e sobe sozinha quando for enviada · aviso no _status se ficar parada.
  * v269 (03/12/2026) — TV e Desempenho (pedido do Kalyl): hoje 03/12 e amanhã 04/12 ainda contam como NOVEMBRO; à 00h de sábado 05/12 zera e começa DEZEMBRO (05/12 → fechamento de janeiro).
  * v268 (03/12/2026) — MoviMenta: guarda sozinha o ID da proposta criada pela API e, se já for Implantada, move na hora (ninguém precisa colar link).
  * v267 (03/12/2026) — Pasta no Drive pelo ID do orçamento do histórico (o telefone devolvia outro orçamento e a proposta era pulada sem aviso) + motivo de quem fica sem pasta no _status.
@@ -449,6 +449,8 @@ function rodar() {
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
+    try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
+    try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
@@ -9620,17 +9622,24 @@ function mmContratoPME_(props, t0) {
   const a = ss.getSheetByName(ABA_PLANIUM_PROP), pastaDe = {};
   if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { if (r[1] && r[13]) pastaDe[String(r[1])] = String(r[13]); });
   const alvo = movimentaLerPorCab_(aba).filter(o => String(o['Tipo']) === 'PME' && String(o['Nº proposta'] || '').trim() && !/^✅/.test(String(o['SITUAÇÃO'] || ''))).map(o => String(o['Nº proposta']).trim())
-    .filter(nu => pastaDe[nu] && !(mapa[nu] && (mapa[nu].plano || (mapa[nu].tent || 0) >= 3)));
+    .filter(nu => pastaDe[nu] && !(mapa[nu] && mapa[nu].plano) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));   /* v270: tenta até achar (1 vez a cada 30 min), sem limite de tentativas */
   if (!alvo.length) return;
   const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, num = t => Number(String(t).replace(/\./g, '').replace(',', '.')) || 0;
-  alvo.slice(0, 3).forEach(nu => { if (t0 && Date.now() - t0 > 200000) return; let tmp = ''; const m = mapa[nu] = mapa[nu] || {}; m.tent = (m.tent || 0) + 1;
+  alvo.slice(0, 3).forEach(nu => { if (t0 && Date.now() - t0 > 200000) return; let tmp = ''; const m = mapa[nu] = mapa[nu] || {}; m.tent = (m.tent || 0) + 1; m.tts = Date.now();
     try {
       const it = DriveApp.getFolderById(pastaDe[nu].replace(/.*folders\//, '').replace(/[?#].*$/, '')).getFilesByName('01 - Contrato (proposta) Planium.pdf'); if (!it.hasNext()) { m.tent--; return; }   /* PDF ainda não baixado: tenta de novo depois */
       const cp = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v2/files/${it.next().getId()}/copy?convert=true&ocr=true&ocrLanguage=pt`, { method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true, payload: JSON.stringify({ title: 'tmp-plano-' + nu }) });
       tmp = (JSON.parse(cp.getContentText() || '{}').id) || ''; if (!tmp) return;
       const linhas = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${tmp}/export?mimeType=text%2Fplain`, { headers: H, muteHttpExceptions: true }).getContentText().split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
-      const planos = linhas.map(l => (l.match(/^Nome do plano\s+(.+)$/i) || [])[1]).filter(Boolean).map(x => x.trim().slice(0, 120));
-      const vals = linhas.map(l => (l.match(/^Tot\/?\s*plano\s+(?:R\$\s*)?([\d.]+,\d{2})/i) || [])[1]).filter(Boolean).map(num);
+      const prox = k => { for (let j = k + 1; j < Math.min(linhas.length, k + 4); j++) if (linhas[j]) return linhas[j]; return ''; };
+      let planos = [];
+      linhas.forEach((l, k) => { const a1 = l.match(/^Nome do plano:?\s*(.*)$/i) || l.match(/^(?:Plano|Produto)(?: contratado)?:\s*(.+)$/i); if (!a1) return; const v = (a1[1] || '').trim() || prox(k); if (v && !/^(tot|vidas|copart|abrang)/i.test(v)) planos.push(v.slice(0, 120)); });   /* v270: nome na mesma linha ou na de baixo */
+      if (!planos.length) linhas.forEach(l => { const a2 = l.match(/\b((?:NOSSO PLANO|NOSSO M[EÉ]DICO|SMART|PLENO|MIX|COMPLETO|ESSENCIAL|PREMIUM|HAPVIDA)\b[^,;]{0,80}\b(?:ENF|APT|APTO|APART\w*|ENFERMARIA)\b[^,;]{0,40})/i); if (a2) planos.push(a2[1].trim().slice(0, 120)); });   /* v270: nome do produto em qualquer linha (ex.: SMART FLEX SP I VJ AHO CCF ENF) */
+      const vals = []; linhas.forEach((l, k) => { const v1 = l.match(/^Tot\/?\s*plano\s*(?:R\$\s*)?([\d.]+,\d{2})?/i); if (!v1) return; const v = v1[1] || (prox(k).match(/^(?:R\$\s*)?([\d.]+,\d{2})$/) || [])[1]; if (v) vals.push(num(v)); });
+      if (!planos.length) try {   /* v270: não achou → guarda as linhas com "plano" (sem números longos) na aba _mm_busca para conferência */
+        const ab = abaOculta_('_mm_busca', ['Proposta', 'Fonte', 'Linha', 'Lido em']), q = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+        const dbg = linhas.map((l, k) => /plano|produto|acomoda|segmenta/i.test(l) ? [nu, 'contrato (sem plano) p1', (l + ' | ' + prox(k)).replace(/\d[\d.\-\/]{7,}\d/g, '•••').slice(0, 300), q] : null).filter(Boolean).slice(0, 40);
+        if (dbg.length) ab.getRange(ab.getLastRow() + 1, 1, dbg.length, 4).setValues(dbg); } catch (e) {}
       if (planos.length) m.plano = planos.filter((x, k) => planos.indexOf(x) === k).join(' + ');
       if (vals.length) m.valor = Math.round(vals.reduce((x, y) => x + y, 0) * 100) / 100;
       m.ts = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
@@ -9817,6 +9826,7 @@ function movimentaFila_(props, forcar) {
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
   const monta = o => {
+    if (MM_EQUIPE_INFORMADA[o.nu] && !o.equipe) { o.equipe = MM_EQUIPE_INFORMADA[o.nu].equipe; o.vend = MM_EQUIPE_INFORMADA[o.nu].vend; }   /* v270 */
     if (o.alvo === 'Cancelada' && MM_MANTER_ANALISE[o.nu]) o.alvo = 'Em Análise';   // v233 (Kalyl): fica em análise e continua contando
     const a = atual[o.nu] || {}, s = seed[o.nu] || {}, p = pend[o.nu] || {}, alvo = o.alvo;
     let mm = txt(a['Status no MoviMenta (hoje)'] != null ? a['Status no MoviMenta (hoje)'] : s['Status no MoviMenta (hoje)'] != null ? s['Status no MoviMenta (hoje)'] : p.mm);
@@ -9978,8 +9988,9 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
+const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
-const MM_URGENTE = ['4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
+const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
 function mmCorpo_(props, o, dadosPF, pme) {
   const txt = x => String(x == null ? '' : x).trim(), dig = x => txt(x).replace(/\D/g, ''), nu = txt(o['Nº proposta']), tipo = txt(o['Tipo']);
   const iso = x => { const d = x instanceof Date ? x : retrabData_(x); return d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : ''; };
