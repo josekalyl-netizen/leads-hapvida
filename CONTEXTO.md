@@ -398,3 +398,7 @@ Correção v273 (commit neste branch):
   - **v294:** a v281 foi desfeita nesse ponto. `reguaVig_` saiu de `painelDadosCalc_` (Desempenho/TV) e de `painelImplantacaoDados_`.
   - **Data usada:** a do ASI ("Data Hapvida (Processado)", `_impl_datas`); sem ela, a do Planium ("Data implantada (Hapvida)"); por último, a do funil.
   - Os textos da aba foram ajustados.
+- **Kalyl: "não é para nada mais ficar com o Victor".**
+  - **v295:** depois de criar o card novo, o card antigo também passa para quem recebeu o lead (PUT `owner_id`), com o título "HISTÓRICO · …".
+  - As linhas já marcadas como "feito" recebem a transferência nas próximas rodadas.
+  - Nas contas, o card antigo continua sendo do Victor: na foto do funil (`monitorarFunil_`) e no fora do projeto. Assim, a venda ou perda antiga não infla a vendedora.
