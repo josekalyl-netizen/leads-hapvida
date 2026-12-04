@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
+ * VERSÃO: v294 (04/12/2026) — Kalyl corrigiu: implantado (valor e VIDAS) conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência — Desempenho, Painel de Implantação e TV.
+ * v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
  * v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
  * v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
  * v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
@@ -2869,7 +2870,7 @@ function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenç
 //  • valor e vidas = os da PROPOSTA (contrato do ASI/Planium, o mesmo que vai para o MoviMenta) — o card só diz quem vendeu;
 //  • etapa = a do ASI/Planium (Processado/Autorizado/Implantada = Implantado; Aguardando pagamento/Assinado = Ag. pagamento; resto aberto = Em contrato;
 //    cancelada/recusada = não conta). Standby = só o card na etapa Standby;
-//  • implantado conta no mês da VIGÊNCIA;  • pendente SEM AÇÃO há 7 dias (nem status na Hapvida nem movimento do card) sai das contas;
+//  • implantado conta no mês em que FOI IMPLANTADO (v294; antes vigência);  • pendente SEM AÇÃO há 7 dias (nem status na Hapvida nem movimento do card) sai das contas;
 //  • 2 propostas no mesmo card = 2 contratos (somam) e ficam sinalizadas;  • cada lugar mantém o seu período (Painel/Desempenho = mês civil, TV = ciclo).
 // Fonte: a aba MoviMenta (todas as propostas do ASI e do Planium). Vendas fora do projeto não entram aqui (seguem só na TV).
 var __REGUA = null, __PL_CRIADA = {};
@@ -3055,7 +3056,7 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   foto.forEach(f => {
     const id = String(f[0]), sit = String(f[6] || ''), nomeEt = semAcento_(String(f[3] || ''));
     if (/perdid/i.test(sit) || etR(f) === 'Perdido' || (!/implant|pos.?venda|pago/.test(nomeEt) && etR(f) !== 'Implantado') || (reguaIdx_().card[id] && etR(f) !== 'Implantado')) return;   /* v281: com proposta, só conta se a Hapvida implantou */   // v187: + implantado na Hapvida       // só quem ESTÁ em Implantado (ou depois) e não foi perdido
-    const d = reguaVig_(id) || HAPD[id] || PLD[id] || entrou[id] || dataMov(f[8]); if (!d || isNaN(d)) return;   /* v281 (Kalyl 04/12): implantado conta na VIGÊNCIA */   // v187: data da Hapvida primeiro (igual ao Painel de Implantação)
+    const d = HAPD[id] || PLD[id] || entrou[id] || dataMov(f[8]); if (!d || isNaN(d)) return;   /* v294 (Kalyl 04/12, corrigindo a v281): implantado conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência */   // v187: data da Hapvida primeiro (igual ao Painel de Implantação)
     const c = cicloImpl_(d), val = reguaVal_(f), vid = reguaVid_(f[0]);
     (hist[c.chave] = hist[c.chave] || { rotulo: c.rotulo, q: 0, v: 0, vidas: 0 }); hist[c.chave].q = (hist[c.chave].q || 0) + 1; hist[c.chave].v += val; hist[c.chave].vidas += vid;
     const v = nomeV(f[4]); if (!V[v]) return;
@@ -3354,7 +3355,7 @@ function painelImplantacaoDados_() {
       const v = nomeV(f[4]); if (!v) return;
       const val = reguaVal_(f), vi = reguaVid_(f[0]) || 0, soma = (k, gs) => { const o = (out[k] = out[k] || {}); const x = o[v] = o[v] || z(); gs.forEach(g => { x[g][0]++; x[g][1] += vi; x[g][2] += val; }); };
       const hapImpl = et !== 'Implantado' && !reguaIdx_().card[id] && ([8, 9].indexOf(HSD[id]) >= 0 || dPlan[id]);   // v171: já implantado na HAPVIDA (ASI Processado/Autorizado ou Planium) mesmo com o card ainda em Em contrato/Standby → conta como implantado
-      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : (reguaVig_(id) || dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date()));   /* v281: mês da VIGÊNCIA */ rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
+      if (et === 'Implantado' || hapImpl) { const c = cicloImplSep_(META_MES_FORCADO[id] ? new Date(META_MES_FORCADO[id] + '-15T12:00:00-03:00') : (dHap[id] || dPlan[id] || entrouImp[id] || dataMov(f[8]) || new Date()));   /* v294: mês da DATA DE IMPLANTAÇÃO (não a vigência) */ rot[c.chave] = c.rotulo; soma(c.chave, [GI]); }
       else if (!doMesAtual(id)) return;
       else if (et === 'Standby') soma(atual.chave, [3]);
       else soma(atual.chave, [reguaPagCard_(id) || (!reguaIdx_().card[id] && [3, 12].indexOf(HSD[id]) >= 0) ? 1 : 0, 2]);   // pendente agora → mês vigente (e entra na previsão)
@@ -3391,7 +3392,7 @@ function painelImplantacao_() {
   const lin = (nome, zz) => { const r = [nome]; M.forEach((k, mi) => { if (mi) r.push(''); zz[mi].forEach((g, gi) => { if (gi < NG - 1 && k !== D.atual) r.push('—', '—'); else r.push(g[1], Math.round(g[2] * 100) / 100); }); }); return r; };
   const add = (T, zz) => zz.forEach((m, mi) => m.forEach((g, gi) => g.forEach((n, ni) => { T[mi][gi][ni] += n; })));
   { const r = vazio(); r[0] = `PAINEL DE IMPLANTAÇÃO — atualizado em ${Utilities.formatDate(new Date(), CFG.TZ, "dd/MM/yyyy 'às' HH:mm")} (a cada 1h) · só vendas da Roseli (outra promotoria fica fora)`; linhas.push(r); fmt.push('titulo'); }
-  { const r = vazio(); r[0] = 'RÉGUA ÚNICA (v281, Kalyl 04/12) — os mesmos números do Desempenho, da TV e do MoviMenta. Cada mês vai do dia 01 ao último dia. Valor e vidas = os do CONTRATO (ASI/Planium), não os do card. Etapa = a do ASI/Planium: Aguardando pagamento/Assinado = Ag. pagamento; outra proposta aberta = Em contrato; Processado/Autorizado/Implantada = Implantado, no mês da VIGÊNCIA. Em contrato, Ag. pagamento e Standby = só os leads que chegaram no mês, o que está pendente AGORA. Proposta pendente há 7 dias sem nenhuma ação sai das contas. Standby = card na etapa Standby. 2 propostas no mesmo card = 2 contratos (somam e ficam sinalizadas no _status). Cancelada/recusada e perdido não contam.'; linhas.push(r); fmt.push('nota'); }
+  { const r = vazio(); r[0] = 'RÉGUA ÚNICA (v281, Kalyl 04/12) — os mesmos números do Desempenho, da TV e do MoviMenta. Cada mês vai do dia 01 ao último dia. Valor e vidas = os do CONTRATO (ASI/Planium), não os do card. Etapa = a do ASI/Planium: Aguardando pagamento/Assinado = Ag. pagamento; outra proposta aberta = Em contrato; Processado/Autorizado/Implantada = Implantado, no mês em que FOI IMPLANTADO (data do ASI/Planium). Em contrato, Ag. pagamento e Standby = só os leads que chegaram no mês, o que está pendente AGORA. Proposta pendente há 7 dias sem nenhuma ação sai das contas. Standby = card na etapa Standby. 2 propostas no mesmo card = 2 contratos (somam e ficam sinalizadas no _status). Cancelada/recusada e perdido não contam.'; linhas.push(r); fmt.push('nota'); }
   const c1 = vazio(), c2 = vazio(), c3 = vazio(); c3[0] = 'Vendedor(a)';
   M.forEach((k, mi) => { const b = B(mi) - 1; c1[b] = D.rot[k] + (k === D.atual ? ' — VIGENTE' : ' — fechado');
     IMPL_GRUPOS.forEach((g, gi) => { c2[b + gi * 2] = g; c3[b + gi * 2] = 'Vidas'; c3[b + gi * 2 + 1] = 'Valor'; }); });
@@ -9636,7 +9637,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 293;
+const VERSAO_CODIGO = 294;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

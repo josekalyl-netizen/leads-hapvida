@@ -394,3 +394,7 @@ Correção v273 (commit neste branch):
     - Os cards antigos ficam fora da troca de equipe e do retrabalho.
     - O card novo de lead Hapvida entra na foto e não conta como card recebido.
     - O card novo não vira "fora do projeto".
+- **Kalyl corrigiu a regra de implantação:** implantado (valor e vidas) conta na data em que foi implantado, não na vigência.
+  - **v294:** a v281 foi desfeita nesse ponto. `reguaVig_` saiu de `painelDadosCalc_` (Desempenho/TV) e de `painelImplantacaoDados_`.
+  - **Data usada:** a do ASI ("Data Hapvida (Processado)", `_impl_datas`); sem ela, a do Planium ("Data implantada (Hapvida)"); por último, a do funil.
+  - Os textos da aba foram ajustados.
