@@ -362,3 +362,8 @@ Correção v273 (commit neste branch):
   - Ao marcar ✔, o status vira Cancelada.
 - **Pergunta do Kalyl, vendedores das repetidas:** Anderson Souza Franco (4785672) é da Wanderleia; Joana Stefany (4812985) é da Kevelin. Aguarda o Kalyl dizer se cancela.
 - **Kalyl: "mantém apenas uma" (Anderson Souza Franco e Joana).** v289: 4785672 (Wanderleia) e 4812985 (Kevelin) entraram em `MM_CANCELADA_INFORMADA`. Viram ação "Cancelar no painel do MoviMenta…" e saem das contas. Ficam 4800250 e 4831036, ambas Implantadas.
+- **Kalyl, sobre o fechamento da TV (ciclo de dezembro 05/12 → 05/01):** "vale a data em que a proposta foi inserida no Planium ou no ASI". Inserida em 04/12 conta para novembro; em 05/12, para dezembro.
+  - v290: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da sua data de inserção.
+  - Fonte da data: `_orc_hist` "Criado em" pelo nº (ASI); se não tiver, "Data da proposta" da aba MoviMenta (PME: data da operadora).
+  - Card sem proposta continua pela data de entrada em Em contrato/Implantado.
+  - "Implantados no mês" continua pela vigência. Perguntei ao Kalyl se esse quadro também passa a usar a data de inserção.

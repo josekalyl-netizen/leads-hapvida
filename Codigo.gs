@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
+ * VERSÃO: v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
+ * v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
  * v288 (04/12/2026) — Aba MoviMenta: proposta repetida já cadastrada vira AÇÃO com o texto exato ("Cancelar no painel do MoviMenta a proposta X … marcar Feito ✔" ou colar o link)
  * v287 (04/12/2026) — Luciano: fica só a 4799471 (Aguardando pagamento); a 4823542 (repetida, mesmo valor) vira "marcar Cancelada" no MoviMenta e sai das contas
  * v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
@@ -2884,13 +2885,14 @@ function reguaIdx_() {
   try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = String(r[11] || r[10] || '').replace(/\.0+$/, '').trim(); if (/^\d+$/.test(c)) { if (r[1]) cardNu[String(r[1]).trim()] = c; if (r[0]) cardNu[String(r[0]).trim()] = c; } }); } catch (e) {}
   // última movimentação de cada card (para "7 dias sem ação")
   const ultMov = {}; try { lerMovimentos_().forEach(m => { const d = m[0] instanceof Date ? m[0] : new Date(m[0]), id = String(m[1]).replace(/\.0+$/, ''); if (!isNaN(d) && (!ultMov[id] || d > ultMov[id])) ultMov[id] = d; }); } catch (e) {}
+  const criada = {}; try { const ah = ss.getSheetByName(ABA_ORC_HIST); if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 8).getValues().forEach(r => { const nu = String(r[7] || '').trim(), d = r[1] instanceof Date ? r[1] : reguaData_(r[1]); if (nu && d && (!criada[nu] || d < criada[nu])) criada[nu] = d; }); } catch (e) {}   /* v290: data em que a proposta foi inserida no ASI */
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
   movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => {
     const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
-    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), parado: false };
+    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(o['Data da proposta']), parado: false };
     if (et === 'Em contrato') {   // pendente: última ação = mudança de status na Hapvida (guardada aqui) ou movimento do card
       const ant = acao[nu]; let ts = ant && ant[0] === sitHap ? ant[1] : agora;
       if (!ant) { const dp = reguaData_(o['Data da proposta']); ts = dp ? dp.getTime() : agora; }
@@ -2911,6 +2913,7 @@ function reguaIdx_() {
     x.pag = !imp.length && pend.some(p => p.pag); x.n = usa.length;
     x.val = Math.round(usa.reduce((s, p) => s + p.val, 0) * 100) / 100; x.vid = usa.reduce((s, p) => s + p.vid, 0);
     x.vig = imp.map(p => p.vig).filter(Boolean).sort((a, b) => b - a)[0] || null;
+    x.usa = usa;
     if (usa.length > 1) R.multi.push(id + ': ' + usa.map(p => p.nu).join(' + ')); });   /* v286: só o que conta como 2+ contratos */
   return (__REGUA = R);
 }
@@ -3031,6 +3034,11 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   foto.forEach(f => {
     const id = String(f[0]); if (/perdid/i.test(String(f[6] || ''))) return;
     const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;   // v157: meta ATUAL (real)
+    const xr = reguaIdx_().card[id];
+    if (xr && xr.usa && xr.usa.length) {   /* v290 (Kalyl 04/12): na TV vale a DATA EM QUE A PROPOSTA FOI INSERIDA no ASI/Planium — inserida 04/12 = novembro; 05/12 em diante = dezembro (até 05/01). Cada proposta conta no ciclo da sua data. */
+      const v = nomeV(f[4]); if (!V[v]) return;
+      xr.usa.forEach(p => { if (p.data && cicloImpl_(p.data).chave === cicloAgora.chave) { V[v].fat[0]++; V[v].fat[1] += p.val; V[v].fat[2] += p.vid; } });
+      return; }
     const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
     const v = nomeV(f[4]); if (!V[v]) return;
     const val = reguaVal_(f), vid = reguaVid_(f[0]);
@@ -9522,7 +9530,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 289;
+const VERSAO_CODIGO = 290;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
