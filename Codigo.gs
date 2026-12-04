@@ -1,8 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
- * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
+ * VERSÃO: v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
+ * v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
  * v302 (04/12/2026) — Kalyl: outra promotoria NÃO conta como venda (nem no fechamento pela base do MoviMenta); a que entrou no MoviMenta só é sinalizada no _status (nº, cliente, status, valor).
  * v301 (04/12/2026) — Fluxo de dezembro (Kalyl): projeto = proposta no ASI/Planium → TV → pasta no Drive → MoviMenta; fora do projeto = card no PipeRun em Em contrato/Implantado/ganho → TV (pasta e MoviMenta feitos à mão pelo adm). Conferência no _status lista a venda fora do projeto que está na TV e ainda não está na base do MoviMenta.
  * v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
