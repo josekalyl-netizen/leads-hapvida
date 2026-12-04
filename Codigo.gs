@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
+ * VERSÃO: v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
+ * v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
  * v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
  * v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
  * v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
@@ -3170,13 +3171,14 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
 function planiumAndamento_(props, finalizadas) {
   const fin = {}; (finalizadas || []).forEach(p => { fin[String(p.propostaID)] = 1; });
   const cand = [props.getProperty('PLANIUM_TIPO_ANDAMENTO')].concat(['andamento', 'emandamento', 'em_andamento', 'abertas', 'digitacao', 'rascunho', 'pendentes']).filter(Boolean);
-  let lista = null, tipo = '';
+  let lista = null, tipo = '', vazias = [], erro = '';
   for (let k = 0; k < cand.length && !lista; k++) {
     try { const r = planiumPost_(props, PLANIUM_SVC + '/portalvenda/portal.api', { action: 'getpropostas', tipo: cand[k] }) || {};
-      if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; } } catch (e) {}
+      if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; }
+      else if (Array.isArray(r.propostas)) vazias.push(cand[k]); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
   }
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
-  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + ': não consegui ler a lista de propostas em digitação do Planium'); return; }
+  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : ''))); return; }   /* v285: lista vazia ≠ erro */
   props.setProperty('PLANIUM_TIPO_ANDAMENTO', tipo);
   const lim = Date.now() - 20 * 86400000, out = [];
   lista.forEach(p => { const id = String(p.propostaID || ''); if (!id || fin[id]) return;
@@ -9513,7 +9515,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 284;
+const VERSAO_CODIGO = 285;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

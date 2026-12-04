@@ -322,3 +322,14 @@ Correção v273 (commit neste branch):
   - **Pendente:** Eliene 4842403, que só falta a pasta.
   - **Moacir 4840281:** o ASI diz que o orçamento do telefone passou a ser o 4841252 (2 vidas, R$ 2.917,38), e esse já está no MoviMenta. A 4840281 (1 vida, R$ 1.668,75, Assinado) ficou como "mesmo cliente".
   - **v284:** `MM_SEGURAR` segura a 4840281. Ela não vai ao MoviMenta até o Kalyl dizer se é a mesma venda refeita ou um 2º contrato.
+- **Conferência 04/12 11:02 (foto da planilha das 10:55):**
+  - Planilha na v282; a v283–v285 estavam a caminho.
+  - As 5 PF de hoje:
+    - 4839071, 4841252 e 4842010: com pasta e cadastradas.
+    - Eliene 4842403: falta só a pasta (sem erro, esperando a vez).
+    - Moacir 4840281: segurada (v284).
+    - Thais 4842954: cancelada.
+  - Nenhuma linha "Falta mover para Implantada": o Kalyl já moveu as 5.
+  - A linha "⚠ JÁ NO MOVIMENTA SEM PASTA" listava 4839071/4841252/4842010 porque o `_status` foi gravado antes de a aba se refazer. Some na rodada seguinte.
+  - A régua lista 8 cards com 2+ propostas. Wellington, Anderson e Moacir são repetidas ou trocadas: deixam de contar 2 vezes com a v283/v284. Os demais (4800250+4785672, 917349+1187021, 4799471+4823542, 4812985+4831036, 4841403+4827410) ainda precisam de conferência: na próxima foto, ver se são repetidas (mesmo valor) ou 2 contratos.
+- **v285:** "PME em digitação" deixa de dizer "não consegui ler" quando a lista do Planium vem vazia, e mostra o erro quando falha de verdade.
