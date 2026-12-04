@@ -306,3 +306,5 @@ Correção v273 (commit neste branch):
   - `outraContaMelhor_` divide a carga: cede a vez sempre que outra conta viva gastou pelo menos 10% do limite a menos. No modo economia, cede também para conta abaixo de 55%. Não cede para conta acima de 75% nem para conta de reserva que passou do teto de 75 min/dia. O `economia_` saiu da condição em `rodar()`.
   - **Intervalos:** painéis e TV (`PAINEL_EQ_TS`) 60 → 15 min; Planium no início 30 → 15 min; `reguaPipeRun_` 30 → 15 min.
   - Se josekalyl@ continuar sem aparecer no `_status` depois disso, o gatilho dela não existe mais: o Kalyl precisa abrir a planilha com essa conta e ativar a automação.
+- **Kalyl confirmou (04/12):** todos os clientes da lista "🔁 Falta mover para Implantada" estavam certos: estavam cadastrados no MoviMenta e não estavam implantados. Ele moveu à mão e "funcionou perfeitamente". A regra dessa situação está validada.
+  - Daqui para a frente: se a API devolver o ID, a automação move sozinha. Se não devolver, a linha continua pedindo para mover à mão, ou para colar o link na coluna "ID MoviMenta".
