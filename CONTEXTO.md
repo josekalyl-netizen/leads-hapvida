@@ -376,3 +376,8 @@ Correção v273 (commit neste branch):
   - Em `painelDadosCalc_`, a meta (fat) e os implantados do ciclo (impC) só contam com proposta. Card sem proposta não entra.
   - Data da proposta: `_orc_hist` "Criado em" (ASI) e `PLANIUM_CRIADA`, gravada em `planiumPropostasAtualizar_` a partir de `p.datacriacao`. A "Data da proposta" da aba só é usada como reserva para PME.
   - Proposta sem card: entra em `MM_VEND_INFORMADA` (nº → vendedora), preenchido quando o Kalyl informar. Enquanto isso fica em `R.semCard`, que aparece no `_status` como "⚠ DEFINIR QUAL É A EQUIPE", e a linha da aba diz "DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda".
+- **Kalyl, venda fora do projeto:** só começa a valer quando o card chega à etapa Em contrato no PipeRun.
+- **v292:**
+  - `foraManualAtualizar_` busca só os cards em Em contrato ou Implantado. A busca por "ganho" em qualquer etapa foi removida.
+  - Data da venda: `stage_changed_at`/`last_stage_updated_at`, se o PipeRun mandar. Sem isso, vale a 1ª vez que a automação viu o card na etapa. Linhas antigas mantêm a data já gravada.
+  - Card que sai da etapa deixa de contar. Se voltar, conta pela nova data.

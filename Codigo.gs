@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
+ * VERSÃO: v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
+ * v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
  * v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
  * v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
  * v288 (04/12/2026) — Aba MoviMenta: proposta repetida já cadastrada vira AÇÃO com o texto exato ("Cancelar no painel do MoviMenta a proposta X … marcar Feito ✔" ou colar o link)
@@ -8761,11 +8762,11 @@ function foraManualAtualizar_(props, forcar) {
       ets.forEach(e => { nomeEt[String(e.id)] = String(e.name || '').trim(); });
       const alvo = ets.filter(e => { const pe = painelEtapa_(String(e.name || '')); return pe === 'Em contrato' || pe === 'Implantado'; }).map(e => String(e.id));   // v170: Standby não é fechado
       const pega = d => {
-        if (!d || !d.id || String(d.pipeline_id) !== p || (alvo.indexOf(String(d.stage_id)) < 0 && situacaoDeal_(d) !== 'Ganha')) return;   // Em contrato/Implantado OU marcado como ganho
+        if (!d || !d.id || String(d.pipeline_id) !== p || alvo.indexOf(String(d.stage_id)) < 0) return;   // v292 (Kalyl): fora do projeto só vale com o card em EM CONTRATO (ou já Implantado); "ganho" em outra etapa não conta
         const id = String(d.id); if (nossos[id] || situacaoDeal_(d) === 'Perdida') return;
         const v = porId[String(d.owner_id || '')]; if (!v) return;
         if (!(valorDeal_(d) > 0)) return;                                                    // v143: card sem valor (registro/controle, ex.: "SMS AMIL" com R$ 0) não é venda
-        const entrou = situacaoDeal_(d) === 'Ganha' ? retrabDataDeal_(d, ['closed_at', 'created_at']) : retrabDataDeal_(d, ['created_at']);   // v143: data real (card antigo não vira venda do mês)
+        const entrou = retrabDataDeal_(d, ['stage_changed_at', 'last_stage_updated_at', 'stage_updated_at']);   // v292: vale a data em que o card chegou em Em contrato (sem esse dado: 1ª vez que a automação o viu lá)
         achados[id] = { v, titulo: String(d.title || ''), funil: p, etapa: nomeEt[String(d.stage_id)] || '', sit: situacaoDeal_(d), valor: valorDeal_(d), entrou };
       };
       // tenta filtrar pela etapa; se o PipeRun ignorar o filtro, lê o funil inteiro (até 60 páginas de 50)
@@ -8777,11 +8778,6 @@ function foraManualAtualizar_(props, forcar) {
           l.forEach(pega); if (l.length < 50) break;   // o PipeRun devolve no máx. 50 por página
         }
         if (!filtroOk) break;
-      }
-      if (filtroOk) for (let pag = 1; pag <= 10; pag++) {                                  // + cards marcados como GANHO em qualquer etapa
-        const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}&status=1`));
-        if (l.some(d => situacaoDeal_(d) !== 'Ganha')) { filtroOk = false; break; }
-        l.forEach(pega); if (l.length < 50) break;
       }
       const kFull = 'FORA_MAN_FULL_' + p;   // sem filtro no PipeRun: lê o funil inteiro só a cada 6h (economia de cota)
       if (!filtroOk && Date.now() - Number(props.getProperty(kFull) || 0) < 6 * 3600000) { completo = false; return; }
@@ -8795,7 +8791,7 @@ function foraManualAtualizar_(props, forcar) {
   let novos = 0;
   Object.keys(achados).forEach(id => { const a = achados[id], r = st[id];
     if (!r) novos++;
-    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] ? r[7] : agora), 'sim', agora]; });
+    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] && r[8] === 'sim' ? r[7] : agora), 'sim', agora]; });   // v292: voltou para Em contrato depois de sair → conta da nova data
   const linhas = Object.keys(st).map(k => st[k]);
   if (n > 1) aba.getRange(2, 1, n - 1, FORA_MAN_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, FORA_MAN_COLS.length).setValues(linhas); }
@@ -8814,7 +8810,7 @@ function foraManualPorVendedor_() {
 }
 function foraManualResumo_() {
   const r = asiJson_(PropertiesService.getScriptProperties().getProperty('FORA_MAN_RES') || 'null');
-  return r ? `${Utilities.formatDate(new Date(r.ts), CFG.TZ, 'dd/MM HH:mm')}: ${r.ativos} card(s) fora do projeto fechado(s) (Em contrato, Implantado ou ganho) · ${brl_(r.valor)} · ${r.novos} nova(s) nesta busca` : 'ainda não rodou';
+  return r ? `${Utilities.formatDate(new Date(r.ts), CFG.TZ, 'dd/MM HH:mm')}: ${r.ativos} card(s) fora do projeto em Em contrato/Implantado · ${brl_(r.valor)} · ${r.novos} nova(s) nesta busca` : 'ainda não rodou';
 }
 /** Menu: busca agora as vendas fora do projeto lançadas à mão. */
 function foraManualAgora() {
@@ -9536,7 +9532,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 291;
+const VERSAO_CODIGO = 292;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
