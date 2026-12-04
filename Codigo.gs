@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
+ * VERSÃO: v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
+ * v292 (04/12/2026) — Vendas FORA do projeto (pedido do Kalyl): só valem quando o card está em EM CONTRATO no PipeRun (ou já Implantado); "ganho" em outra etapa não conta mais; a data é a de chegada em Em contrato.
  * v291 (04/12/2026) — TV: valor só entra com proposta identificada no ASI/Planium (card sem proposta não conta), data = CRIAÇÃO da proposta no ASI/Planium; proposta sem equipe fica "definir qual é a equipe" e só conta quando o Kalyl disser (MM_VEND_INFORMADA)
  * v290 (04/12/2026) — TV: o quadro "Hapvida · contrato + impl." (meta) conta cada proposta no ciclo da DATA EM QUE FOI INSERIDA no ASI/Planium (até 04/12 = novembro; 05/12 → 05/01 = dezembro)
  * v289 (04/12/2026) — Anderson Souza Franco (fica 4800250) e Joana Stefany (fica 4831036): as repetidas 4785672 e 4812985 viram ação "Cancelar no painel do MoviMenta" e saem das contas
@@ -520,6 +521,7 @@ function rodar() {
     // v127: gestão de leads — origem Hapvida nas abas, perdidos → fila de retrabalho, importação de base, envio da abordagem ativa (só se ligado)
     try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }   // v140
     try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }   // v140
+    try { if (Date.now() - t0 < 180000) victorRedistribuir_(props, t0); } catch (e) { props.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props, e); Logger.log('Leads do Victor: ' + e); }   // v293
     try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }   // v207
     try { if (Date.now() - t0 < 190000) mmContratoPME_(props, t0); } catch (e) { Logger.log('Contrato PME: ' + e); }   // v263
     try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }   // v212
@@ -703,6 +705,7 @@ function gravarStatus_() {
     ['Troca de equipe (perdidos Hapvida)', trocaResumo_()],
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
+    ['Leads do Victor (desligado) → Consolação', props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada'],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
     ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],
@@ -5383,6 +5386,7 @@ function monitorarFunil_() {
   const chegouEm = {};                                   // oportunidade → quando o lead caiu no portal (data real de entrada)
   if (reg) lerRegistros_(reg).forEach(r => { if (r[7]) { nossos[String(r[7])] = 1; const t = new Date(r[1]); if (!isNaN(t)) chegouEm[String(r[7])] = t; } });
   try { const tA = SpreadsheetApp.getActive().getSheetByName(ABA_TROCA); if (tA && tA.getLastRow() > 1) tA.getRange(2, 1, tA.getLastRow() - 1, 1).getValues().forEach(x => { if (x[0] !== '') nossos[String(x[0])] = 1; }); } catch (e) {}   // v128: card antigo da troca de equipe continua na foto (perdido de quem perdeu)
+  try { Object.assign(nossos, victorIds_()); } catch (e) {}   // v293: cards novos dos leads do Victor (Projeto Hapvida)
   const deals = {}; Object.keys(lista.deals).forEach(id => { if (nossos[id]) deals[id] = lista.deals[id]; });
   // responsável novo (ex.: vendedora que acabou de entrar): recarrega a lista de usuários na hora
   if (Object.keys(deals).some(id => deals[id].owner_id && !usuarios[String(deals[id].owner_id)])) {
@@ -7911,6 +7915,7 @@ function retrabPerdidos_(props, segMax) {
   const paIds = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_PA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(x => { paIds[String(x[0])] = 1; }); } catch (e) {}
   const vAba = abaOculta_(ABA_RETRAB_VISTOS, ['ID oportunidade', 'Registrado em', 'Como']), vn = vAba.getLastRow(), vistos = {}, vistosNovos = [];
   if (vn >= 2) vAba.getRange(2, 1, vn - 1, 1).getValues().forEach(x => { vistos[String(x[0])] = 1; });
+  try { Object.assign(vistos, victorAntigos_()); } catch (e) {}   // v293: card antigo do Victor já foi para a Consolação
   const visto = (id, como) => { vistos[id] = 1; vistosNovos.push([id, agora, como]); };
   const vistosPag = {};
   while (st.p < pipes.length && (Date.now() - t0) / 1000 < (segMax || 120)) {
@@ -8174,6 +8179,7 @@ function trocaMapas_() {
   const out = { leadOrig: {}, cardNovo: {} };
   try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_TROCA); if (!a || a.getLastRow() < 2) return out;
     a.getRange(2, 1, a.getLastRow() - 1, 11).getValues().forEach(r => { if (String(r[7]) !== 'trocado') return; if (r[8] !== '' && r[8] != null) out.cardNovo[String(r[8])] = String(r[2] || ''); if (r[9] !== '' && r[9] != null && !out.leadOrig[String(r[9])]) out.leadOrig[String(r[9])] = String(r[10] || r[2] || ''); }); } catch (e) {}
+  try { Object.keys(victorIds_(true)).forEach(id => { out.cardNovo[id] = VICTOR_NOME; }); } catch (e) {}   // v293: card novo dos leads do Victor não conta como card recebido
   return out;
 }
 /** Trocas feitas: pelo card antigo e pelo card novo (r[8]). */
@@ -8204,7 +8210,8 @@ function trocaPendentes_(op) {   // v188: op = { semEspera, maisRecentes } (fila
   const fechado = f => { const id = String(f[0]), L = pl[leadDoDeal[id]] || {}; return F.porDeal[id] != null || F.porTel[telChave_(L.tel || L.telFmt)] != null; };
   // v173 (pedido do Kalyl 13/11): o lead só é retrabalhado quando completar CFG.TROCA_DIAS_MIN (40) dias na lista de retrabalho (desde que foi perdido)
   const naLista = {}; try { const v = SpreadsheetApp.getActive().getSheetByName(ABA_RETRAB_VISTOS); if (v && v.getLastRow() > 1) v.getRange(2, 1, v.getLastRow() - 1, 2).getValues().forEach(x => { const d = retrabData_(x[1]); if (x[0] !== '' && d && (!naLista[String(x[0])] || d < naLista[String(x[0])])) naLista[String(x[0])] = d; }); } catch (e) {}
-  const lista = foto.filter(f => String(f[6]) === 'Perdida' && !/outra\s*promotoria/.test(semAcento_(String(f[3] || ''))) && leadDoDeal[String(f[0])] && !feitos[String(f[0])] && !pa[String(f[0])] && !impl[String(f[0])] && !ehPontoAtencao_(f[3]) && !fechado(f))
+  const vicA = victorAntigos_();   // v293
+  const lista = foto.filter(f => String(f[6]) === 'Perdida' && !vicA[String(f[0])] && !/outra\s*promotoria/.test(semAcento_(String(f[3] || ''))) && leadDoDeal[String(f[0])] && !feitos[String(f[0])] && !pa[String(f[0])] && !impl[String(f[0])] && !ehPontoAtencao_(f[3]) && !fechado(f))
     .map(f => { const dp = retrabData_(f[8]), dl = naLista[String(f[0])], desde = [dp, dl].filter(Boolean).sort((a, b) => a - b)[0] || new Date();
       return { id: String(f[0]), lead: leadDoDeal[String(f[0])], titulo: String(f[1] || ''), dono: nomeVendedora_(String(f[4] || '')) || String(f[4] || ''), desde, liberaEm: new Date(desde.getTime() + (CFG.TROCA_DIAS_MIN != null ? CFG.TROCA_DIAS_MIN : 40) * 86400000) }; })
     .sort((a, b) => a.desde - b.desde || Number(a.id) - Number(b.id));
@@ -8733,6 +8740,96 @@ function autoCorrecoesAgora() {
   SpreadsheetApp.getUi().alert(r ? autoResumo_() + '\n\nDetalhes na aba oculta _auto_correcoes.' : 'Não rodou agora (PipeRun sem token, cota do dia no limite ou foto do funil ainda incompleta).');
 }
 
+// ===================== v293: LEADS DO VICTOR BRITO (DESLIGADO) → EQUIPE CONSOLAÇÃO (Kalyl 04/12) =====================
+// TODAS as oportunidades no nome do Victor (Kalyl: "190, todas") viram um CARD NOVO, na etapa Novo lead do funil da Consolação,
+// dividido igual entre Gabrielly, Samia, Karoline e Vitor Henrique (rodízio por etapa: cada um recebe a mesma quantidade e a mesma mistura de etapas).
+// O card novo ganha nota com a etapa em que o lead parou com o Victor. Nada é apagado: o card antigo muda de título, ganha nota apontando o novo e fica como histórico.
+// Controle e resultado: aba oculta _victor_redist. Roda sozinho até acabar (1x).
+const ABA_VICTOR = '_victor_redist';
+const VICTOR_COLS = ['Card antigo', 'Título', 'Funil antigo', 'Etapa com o Victor', 'Na etapa desde', 'Projeto Hapvida', 'Vai para', 'Card novo', 'Resultado', 'Feito em'];
+const VICTOR_NOME = 'Victor Brito Marino', VICTOR_PARA = ['Gabrielly de Jesus Santos', 'Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Vitor Henrique Souza dos Santos'];
+/** Cards novos (e antigos) do Projeto Hapvida redistribuídos: { id: 1 } — para a foto do funil e para não virarem "fora do projeto". */
+function victorIds_(soNovos) { const m = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_VICTOR); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => { if (r[0] === '' || r[5] !== 'sim') return; if (!soNovos) m[String(r[0])] = 1; if (r[7] !== '') m[String(r[7])] = 1; }); } catch (e) {} return m; }
+/** v293: todos os cards ANTIGOS do Victor já redistribuídos (não voltam para retrabalho/troca: o lead já foi para a Consolação). */
+function victorAntigos_() { const m = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_VICTOR); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') m[String(r[0])] = 1; }); } catch (e) {} return m; }
+function victorListar_(props) {
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  let vid = String((mapaV[VICTOR_NOME] || {}).id || '');
+  if (!vid) { const u = usuariosPR_(props); vid = Object.keys(u).find(id => semAcento_(u[id]) === semAcento_(VICTOR_NOME)) || Object.keys(u).find(id => /^victor brito/.test(semAcento_(u[id]))) || ''; }
+  if (!vid) throw new Error('usuário do Victor não achado no PipeRun');
+  props.setProperty('VICTOR_ID', vid);
+  const para = VICTOR_PARA.filter(v => mapaV[v] && mapaV[v].id); if (!para.length) throw new Error('vendedoras da Consolação sem usuário no PipeRun');
+  const etNome = {}, nomeEt = (pipe, st) => { if (!etNome[pipe]) { etNome[pipe] = {}; try { prLista_(pr_('get', `/stages?show=200&pipeline_id=${pipe}`)).forEach(x => { etNome[pipe][String(x.id)] = String(x.name || '').trim(); }); } catch (e) {} } return etNome[pipe][String(st)] || ''; };
+  const achados = {};
+  const pega = d => { if (!d || !d.id || String(d.owner_id) !== vid || d.deleted_at || d.deleted) return; achados[String(d.id)] = d; };   // todas: abertas, perdidas e ganhas
+  let filtroOk = true;   // tenta pelo dono; se o PipeRun ignorar o filtro, lê os funis do projeto inteiros
+  for (let pag = 1; pag <= 40; pag++) { const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&owner_id=${vid}`)); if (l.some(d => String(d.owner_id) !== vid)) { filtroOk = false; break; } l.forEach(pega); if (l.length < 50) break; }
+  if (!filtroOk) {
+    const funis = {}; funis[String(props.getProperty('PIPERUN_PIPELINE') || '')] = 1; (CFG.UNIDADES || []).forEach(u => { try { const f = funilUnidade_(props, u); if (f && f.pipeline) funis[String(f.pipeline)] = 1; } catch (e) {} }); delete funis[''];
+    Object.keys(funis).forEach(p => { for (let pag = 1; pag <= 60; pag++) { const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}`)); l.forEach(pega); if (l.length < 50) break; } });
+  }
+  const ss = SpreadsheetApp.getActive(), hap = {}, desde = {};
+  try { const reg = ss.getSheetByName(CFG.ABA_REG); if (reg) lerRegistros_(reg).forEach(r => { if (r[7]) hap[String(r[7])] = 1; }); } catch (e) {}
+  try { const t = ss.getSheetByName(ABA_TROCA); if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, 9).getValues().forEach(r => { if (r[8] !== '') hap[String(r[8])] = 1; }); } catch (e) {}
+  lerFotoFunil_().forEach(f => { if (f[8]) desde[String(f[0])] = f[8]; });
+  const lista = Object.keys(achados).map(id => { const d = achados[id], et = nomeEt(String(d.pipeline_id), d.stage_id) || 'etapa ' + d.stage_id, pe = painelEtapa_(et);
+      const sit = situacaoDeal_(d); return { id, d, et: et + (sit !== 'Aberta' ? ' — ' + sit.toUpperCase() : ''), rank: (sit === 'Perdida' ? -10 : 0) + PAINEL_ETAPAS.indexOf(pe) }; })
+    .sort((a, b) => b.rank - a.rank || Number(a.id) - Number(b.id));   // rodízio por etapa: cada um recebe a mesma quantidade e a mesma mistura
+  return lista.map((x, i) => [x.id, String(x.d.title || ''), String(x.d.pipeline_id || ''), x.et, desde[x.id] || '', hap[x.id] ? 'sim' : 'não', para[i % para.length], '', 'pendente', '']);
+}
+function victorRedistribuir_(props, t0) {
+  const st = props.getProperty('VICTOR_REDIST');
+  if (st === 'fim' || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
+  const aba = abaOculta_(ABA_VICTOR, VICTOR_COLS);
+  if (st !== 'listado') {
+    const lin = victorListar_(props);
+    if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, VICTOR_COLS.length).clearContent();
+    if (lin.length) { garantirLinhas_(aba, lin.length + 1); aba.getRange(2, 1, lin.length, VICTOR_COLS.length).setValues(lin); }
+    props.setProperty('VICTOR_REDIST', lin.length ? 'listado' : 'fim'); props.setProperty('VICTOR_REDIST_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${lin.length} card(s) aberto(s) do Victor para redistribuir`);
+    return;
+  }
+  const n = aba.getLastRow(); if (n < 2) { props.setProperty('VICTOR_REDIST', 'fim'); return; }
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  const vid = props.getProperty('VICTOR_ID') || '', fu = funilUnidade_(props, unidadeDe_(VICTOR_PARA[0]));
+  const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${fu.pipeline}`)), eNL = ets.find(x => semAcento_(x.name) === 'novo lead') || ets.find(x => /novo\s*lead/.test(semAcento_(x.name))) || ets.slice().sort((a, b) => Number(a.order || 0) - Number(b.order || 0))[0];
+  if (!eNL) throw new Error('etapa Novo lead do funil da Consolação não achada');
+  const rows = aba.getRange(2, 1, n - 1, VICTOR_COLS.length).getValues(), conhecidos = {}; rows.forEach(r => { conhecidos[String(r[0])] = 1; if (r[7] !== '') conhecidos[String(r[7])] = 1; });
+  const campoProj = props.getProperty('PIPERUN_CAMPO_PROJETO');
+  let feitos = 0, erros = 0, mudou = false;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; if (r[8] !== 'pendente') continue;
+    if (Date.now() - t0 > 200000 || feitos >= 40 || erros >= 3) break;
+    const old = String(r[0]), v = String(r[6]), dono = mapaV[v]; mudou = true;
+    try {
+      if (!dono || !dono.id) throw new Error('sem usuário no PipeRun para ' + v);
+      const j = pr_('get', '/deals/' + old), d = (j && j.data && (j.data.data || j.data)) || {};
+      if (!d.id) { r[8] = 'pulado — card não existe mais'; r[9] = new Date(); continue; }
+      if (vid && String(d.owner_id) !== vid) { r[8] = 'pulado — não está mais no nome do Victor'; r[9] = new Date(); continue; }
+      const titulo = String(d.title || r[1]).replace(/\s*·\s*era do Victor.*$/i, '');
+      pr_('put', '/deals/' + old, { title: titulo + ' · era do Victor (desligado) → ' + primeiroNome_(v) });   // o PipeRun usa o título contra duplicidade: o antigo muda de nome antes
+      const deal = { pipeline_id: Number(fu.pipeline), stage_id: Number(eNL.id), owner_id: Number(dono.id), title: titulo };
+      if (d.person_id) deal.person_id = Number(d.person_id); if (d.company_id) deal.company_id = Number(d.company_id); if (d.origin_id) deal.origin_id = Number(d.origin_id);
+      if (r[5] === 'sim' && campoProj) deal.custom_fields = [{ id: Number(campoProj), value: props.getProperty('PIPERUN_CAMPO_PROJETO_VALOR') || CFG.PIPERUN_PROJETO }];
+      const novoId = String(prId_(pr_('post', '/deals', deal)) || '');
+      if (!novoId || conhecidos[novoId]) throw new Error('o PipeRun não criou um card novo (' + (novoId || 'sem id') + ')');
+      conhecidos[novoId] = 1; r[7] = novoId; r[8] = 'feito'; r[9] = new Date(); feitos++;
+      if (fu.proprio) marcarDealExtra_(props, novoId, fu.pipeline);
+      const desde = retrabData_(r[4]), dTxt = desde ? ' (desde ' + Utilities.formatDate(desde, CFG.TZ, 'dd/MM/yyyy') + ')' : '';
+      try { pr_('post', '/notes', { deal_id: Number(novoId), text: `<b>🔁 Lead redistribuído — era do Victor Brito (desligado)</b><br>Etapa em que o lead parou com o Victor: <b>${esc_(r[3])}</b>${dTxt}<br>Card antigo: ${esc_(old)} — o histórico e as notas do atendimento continuam lá.<br>Dividido entre a equipe Consolação (pedido do Kalyl, 04/12).` }); } catch (e) { Logger.log('Nota Victor ' + novoId + ': ' + e); }
+      try { pr_('post', '/notes', { deal_id: Number(old), text: `<b>🔁 Redistribuído</b> (Victor desligado) para <b>${esc_(v)}</b> — card novo ${esc_(novoId)}. Este card fica só como histórico.` }); } catch (e) {}
+    } catch (e) {
+      erros++; marcarCota_(props, e); const tent = (Number(String(r[9]).replace(/\D/g, '')) || 0) + 1;
+      if (tent >= 3) { r[8] = 'erro — ' + String(e.message || e).slice(0, 120); r[9] = new Date(); } else r[9] = 'tentativa ' + tent;
+      Logger.log('Victor → ' + v + ' card ' + old + ': ' + e);
+    }
+  }
+  if (mudou) aba.getRange(2, 1, rows.length, VICTOR_COLS.length).setValues(rows);
+  const cont = {}; rows.forEach(r => { cont[r[8]] = (cont[r[8]] || 0) + 1; });
+  const por = {}; rows.forEach(r => { if (r[8] === 'feito') por[r[6]] = (por[r[6]] || 0) + 1; });
+  props.setProperty('VICTOR_REDIST_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${cont['feito'] || 0} de ${rows.length} redistribuído(s) (` + (Object.keys(por).map(v => primeiroNome_(v) + ' ' + por[v]).join(', ') || '—') + `) · ${cont['pendente'] || 0} na fila` + Object.keys(cont).filter(k => /^(pulado|erro)/.test(k)).map(k => ` · ${cont[k]} ${k}`).join(''));
+  if (!cont['pendente']) props.setProperty('VICTOR_REDIST', 'fim');
+}
+
 // ===================== v138: VENDAS FORA DO PROJETO LANÇADAS À MÃO NO PIPERUN =====================
 // Card que não veio da planilha Hapvida, nem da troca de equipe, nem da fila de abordagem ativa (essa já conta pela fila)
 // e está em EM CONTRATO ou IMPLANTADO (ou depois) ou marcado como GANHO nos funis das equipes → venda FORA DO PROJETO (TV, gerencial e Desempenho — Não Hapvida).
@@ -8751,6 +8848,7 @@ function foraManualAtualizar_(props, forcar) {
   try { const t = ss.getSheetByName(ABA_TROCA); if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, 9).getValues().forEach(r => { if (r[0] !== '') nossos[String(r[0])] = 1; if (r[8] !== '') nossos[String(r[8])] = 1; }); } catch (e) {}
   try { const a = ss.getSheetByName(ABA_ATIVA_ST); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] !== '') nossos[String(r[0])] = 1; }); } catch (e) {}
   try { if (props.getProperty('RETRAB_PLANILHA')) retrabLerEnviados_(retrabAbaEnviados_()).forEach(e => { if (e[1]) nossos[String(e[1])] = 1; }); } catch (e) {}
+  try { Object.assign(nossos, victorIds_()); } catch (e) {}   // v293
   const funis = {}; funis[String(props.getProperty('PIPERUN_PIPELINE') || '')] = 1;
   (CFG.UNIDADES || []).forEach(u => { try { const f = funilUnidade_(props, u); if (f && f.pipeline) funis[String(f.pipeline)] = 1; } catch (e) {} });
   delete funis[''];
@@ -8762,11 +8860,12 @@ function foraManualAtualizar_(props, forcar) {
       ets.forEach(e => { nomeEt[String(e.id)] = String(e.name || '').trim(); });
       const alvo = ets.filter(e => { const pe = painelEtapa_(String(e.name || '')); return pe === 'Em contrato' || pe === 'Implantado'; }).map(e => String(e.id));   // v170: Standby não é fechado
       const pega = d => {
-        if (!d || !d.id || String(d.pipeline_id) !== p || alvo.indexOf(String(d.stage_id)) < 0) return;   // v292 (Kalyl): fora do projeto só vale com o card em EM CONTRATO (ou já Implantado); "ganho" em outra etapa não conta
+        const naEtapa = alvo.indexOf(String(d.stage_id)) >= 0;
+        if (!d || !d.id || String(d.pipeline_id) !== p || (!naEtapa && situacaoDeal_(d) !== 'Ganha')) return;   // v293 (Kalyl): vale em EM CONTRATO (ou Implantado) OU marcado como GANHO em outra etapa
         const id = String(d.id); if (nossos[id] || situacaoDeal_(d) === 'Perdida') return;
         const v = porId[String(d.owner_id || '')]; if (!v) return;
         if (!(valorDeal_(d) > 0)) return;                                                    // v143: card sem valor (registro/controle, ex.: "SMS AMIL" com R$ 0) não é venda
-        const entrou = retrabDataDeal_(d, ['stage_changed_at', 'last_stage_updated_at', 'stage_updated_at']);   // v292: vale a data em que o card chegou em Em contrato (sem esse dado: 1ª vez que a automação o viu lá)
+        const entrou = naEtapa ? retrabDataDeal_(d, ['stage_changed_at', 'last_stage_updated_at', 'stage_updated_at']) : retrabDataDeal_(d, ['closed_at', 'won_at', 'updated_at']);   // v292/v293: em Em contrato = data em que chegou lá (sem esse dado: 1ª vez que a automação viu); ganho em outra etapa = DATA DO GANHO
         achados[id] = { v, titulo: String(d.title || ''), funil: p, etapa: nomeEt[String(d.stage_id)] || '', sit: situacaoDeal_(d), valor: valorDeal_(d), entrou };
       };
       // tenta filtrar pela etapa; se o PipeRun ignorar o filtro, lê o funil inteiro (até 60 páginas de 50)
@@ -8778,6 +8877,11 @@ function foraManualAtualizar_(props, forcar) {
           l.forEach(pega); if (l.length < 50) break;   // o PipeRun devolve no máx. 50 por página
         }
         if (!filtroOk) break;
+      }
+      if (filtroOk) for (let pag = 1; pag <= 10; pag++) {                                  // v293: + cards marcados como GANHO em outra etapa (contam pela data do ganho)
+        const l = prLista_(pr_('get', `/deals?show=200&page=${pag}&pipeline_id=${p}&status=1`));
+        if (l.some(d => situacaoDeal_(d) !== 'Ganha')) { filtroOk = false; break; }
+        l.forEach(pega); if (l.length < 50) break;
       }
       const kFull = 'FORA_MAN_FULL_' + p;   // sem filtro no PipeRun: lê o funil inteiro só a cada 6h (economia de cota)
       if (!filtroOk && Date.now() - Number(props.getProperty(kFull) || 0) < 6 * 3600000) { completo = false; return; }
@@ -8810,7 +8914,7 @@ function foraManualPorVendedor_() {
 }
 function foraManualResumo_() {
   const r = asiJson_(PropertiesService.getScriptProperties().getProperty('FORA_MAN_RES') || 'null');
-  return r ? `${Utilities.formatDate(new Date(r.ts), CFG.TZ, 'dd/MM HH:mm')}: ${r.ativos} card(s) fora do projeto em Em contrato/Implantado · ${brl_(r.valor)} · ${r.novos} nova(s) nesta busca` : 'ainda não rodou';
+  return r ? `${Utilities.formatDate(new Date(r.ts), CFG.TZ, 'dd/MM HH:mm')}: ${r.ativos} card(s) fora do projeto (Em contrato/Implantado ou ganho) · ${brl_(r.valor)} · ${r.novos} nova(s) nesta busca` : 'ainda não rodou';
 }
 /** Menu: busca agora as vendas fora do projeto lançadas à mão. */
 function foraManualAgora() {
@@ -9532,7 +9636,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 292;
+const VERSAO_CODIGO = 293;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

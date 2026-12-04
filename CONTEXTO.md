@@ -381,3 +381,16 @@ Correção v273 (commit neste branch):
   - `foraManualAtualizar_` busca só os cards em Em contrato ou Implantado. A busca por "ganho" em qualquer etapa foi removida.
   - Data da venda: `stage_changed_at`/`last_stage_updated_at`, se o PipeRun mandar. Sem isso, vale a 1ª vez que a automação viu o card na etapa. Linhas antigas mantêm a data já gravada.
   - Card que sai da etapa deixa de contar. Se voltar, conta pela nova data.
+- **Kalyl (fora do projeto):** um card ganho em outra etapa dentro do período também conta, pela data do ganho.
+  - v293: a busca por `status=1` voltou; a data é `closed_at`.
+- **Kalyl (Victor Brito, desligado):** as 190 oportunidades no nome dele vão todas, de forma justa, para Gabrielly, Samia, Karoline e Vitor Henrique, como leads novos, com nota da etapa em que pararam.
+  - **v293 (`victorRedistribuir_`, no `rodar`):**
+    - Lista todas as oportunidades do Victor: `owner_id`, com reserva de varrer os funis.
+    - Ordena por etapa (as perdidas por último) e divide em rodízio.
+    - Cria o card novo em Novo lead no funil da Consolação, com a mesma pessoa, empresa e origem, e com nota.
+    - O card antigo só muda de título e ganha uma nota; nada é apagado.
+    - Controle na aba `_victor_redist`; o resultado fica em `VICTOR_REDIST_RES` e no `_status`.
+  - **Para não duplicar:**
+    - Os cards antigos ficam fora da troca de equipe e do retrabalho.
+    - O card novo de lead Hapvida entra na foto e não conta como card recebido.
+    - O card novo não vira "fora do projeto".
