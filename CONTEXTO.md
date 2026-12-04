@@ -434,3 +434,6 @@ Correção v273 (commit neste branch):
   - **Situação:** nada distribuído; a aba `_victor_redist` não existia.
   - **Causa:** a chamada ficava no fim do `rodar` (t0 < 180 s). A automacao@ está no freio e a kalylsoares@ não chegava lá a tempo.
   - **v298:** `victorRedistribuir_` passou para o início do `rodar`, logo depois de `mmUrgenteEnviar_`, com até ~90 s e 40 cards por rodada.
+- **Kalyl: "força a atualização disso tudo e da TV".**
+  - **v299:** `forcarTudo_` também zera `FORA_MAN_TS`, `PAINEL_NAOHAP_TS` e `IMPL_DATAS_ULTIMA` e liga `FORA_FORCAR`.
+  - **Novo início do `rodar`:** fora do projeto (forçado) → painéis/TV → leads do Victor (até 90 s).
