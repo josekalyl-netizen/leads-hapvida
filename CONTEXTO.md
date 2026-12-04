@@ -474,3 +474,12 @@ Correção v273 (commit neste branch):
   - **Fora do projeto:** card no PipeRun em Em contrato, Implantado ou ganho → só a TV. A pasta e o MoviMenta são feitos à mão pelo adm de vendas fora do projeto.
   - **Destino final de todas as vendas:** TV + MoviMenta.
 - **v301:** `mmBaseForaSemCadastro_` entra na conferência do `_status` e lista as vendas fora do projeto que já estão na TV e não aparecem na base exportada do MoviMenta (por nome do cliente).
+- **Kalyl: "outra promotoria não conta como venda; se entrou no MoviMenta, só me sinaliza".**
+  - **v302:** na `_mm_base`, a proposta que está na `_outra_promotoria` fica marcada "OUTRA PROMOTORIA — não conta na TV" e sai de todas as somas. O `_status` lista as que entraram no MoviMenta.
+  - **Novembro pela base de 04/12, sem outra promotoria:**
+
+    | Carteira | Contratos | Vidas | Valor | Outra promotoria sinalizada |
+    |---|---|---|---|---|
+    | Verus | 56 | 98 | R$ 40.642,98 | 18 propostas, R$ 7.594,09 |
+    | Optas Mogi | 87 | 126 | R$ 46.705,33 | 20 propostas, R$ 7.297,15 |
+    | Guilherme | 5 | 8 | R$ 2.071,21 | — |
