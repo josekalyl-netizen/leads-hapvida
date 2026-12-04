@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
+ * VERSÃO: v277 (04/12/2026) — Forçar tudo (1x ao entrar a versão): zera as esperas e tenta de novo Planium, pastas no Drive, cadastro no MoviMenta e refaz a aba MoviMenta — sem duplicar (o que já tem status não é reenviado).
+ * v276 (04/12/2026) — Card de toda proposta PF achado por UMA busca em todas as fontes (nº do orçamento em _orcamentos, telefone do orçamento, telefone/ficha do lead, telefone no card, nome do titular) — na aba MoviMenta e na pasta do Drive. Só liga ao card que existe: não cria card nem linha (sem duplicidade).
  * v275 (04/12/2026) — Proposta nunca fica parada: PF sem pasta tenta criar a pasta a cada 30 min SEM limite (antes desistia depois de 8) · aba MoviMenta não manda mais preencher à mão e-mail/telefone/CPF/plano/vidas de PF sem pasta (vêm da pasta): diz "SOBE SOZINHO" e só pede a equipe quando não há card.
  * v274 (04/12/2026) — Aba MoviMenta: PF vinda do ASI agora acha o card pelo telefone formatado "(51) 98206-4548" (antes nenhuma achava → "sem card"/sem equipe: Girlene, Moacir, Matheus, Eliene).
  * v273 (04/12/2026) — PF sem pasta por "ASI não devolveu o contrato" → entra de novo no ASI e tenta · plano que não é nome ("Plano 36197", "Reg. ANS") não vai mais para o MoviMenta (Ramilly) · Fluxo Planium → Drive → MoviMenta não para mais com o freio de cota: a leitura das PME do Planium (enviadas + em digitação + pasta no Drive) roda no início da rodada a cada 30 min, mesmo no freio · o _status é gravado também quando a rodada sai pelo freio/revezamento (estava parado).
@@ -453,6 +454,7 @@ function rodar() {
     contaRegistrar_(props0);   // v162
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
+    try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }   /* v277 */
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }   // v244
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }   // v245: urgentes logo no início (no fim da rodada nunca sobrava tempo)
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 30 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
@@ -2574,6 +2576,15 @@ function cardDoCliente_(nu, tel, nome) {
   const alvo = semAcento_(nome).split(/\s+/).filter(w => w.length > 2);
   if (alvo.length >= 2) { const ach = X.nomes.filter(([, n]) => n[0] === alvo[0] && n.slice(1).some(w => alvo.slice(1).indexOf(w) >= 0)); if (ach.length === 1) return { card: ach[0][0], fonte: 'nome do titular' }; }
   return { card: '' };
+}
+/** v277 (Kalyl 04/12: "força a atualização do sistema inteiro e o envio das propostas para Drive e MoviMenta"): 1x por versão nova (ou com a
+ *  propriedade FORCAR_TUDO = 1) zera as esperas e tenta tudo de novo JÁ: login novo no ASI, Planium, pastas no Drive, cadastro no MoviMenta e a aba
+ *  MoviMenta refeita. Não apaga linha nem status: o que já está no MoviMenta (MM_API_ST) não é enviado de novo (sem duplicidade). */
+function forcarTudo_(props) {
+  if (props.getProperty('FORCAR_TUDO_V') === String(VERSAO_CODIGO) && props.getProperty('FORCAR_TUDO') !== '1') return;
+  ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO'].forEach(k => props.deleteProperty(k));
+  props.setProperty('MM_FORCAR', '1'); props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
+  props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': v' + VERSAO_CODIGO + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
 }
 var __ASI_RELOGOU = false;
 function implantacoesAsi_(props, contratos, dealDoTel) {
@@ -9378,7 +9389,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 276;
+const VERSAO_CODIGO = 277;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;

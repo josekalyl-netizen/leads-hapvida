@@ -235,3 +235,9 @@ Correção v273 (commit neste branch):
   - É usada em `implantacoesAsi_` e na aba MoviMenta, nos blocos _implantacao, procASI e _orc_hist.
   - Só liga a um card que já existe: nunca cria card nem linha.
   - Simulação offline sobre a planilha de 04/12 ~10h: das 6 PF "sem card", 5 foram achadas (Girlene pelo orçamento; Moacir ×2, Matheus e Eliene pelo orçamento/telefone). **Não achada: Thais 4842954.** Todas as PME de `_planium_propostas` têm card. Só 1 pasta no Drive está sem card: Valdecir 4777837, cuja equipe o Kalyl já informou (`MM_EQUIPE_INFORMADA`).
+- **v277 (Kalyl: "força a atualização do sistema inteiro"):** `forcarTudo_()` é chamado no início do `rodar()`. Ele roda 1x por versão nova, ou de novo com a propriedade `FORCAR_TUDO=1`.
+  - Apaga `IMPL_AUTO_TENT`, `MM_AUTO_TENT`, `MM_API_ERR`, `IMPL_PULOU`, `PLANIUM_PROP_ULTIMA`, `IMPL_ULTIMA`, `MM_FILA_TS` e `ASI_COOKIE_TS`, o que força um login novo no ASI.
+  - Liga `MM_FORCAR`.
+  - Não mexe em `MM_API_ST`, então nada é reenviado nem duplicado.
+  - O resultado fica em `FORCAR_TUDO_RES`.
+- **Thais 4842954:** fica **pendente**. O Kalyl manda a equipe e a vendedora quando souber.
