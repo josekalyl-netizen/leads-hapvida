@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v299 (04/12/2026) — Kalyl: "força a atualização disso tudo e da TV": ao entrar, refaz já (1x) vendas fora do projeto, Desempenho Não Hapvida, datas de implantação, painéis e TV (além do que o forçar tudo já fazia); leads do Victor começam na mesma rodada.
+ * VERSÃO: v300 (04/12/2026) — Kalyl: TV = MoviMenta. Base exportada do MoviMenta (CSV na pasta do Drive "MoviMenta — base exportada (TV)") manda no FECHAMENTO DE NOVEMBRO: por carteira (Verus = Consolação, Optas Mogi = Mogi, Guilherme = Gileade), tudo que não está cancelado, pela data de cadastro; Hapvida = Projeto, outras operadoras = fora do projeto; vendedora pelo nº da proposta ou pelo nome no card. Dezembro continua TV → Drive → MoviMenta (PipeRun) e a base vira conferência por equipe no _status.
+ * v299 (04/12/2026) — Kalyl: "força a atualização disso tudo e da TV": ao entrar, refaz já (1x) vendas fora do projeto, Desempenho Não Hapvida, datas de implantação, painéis e TV (além do que o forçar tudo já fazia); leads do Victor começam na mesma rodada.
  * v298 (04/12/2026) — Leads do Victor: a redistribuição roda no INÍCIO da rodada (no fim não chegava a vez: freio/tempo), até ~90 s e 40 cards por rodada.
  * v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
  * v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
@@ -487,6 +488,7 @@ function rodar() {
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
     try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
     try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 100000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }   /* v299: vendas fora do projeto refeitas ANTES da TV */
+    try { if (Date.now() - t0 < 110000) mmBaseAtualizar_(props0); } catch (e) { props0.setProperty('MM_BASE_RES', 'erro: ' + String(e.message || e).slice(0, 200)); Logger.log('Base MoviMenta: ' + e); }   /* v300 */
     try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }   /* v286: Desempenho, Painel de Implantação e TV no início da rodada (estavam parados desde 09:42: a rodada acabava antes de chegar lá); não gasta cota de chamadas */   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (Date.now() - t0 < 180000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }   /* v298: no INÍCIO da rodada (no fim nunca chegava a vez), até ~90 s por rodada */
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
@@ -714,6 +716,7 @@ function gravarStatus_() {
     ['Troca de equipe (perdidos Hapvida)', trocaResumo_()],
     ['Autocorreções (sem ação humana)', autoResumo_()],
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
+    ['Base do MoviMenta (TV = MoviMenta no fechamento de novembro · conferência depois)', (props.getProperty('MM_BASE_RES') || 'ainda não leu') + (props.getProperty('MM_CONF_RES') ? ' · CONFERÊNCIA ' + props.getProperty('MM_CONF_RES') : '')],
     ['Leads do Victor (desligado) → Consolação', props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada'],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
@@ -3071,6 +3074,9 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
     V[v].impT[0]++; V[v].impT[1] += val; V[v].impT[2] += vid;
     if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }   /* v297: volta como era (v291 desfeita) */
   });
+  if (!mes) try { const B = mmBaseCiclo_(agora); if (B.manda) {   /* v300 (Kalyl 04/12): fechamento de novembro = MoviMenta (Projeto Hapvida = operadoras Hapvida/GNDI/Notre Dame) */
+      Object.keys(V).forEach(v => { V[v].fat = [0, 0, 0]; V[v].impC = [0, 0, 0]; });
+      Object.keys(B.vend).forEach(v => { if (!V[v]) return; V[v].fat = B.vend[v].hap.slice(); V[v].impC = B.vend[v].hapImp.slice(); }); } } catch (e) { Logger.log('Base MoviMenta (painel): ' + e); }
   return { V, hoje, semIni, mesIni, ciclo: cicloAgora, histImpl: hist };
 }
 // ===================== v155: DATA DE IMPLANTAÇÃO = DATA DA HAPVIDA (ASI) =====================
@@ -7604,6 +7610,7 @@ function tvAtualizarCache_() {
     if (j.length < 8500) props.setProperty('TV_JSON_' + k, j);
   });
   props.setProperty('TV_CACHE_TS', String(Date.now()));
+  try { const cf = mmBaseConferencia_(P, FP); if (cf) props.setProperty('MM_CONF_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + cf); } catch (e) {}   // v300
 }
 function tvPronto_(chave, u) {
   let j = null; try { j = CacheService.getScriptCache().get('TV_' + chave); } catch (e) {}
@@ -8495,7 +8502,13 @@ function painelNaoHapvida_() {
 
 // ===================== v129: PAINEL GERENCIAL (TV) + resultado fora do projeto =====================
 /** Resultado FORA do projeto Hapvida (abordagem ativa) por vendedor(a), no mês atual. */
-function foraPorVendedor_() {
+function foraPorVendedor_() {   /* v300: no fechamento que a base do MoviMenta manda, fora do projeto = propostas de outras operadoras na carteira */
+  const out = foraPorVendedorPR_();
+  try { const B = mmBaseCiclo_(new Date()); if (B.manda) { Object.keys(out).forEach(v => { out[v].qtd = 0; out[v].valor = 0; out[v].manQ = 0; out[v].manV = 0; });
+      Object.keys(B.vend).forEach(v => { const f = B.vend[v].fora, x = out[v] = out[v] || { rec: 0, aberto: 0 }; x.qtd = f[0]; x.valor = f[1]; x.manQ = f[0]; x.manV = f[1]; }); } } catch (e) { Logger.log('Base MoviMenta (fora): ' + e); }
+  return out;
+}
+function foraPorVendedorPR_() {
   const out = {}, M = (() => { try { return foraManualPorVendedor_(); } catch (e) { return {}; } })();   // v138: + vendas lançadas à mão
   Object.keys(M).forEach(v => { out[v] = { rec: 0, qtd: M[v].qtd, valor: M[v].valor, aberto: 0, manQ: M[v].qtd, manV: M[v].valor }; });
   const st = SpreadsheetApp.getActive().getSheetByName(ABA_ATIVA_ST); if (!st || st.getLastRow() < 2) return out;
@@ -8848,6 +8861,134 @@ function victorRedistribuir_(props, t0) {
   if (!cont['pendente'] && !cont['antigo ainda no Victor']) props.setProperty('VICTOR_REDIST', 'fim');
 }
 
+// ===================== v300: TV = MOVIMENTA (Kalyl 04/12: "o meu número da TV tem que ser o número do MoviMenta", Mogi e Consolação) =====================
+// Fonte: a exportação de propostas do MoviMenta (CSV, igual ao arquivo "propostas 05-11 a 04-12") que o Kalyl salva na pasta do Drive
+// "MoviMenta — base exportada (TV)". Vale o arquivo mais novo da pasta. Regras (as mesmas da tela "Carteira da Equipe" do MoviMenta):
+//  • carteira (coluna corretor) → equipe: VERUS = Consolação · Optas Consultoria Mogi = Mogi · Guilherme Kaique = Gileade;
+//  • período = ciclo da TV pela data de CADASTRO no MoviMenta (cadastrada_em: 05 → 04);
+//  • conta tudo que NÃO está CANCELADA (contratos, vidas e valor = "Produção"); implantados = IMPLANTADA + EM_IMPLANTACAO;
+//  • operadora Hapvida/GNDI/Notre Dame = "Projeto Hapvida"; as outras = "fora do projeto" (inclui as de outra promotoria que estão na carteira);
+//  • vendedora: pelo nº da proposta (aba MoviMenta, Implantações (Drive), outra promotoria e Planium → card) ou pelo nome do cliente no card do PipeRun;
+//    sem vendedora achada → soma no total da equipe e aparece no _status para o Kalyl dizer (MM_VEND_INFORMADA aceita o nº ou o nome do cliente).
+// Sem arquivo novo (mais de 48 h) ou sem proposta no ciclo atual → a TV volta sozinha para a conta pelo PipeRun (e o _status avisa).
+// Kalyl 04/12: a base do MoviMenta MANDA só no fechamento de NOVEMBRO (CFG.MM_BASE_MANDA). Dezembro em diante continua TV → Drive → MoviMenta
+// (a TV conta pelo PipeRun) e a base exportada vira CONFERÊNCIA: o _status mostra, por equipe, TV × MoviMenta para acharmos o que falta.
+const MM_BASE_PASTA_NOME = 'MoviMenta — base exportada (TV)', ABA_MM_BASE = '_mm_base';
+const MM_BASE_COLS = ['Nº proposta', 'Cadastrada em', 'Carteira', 'Equipe', 'Operadora', 'Projeto Hapvida?', 'Status MoviMenta', 'Vidas', 'Valor', 'Cliente', 'Vendedora', 'Como achou a vendedora'];
+CFG.MM_CARTEIRAS = [{ re: /verus/i, equipe: 'Consolação' }, { re: /optas.*mogi/i, equipe: 'Mogi' }, { re: /guilherme\s+kaique/i, equipe: 'Gileade' }];
+CFG.MM_BASE_VALIDADE_H = 48;
+CFG.MM_BASE_MANDA = ['2026-11'];   // ciclos em que a TV = MoviMenta (fechamento); nos outros, só conferência
+const MM_OPS_HAP = /hapvida|gndi|notre/i;
+var __MMB = null;
+function mmBasePasta_(props) {
+  const id = props.getProperty('MM_BASE_PASTA');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { return null; } }   // outra conta sem acesso: não cria pasta repetida
+  let pai = null; try { const ps = DriveApp.getFileById(SpreadsheetApp.getActive().getId()).getParents(); if (ps.hasNext()) pai = ps.next(); } catch (e) {}
+  const it = pai ? pai.getFoldersByName(MM_BASE_PASTA_NOME) : DriveApp.getFoldersByName(MM_BASE_PASTA_NOME);
+  const f = it.hasNext() ? it.next() : (pai ? pai.createFolder(MM_BASE_PASTA_NOME) : DriveApp.createFolder(MM_BASE_PASTA_NOME));
+  props.setProperty('MM_BASE_PASTA', f.getId()); return f;
+}
+/** Vendedora (nome completo) a partir de um nome do PipeRun, da planilha ou só o 1º nome. */
+function mmBaseVendNome_(txt) {
+  const t = semAcento_(txt); if (!t || /^\(/.test(t)) return '';
+  const todos = CFG.VENDEDORAS.concat(CFG.DESLIGADOS || []);
+  let mapaV = {}; try { mapaV = JSON.parse(PropertiesService.getScriptProperties().getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  const doPR = Object.keys(mapaV).find(v => mapaV[v] && semAcento_(mapaV[v].nome) === t); if (doPR) return doPR;
+  return todos.find(n => semAcento_(n) === t) || todos.find(n => semAcento_(n).split(/\s+/)[0] === t.split(/\s+/)[0] && (t.split(/\s+/).length < 2 || semAcento_(n).split(/\s+/).indexOf(t.split(/\s+/)[1]) >= 0)) || todos.find(n => semAcento_(n).split(/\s+/)[0] === t.split(/\s+/)[0]) || '';
+}
+/** Índices para achar a vendedora de cada proposta do MoviMenta. */
+function mmBaseIndices_() {
+  const ss = SpreadsheetApp.getActive(), nu = {}, porNome = {}, limpa = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/^Planium\s+/i, '').trim();
+  const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
+  const poe = (n, v, como) => { n = limpa(n); const vv = mmBaseVendNome_(v); if (n && vv && !nu[n]) nu[n] = { v: vv, como }; };
+  try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => poe(o['Nº proposta'], o['Vendedor(a)'], 'aba MoviMenta')); } catch (e) {}
+  try { const a = ss.getSheetByName(ABA_IMPL_CTRL); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 4).getValues().forEach(r => poe(r[1], r[3], 'pasta de implantação')); } catch (e) {}
+  try { const a = ss.getSheetByName(ABA_OUTRA); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { const c = (String(r[3] || '').match(/(\d{6,})/) || [])[1]; if (c && foto[c]) poe(r[5], foto[c][4], 'card do cliente (outra promotoria)'); }); } catch (e) {}
+  try { const a = ss.getSheetByName(ABA_PLANIUM_PROP); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { const c = limpa(r[11] || r[10]); if (foto[c]) poe(r[1], foto[c][4], 'card da proposta PME'); }); } catch (e) {}
+  const addNome = (titulo, v) => { const n = semAcento_(String(nomeLeadDeal_(titulo)).split('|')[0]).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), vv = mmBaseVendNome_(v); if (n && vv) (porNome[n] = porNome[n] || {})[vv] = 1; };
+  Object.keys(foto).forEach(id => addNome(foto[id][1], foto[id][4]));
+  try { const a = ss.getSheetByName(ABA_FORA_MAN); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 3).getValues().forEach(r => { if (r[0] !== '') addNome(r[2], r[1]); }); } catch (e) {}
+  return { nu, porNome, limpa };
+}
+function mmBaseVendPorNome_(I, cli) {
+  const c = semAcento_(cli).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), t = c.split(' ').filter(x => x.length > 1); if (t.length < 2) return '';
+  if (I.porNome[c] && Object.keys(I.porNome[c]).length === 1) return Object.keys(I.porNome[c])[0];
+  const cand = {}; Object.keys(I.porNome).forEach(n => { const w = n.split(' '); if (w[0] === t[0] && w.indexOf(t[t.length - 1]) >= 0) Object.keys(I.porNome[n]).forEach(v => { cand[v] = 1; }); });
+  return Object.keys(cand).length === 1 ? Object.keys(cand)[0] : '';
+}
+/** Lê o arquivo mais novo da pasta e grava a aba oculta _mm_base (sem CPF/CNPJ). A cada 10 min. */
+function mmBaseAtualizar_(props, forcar) {
+  if (!forcar && Date.now() - Number(props.getProperty('MM_BASE_TS') || 0) < 10 * 60000) return null;
+  props.setProperty('MM_BASE_TS', String(Date.now()));
+  const pasta = mmBasePasta_(props); if (!pasta) return null;
+  let arq = null; const it = pasta.getFiles(); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && (!arq || f.getLastUpdated() > arq.getLastUpdated())) arq = f; }
+  const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+  if (!arq) { props.setProperty('MM_BASE_RES', `${quando}: pasta vazia — salve a exportação de propostas do MoviMenta (CSV) em ${pasta.getUrl()} · enquanto isso a TV conta pelo PipeRun`); props.deleteProperty('MM_BASE_ARQ_TS'); return null; }
+  let linhas = null; const mt = arq.getMimeType();
+  if (mt === MimeType.GOOGLE_SHEETS) linhas = SpreadsheetApp.openById(arq.getId()).getSheets()[0].getDataRange().getValues();
+  else { let txt = arq.getBlob().getDataAsString('UTF-8'); if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1); if (/^PK/.test(txt)) { props.setProperty('MM_BASE_RES', `${quando}: o arquivo "${arq.getName()}" é Excel — exporte do MoviMenta em CSV (ou abra como Planilha Google) · a TV conta pelo PipeRun`); return null; } linhas = Utilities.parseCsv(txt.replace(/\r\n?/g, '\n')); }
+  const h = linhas.findIndex(r => r.some(c => String(c).trim() === 'cadastrada_em') && r.some(c => String(c).trim() === 'numero_proposta'));
+  if (h < 0) { props.setProperty('MM_BASE_RES', `${quando}: o arquivo "${arq.getName()}" não tem as colunas da exportação de propostas (cadastrada_em, numero_proposta…) · a TV conta pelo PipeRun`); return null; }
+  const cab = linhas[h].map(c => String(c).trim()), ix = {}; cab.forEach((c, i) => { ix[c] = i; });
+  const g = (r, k) => { const v = ix[k] != null ? r[ix[k]] : ''; return v == null || String(v).trim().toUpperCase() === 'NULL' ? '' : v; };
+  const num = x => { const n = typeof x === 'number' ? x : Number(String(x).replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const I = mmBaseIndices_(), sai = [], semV = [];
+  linhas.slice(h + 1).forEach(r => {
+    const cart = String(g(r, 'corretor')).replace(/\s+/g, ' ').trim(), C = (CFG.MM_CARTEIRAS || []).find(x => x.re.test(cart)); if (!C) return;
+    const nu = I.limpa(g(r, 'numero_proposta')), cli = String(g(r, 'nome_cliente')).trim(), st = String(g(r, 'status_proposta')).trim().toUpperCase();
+    const d = g(r, 'cadastrada_em') instanceof Date ? g(r, 'cadastrada_em') : new Date(String(g(r, 'cadastrada_em')).slice(0, 19).replace(' ', 'T') + '-03:00');
+    if (!d || isNaN(d)) return;
+    let v = '', como = '';
+    const inf = MM_VEND_INFORMADA[nu] || MM_VEND_INFORMADA[semAcento_(cli).toUpperCase()] || MM_VEND_INFORMADA[cli.toUpperCase()];
+    if (inf) { v = mmBaseVendNome_(inf) || inf; como = 'informada pelo Kalyl'; }
+    else if (nu && I.nu[nu]) { v = I.nu[nu].v; como = I.nu[nu].como; }
+    else { v = mmBaseVendPorNome_(I, cli); if (v) como = 'nome do cliente no card'; }
+    const op = String(g(r, 'operadora')).trim();
+    sai.push([nu, d, cart, C.equipe, op, MM_OPS_HAP.test(op) ? 'sim' : 'não', st, Math.round(num(g(r, 'vidas'))), Math.round(num(g(r, 'valor')) * 100) / 100, cli, v, v ? como : 'DEFINIR A VENDEDORA']);
+    if (!v && st !== 'CANCELADA' && cicloImpl_(d).chave === cicloImpl_(new Date()).chave) semV.push(`${C.equipe}: ${nu || 's/ nº'} ${primeiroNome_(cli)} (${op}, R$ ${num(g(r, 'valor')).toFixed(2).replace('.', ',')})`);
+  });
+  const aba = abaOculta_(ABA_MM_BASE, MM_BASE_COLS), n = aba.getLastRow();
+  if (n > 1) aba.getRange(2, 1, n - 1, MM_BASE_COLS.length).clearContent();
+  if (sai.length) { garantirLinhas_(aba, sai.length + 1); aba.getRange(2, 1, sai.length, MM_BASE_COLS.length).setValues(sai); }
+  const chave = arq.getId() + '@' + arq.getLastUpdated().getTime();
+  if (chave !== props.getProperty('MM_BASE_ARQ')) { props.setProperty('MM_BASE_ARQ', chave); props.deleteProperty('PAINEL_EQ_TS'); props.deleteProperty('TV_CACHE_TS'); }   // arquivo novo → TV refeita já
+  props.setProperty('MM_BASE_ARQ_TS', String(arq.getLastUpdated().getTime()));
+  __MMB = null; const B = mmBaseCiclo_(new Date());
+  const tot = Object.keys(B.equipe).map(e => `${e} ${B.equipe[e].prod[0]} contratos · ${B.equipe[e].prod[2]} vidas · ${brl_(B.equipe[e].prod[1])}`).join(' | ');
+  props.setProperty('MM_BASE_RES', `${quando}: arquivo "${arq.getName()}" de ${Utilities.formatDate(arq.getLastUpdated(), CFG.TZ, 'dd/MM HH:mm')} · ${sai.length} proposta(s) das carteiras · ` + (B.manda ? 'TV = MoviMenta ✅ (fechamento ' + B.ciclo.rotulo + ') ' : B.ok ? 'CONFERÊNCIA (a TV conta pelo PipeRun: TV → Drive → MoviMenta) · MoviMenta: ' : '⚠ TV pelo PipeRun (' + B.motivo + ') ') + tot + (semV.length ? ` · ⚠ DEFINIR A VENDEDORA (${semV.length}, somam só no total da equipe): ${semV.slice(0, 25).join(' | ')}` : ''));
+  return B;
+}
+/** Números do ciclo atual a partir da _mm_base: { ok, motivo, vend: { v: { hap, hapImp, fora } }, equipe: { e: { prod, semVend } } } — [qtd, valor, vidas]. */
+function mmBaseCiclo_(agora) {
+  if (__MMB) return __MMB;
+  const props = PropertiesService.getScriptProperties(), R = { ok: false, motivo: '', vend: {}, equipe: {} }, a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE);
+  const ts = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), C = cicloImpl_(agora || new Date());
+  if (!a || a.getLastRow() < 2 || !ts) { R.motivo = 'sem arquivo do MoviMenta na pasta'; return (__MMB = R); }
+  const z = () => [0, 0, 0], add = (x, val, vid) => { x[0]++; x[1] = Math.round((x[1] + val) * 100) / 100; x[2] += vid; };
+  let noCiclo = 0;
+  a.getRange(2, 1, a.getLastRow() - 1, MM_BASE_COLS.length).getValues().forEach(r => {
+    if (r[0] === '' && r[9] === '') return; const d = r[1] instanceof Date ? r[1] : new Date(r[1]); if (!d || isNaN(d) || cicloImpl_(d).chave !== C.chave) return;
+    noCiclo++; const st = String(r[6]); if (st === 'CANCELADA') return;
+    const val = Number(r[8]) || 0, vid = Number(r[7]) || 0, hap = r[5] === 'sim', imp = st === 'IMPLANTADA' || st === 'EM_IMPLANTACAO', e = String(r[3]), v = String(r[10] || '');
+    const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z() }; add(E.prod, val, vid);
+    if (!v) { add(E.semVend, val, vid); if (hap) add(E.semVendHap, val, vid); return; }
+    const X = R.vend[v] = R.vend[v] || { hap: z(), hapImp: z(), fora: z(), equipe: e }; if (hap) { add(X.hap, val, vid); if (imp) add(X.hapImp, val, vid); } else add(X.fora, val, vid);
+  });
+  if (Date.now() - ts > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000) R.motivo = 'arquivo com mais de ' + (CFG.MM_BASE_VALIDADE_H || 48) + ' h — exporte de novo';
+  else if (!noCiclo) R.motivo = 'o arquivo não tem propostas do ciclo atual (' + C.rotulo + ') — exporte de novo';
+  else R.ok = true;
+  R.manda = R.ok && (CFG.MM_BASE_MANDA || []).indexOf(C.chave) >= 0; R.ciclo = C;
+  return (__MMB = R);
+}
+
+/** v300: conferência TV × MoviMenta por equipe (a TV pelo PipeRun no ciclo em que a base não manda). */
+function mmBaseConferencia_(P, FP) {
+  try { const B = mmBaseCiclo_(new Date()); if (!B.ok || B.manda) return ''; const out = [];
+    Object.keys(CFG.TV.equipes || {}).forEach(k => { const u = (CFG.UNIDADES || []).find(x => semAcento_(x.nome) === semAcento_(CFG.TV.equipes[k])); if (!u) return;
+      const t = tvFormato_(u, P, FP), tv = (t.kpis.contratoImpl.valor || 0) + (t.fora.valor || 0), E = B.equipe[u.nome]; if (!E) return;
+      out.push(`${u.nome}: TV ${brl_(tv)} × MoviMenta ${brl_(E.prod[1])} (${E.prod[0]} contratos, ${E.prod[2]} vidas) → diferença ${brl_(Math.round((E.prod[1] - tv) * 100) / 100)}`); });
+    return out.join(' | '); } catch (e) { return 'erro: ' + e.message; }
+}
 // ===================== v138: VENDAS FORA DO PROJETO LANÇADAS À MÃO NO PIPERUN =====================
 // Card que não veio da planilha Hapvida, nem da troca de equipe, nem da fila de abordagem ativa (essa já conta pela fila)
 // e está em EM CONTRATO ou IMPLANTADO (ou depois) ou marcado como GANHO nos funis das equipes → venda FORA DO PROJETO (TV, gerencial e Desempenho — Não Hapvida).
@@ -9655,7 +9796,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 299;
+const VERSAO_CODIGO = 300;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9961,7 +10102,14 @@ function mmContratoPME_(props, t0) {
   props.setProperty('MM_CONTRATO', JSON.stringify(mapa)); __MM_CT = mapa;
 }
 /** v236: vendas do gestor (Kalyl) que contam no total da equipe no ciclo atual: { 'Consolação': { qtd, valor, vidas } }. */
-function gestorForaPorUnidade_() {
+function gestorForaPorUnidade_() {   /* v300: no fechamento pela base do MoviMenta, o que não tem vendedora (ou é de quem não está mais na tela) soma no total da equipe */
+  try { const B = mmBaseCiclo_(new Date()); if (B.manda) { const out = {}, naTela = {}; (CFG.UNIDADES || []).forEach(u => vendTela_(u).forEach(v => { naTela[v] = 1; }));
+      Object.keys(B.equipe).forEach(e => { const s = B.equipe[e].semVend; out[e] = { qtd: s[0], valor: s[1], vidas: s[2] }; });
+      Object.keys(B.vend).forEach(v => { if (naTela[v]) return; const X = B.vend[v], o = out[X.equipe] = out[X.equipe] || { qtd: 0, valor: 0, vidas: 0 }; [X.hap, X.fora].forEach(t => { o.qtd += t[0]; o.valor += t[1]; o.vidas += t[2]; }); });
+      return out; } } catch (e) { Logger.log('Base MoviMenta (sem vendedora): ' + e); }
+  return gestorForaPorUnidadePR_();
+}
+function gestorForaPorUnidadePR_() {
   const out = {}; let feito = {}; try { feito = JSON.parse(PropertiesService.getScriptProperties().getProperty('CRIAR_CARDS_FEITO') || '{}'); } catch (e) { return out; }
   const ciclo = cicloImpl_(new Date()).chave;
   CRIAR_CARDS_KALYL.filter(c => c.gestor).forEach(c => { const r = feito[c.proposta]; if (!r || !r.card) return;

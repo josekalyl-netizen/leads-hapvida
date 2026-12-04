@@ -454,3 +454,18 @@ Correção v273 (commit neste branch):
     - A TV conta só Em contrato + Implantado do projeto, sem os parados (+7 dias) e sem outra promotoria.
     - Fora do projeto vem dos cards do PipeRun.
   - **Decisões pendentes do Kalyl:** contar ou cancelar as 18 de outra promotoria; usar a exportação do MoviMenta como fonte da TV.
+- **Kalyl:**
+  - "faça bater e ser considerado nos números da TV, Mogi e Consolação".
+  - Depois: "a TV de dezembro mais assertiva, mantendo como está: primeiro TV, Drive, depois MoviMenta".
+- **v300:**
+  - **Fonte:** a base exportada do MoviMenta (CSV das propostas) fica na pasta do Drive "MoviMenta — base exportada (TV)", criada ao lado da planilha. Vale o arquivo mais novo.
+  - **Aba oculta `_mm_base`:** guarda a base, sem CPF/CNPJ.
+  - **Carteira → equipe (`CFG.MM_CARTEIRAS`):** Verus = Consolação, Optas Mogi = Mogi, Guilherme Kaique = Gileade.
+  - **Regras:**
+    - período = ciclo da TV pela data de cadastro;
+    - não cancelada = produção;
+    - IMPLANTADA ou EM_IMPLANTACAO = implantado;
+    - operadora Hapvida/GNDI/Notre Dame = Projeto Hapvida; outras = fora do projeto.
+  - **Vendedora:** pelo nº da proposta (aba MoviMenta, Implantações (Drive), outra promotoria e Planium → card) ou pelo nome do cliente nos cards. Sem vendedora → soma no total da equipe e aparece no `_status` (`MM_VEND_INFORMADA` aceita o nº ou o nome).
+  - **Ciclos:** a base manda só no fechamento de novembro (`CFG.MM_BASE_MANDA = ['2026-11']`). Em dezembro a TV continua pelo PipeRun e o `_status` mostra a conferência TV × MoviMenta por equipe (`MM_CONF_RES`).
+  - **Teste com o CSV de 04/12:** a vendedora foi achada em quase todas. Sem vendedora: Verus 4, Mogi 14, Gileade 2, quase todas de outras operadoras.
