@@ -279,3 +279,24 @@ Correção v273 (commit neste branch):
     - **MoviMenta** conta propostas, com valor e vidas do contrato. Os painéis usam valor/vidas do card no PipeRun. Implantadas com vigência em dez: 15 propostas, 30 vidas, R$ 8.990,25 (o Painel dá 28 vidas e R$ 7.737,21). Nov: MoviMenta 108 vidas, R$ 27.808; Painel 100 vidas, R$ 30.128.
     - 36 propostas PF estão em Ag. pagamento/Assinado/Ag. confirmação, várias paradas desde o início de novembro.
   - Perguntas mandadas ao Kalyl (mês, fonte de valor/vidas, data do implantado, régua de Em contrato, propostas velhas, Standby). **Não mudar nada antes da resposta.**
+- **Respostas do Kalyl (04/12) sobre a régua:**
+  1. Cada lugar com a sua régua de data: Painel e Desempenho usam o mês civil, a TV usa o ciclo.
+  2. Valor e vidas vêm da proposta (contrato). Se o card estiver diferente, corrigir o PipeRun pelo contrato, mesmo sobrepondo o vendedor.
+  3. Implantado conta na vigência.
+  4. Pendentes: só os do mês. A etapa vem só do ASI/Planium, e o PipeRun pode ser corrigido.
+  5. Pendente sai depois de 7 dias sem nenhuma ação.
+  6. Standby: só o card na etapa Standby.
+  7. Duas propostas são dois contratos, e isso deve ser sinalizado.
+- **v281 — régua única:**
+  - Funções novas (antes de `painelDados_`):
+    - `reguaIdx_()`: lê a aba MoviMenta e liga nº → card via `_implantacao`, `_planium_propostas`, `cardIdx_` e `cardDoCliente_`.
+    - `reguaEtapa_`, `reguaVal_`, `reguaVid_`, `reguaVig_`, `reguaPagCard_`.
+    - `reguaPipeRun_`: até 15 por rodada, a cada 30 min, fora do freio. Grava a nota no card e o resultado em `REGUA_PR_RES`.
+  - "Sem ação" = sem mudança da situação na Hapvida (propriedade `REGUA_ACAO`, semeada com a data da proposta) e sem movimento do card (Movimentações do funil).
+  - `painelDadosCalc_` (Desempenho e TV) e `painelImplantacaoDados_` (Painel) passam a usar a régua:
+    - pendentes (Ag. doc, Em contrato, Standby) só contam se o lead chegou no período: TV pelo ciclo, Painel e Desempenho pelo mês;
+    - Parado vira "Follow up" no Desempenho e fica fora do Painel;
+    - proposta cancelada → Perdido.
+  - Nova linha no `_status`: "Régua única", com os casos de 2+ contratos no mesmo card, os parados e as propostas sem card.
+  - `forcarTudo_` também zera `PAINEL_EQ_TS`, `TV_CACHE_TS` e `REGUA_PR_ULTIMA`.
+  - **Aberto:** a aba MoviMenta ainda junta "mesmo cliente" num registro só (regra antiga). Perguntar ao Kalyl se, com "2 propostas = 2 contratos", os dois devem ir ao MoviMenta.
