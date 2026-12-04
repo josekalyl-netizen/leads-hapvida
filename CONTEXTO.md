@@ -308,3 +308,13 @@ Correção v273 (commit neste branch):
   - Se josekalyl@ continuar sem aparecer no `_status` depois disso, o gatilho dela não existe mais: o Kalyl precisa abrir a planilha com essa conta e ativar a automação.
 - **Kalyl confirmou (04/12):** todos os clientes da lista "🔁 Falta mover para Implantada" estavam certos: estavam cadastrados no MoviMenta e não estavam implantados. Ele moveu à mão e "funcionou perfeitamente". A regra dessa situação está validada.
   - Daqui para a frente: se a API devolver o ID, a automação move sozinha. Se não devolver, a linha continua pedindo para mover à mão, ou para colar o link na coluna "ID MoviMenta".
+- **v283 (Kalyl: Wellington 4796980/4791472 e Anderson 4837660/4781246 "fala que tem dois no MoviMenta mas só tem um"):**
+  - A aba estava certa (1 registro cada), mas o texto era ambíguo.
+  - Agora, mesmo cliente + mesmo valor = proposta **repetida**:
+    - situação "✅ Repetida — não vai ao MoviMenta";
+    - Observação: "NÃO vai ao MoviMenta; lá fica só a Nº X";
+    - a que fica é a que já tem status no MoviMenta; se nenhuma tiver, a mais adiantada na Hapvida;
+    - conta 1 vez na régua (`reguaIdx_` ignora as repetidas);
+    - nunca são enviadas as duas.
+  - Mesmo cliente com **valor diferente** = 2 contratos (regra 7 do Kalyl): os dois vão ao MoviMenta e os dois contam. Caso atual: Karoline 4840281 (R$ 1.668,75) e 4841252 (R$ 2.917,38).
+  - O texto antigo "mesmo cliente das propostas…" é apagado de todas as linhas.

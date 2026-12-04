@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
+ * VERSÃO: v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
+ * v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
  * v281 (04/12/2026) — RÉGUA ÚNICA do Projeto Hapvida (Kalyl 04/12): Desempenho, Painel de Implantação, TV e MoviMenta contam igual — valor e vidas do CONTRATO, etapa do ASI/Planium, implantado na VIGÊNCIA, pendente só do mês e sai com 7 dias sem ação, Standby = card em Standby, 2 propostas = 2 contratos (sinalizadas); PipeRun corrigido pelo contrato (valor e etapa, só para a frente, com nota no card)
  * v280 (04/12/2026) — PF sem pasta ("ASI não devolveu o contrato"): lê a resposta do ASI em qualquer linha, tenta também o orçamento dado pelo telefone e grava no _status o motivo exato (HTTP, não existe, recusado)
  * v279 (04/12/2026) — Não fica no MoviMenta sem pasta: proposta que já está no MoviMenta e não tem pasta no Drive vira a 1ª prioridade de pasta (tenta a cada 10 min, aparece no _status) · ordem normal é pasta ANTES do MoviMenta; PF sem pasta só sobe antes se for urgente (lista do Kalyl, Hapvida já processou ou a pasta falhou ~2h)
@@ -2879,7 +2880,7 @@ function reguaIdx_() {
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
   movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => {
-    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu]) return;
+    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j/i.test(String(o['SITUAÇÃO'] || ''))) return;   /* v283: proposta repetida (mesmo cliente, mesmo valor) conta 1x só */
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
     const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), parado: false };
@@ -9511,7 +9512,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 282;
+const VERSAO_CODIGO = 283;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -9627,7 +9628,7 @@ const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito?
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
-  completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Mesmo cliente já no MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
+  completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)' };
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10051,7 +10052,7 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.cancelar]: 'Marcar como CANCELADA (cancelada/recusada na Hapvida)',
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
-      [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (o cliente já está no MoviMenta por outra proposta)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)'
+      [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)'
     }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
     const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
@@ -10119,9 +10120,24 @@ function movimentaFila_(props, forcar) {
   // mesmo cliente com mais de uma proposta (regra: 1 registro por cliente no MoviMenta)
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
   const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k) (porCli[k] = porCli[k] || []).push(l); });
-  Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return; g.forEach(l => { const outras = g.filter(x => x !== l).map(x => x[iN]).join(', ');
-    if (String(l[iObs]).indexOf('mesmo cliente') < 0) l[iObs] = [l[iObs], `mesmo cliente das propostas ${outras} — 1 registro só no MoviMenta`].filter(Boolean).join(' · ');
-    if (l[iS] === MM_SIT.falta && g.some(x => x !== l && x[iMM])) { l[iS] = MM_SIT.mesmo; l[iF] = '— (o cliente já está no MoviMenta por outra proposta)'; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; /* v258: sem tarefa = sem caixa */ } }); });
+  /* v283 (Kalyl 04/12: Wellington e Anderson "fala que tem dois no MoviMenta mas só tem um"): mesmo cliente + MESMO valor = proposta REPETIDA
+     (no MoviMenta fica 1 só: a que já está lá, ou a mais adiantada) · mesmo cliente com valor DIFERENTE = 2 contratos (os dois vão e contam). Texto sem ambiguidade. */
+  const iV = MM_C['Valor mensal'], iSH = MM_C['Situação na Hapvida'], vNum = x => Math.round((Number(String(x == null ? '' : x).replace(',', '.')) || 0) * 100);
+  const peso = l => (l[iMM] ? 100 : 0) + (/processad|autorizad|implantad/.test(semAcento_(String(l[iSH]))) ? 10 : /aguardando pagamento|assinad/.test(semAcento_(String(l[iSH]))) ? 5 : 0);
+  const limpa = t => String(t || '').replace(/\s*·?\s*(mesmo cliente das propostas|proposta repetida do mesmo cliente|2 contratos do mesmo cliente)[^·]*/g, '').replace(/^\s*·\s*/, '');
+  linhas.forEach(l => { l[iObs] = limpa(l[iObs]); });   /* v283: tira o texto antigo de todas as linhas (é reescrito abaixo só onde vale) */
+  Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return;
+    const porV = {}; g.forEach(l => { (porV[vNum(l[iV])] = porV[vNum(l[iV])] || []).push(l); });
+    const grupos = Object.keys(porV).map(v => porV[v]);
+    grupos.forEach(gr => { gr.sort((a, b) => peso(b) - peso(a) || (b[MM_C['Data da proposta']] instanceof Date ? b[MM_C['Data da proposta']].getTime() : 0) - (a[MM_C['Data da proposta']] instanceof Date ? a[MM_C['Data da proposta']].getTime() : 0));
+      const fica = gr[0];
+      gr.forEach(l => { l[iObs] = limpa(l[iObs]);
+        if (gr.length > 1) {
+          if (l === fica) l[iObs] = [l[iObs], `proposta repetida do mesmo cliente: ${gr.filter(x => x !== l).map(x => x[iN]).join(', ')} (mesmo valor) — no MoviMenta fica só ESTA`].filter(Boolean).join(' · ');
+          else { l[iObs] = [l[iObs], `proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) — NÃO vai ao MoviMenta; lá fica só a ${fica[iN]}`].filter(Boolean).join(' · ');
+            if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo)) { l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
+        if (grupos.length > 1) { const outros = grupos.filter(x => x !== gr).map(x => x[0][iN]).join(', ');
+          l[iObs] = [l[iObs], `2 contratos do mesmo cliente (valor diferente da ${outros}) — os dois vão ao MoviMenta`].filter(Boolean).join(' · '); } }); }); });
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
   const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
   // v215: FILA da mais antiga para a mais recente — primeiro tudo que tem tarefa (por data da proposta), depois as resolvidas (também por data)
