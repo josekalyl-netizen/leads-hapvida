@@ -595,3 +595,17 @@ Correção v273 (commit neste branch):
   - As funções públicas (menu e editor) ficaram, mesmo sem chamada no código.
   - Tamanho: 10.877 linhas / 1,15 MB → ver o commit. O grosso que sobra é código ativo: HTML das TVs, ícones em base64, MoviMenta, auditoria.
 - O histórico das versões fica só neste CONTEXTO.md e no git.
+
+### 04/12 — 1.1.11 (313): proposta errada / duplicada no MoviMenta — "isso não pode acontecer de jeito nenhum"
+- **Kalyl mandou a tela da 4840424 no MoviMenta:** cliente "Mariana" (só o primeiro nome), Em Análise, e a adm anotou "não achei no drive - nome completo?". O contrato é da SÔNIA REGINA… (ASI/pasta).
+- **O que aconteceu (pelo CSV exportado):**
+  - Em 04/12 09:15 o `MM_RECADASTRAR` (lista 4840424, 4841210, 4841308, 4841403, 1199712) zerou o status e mandou as 5 de novo pela API. Ficaram **5 propostas duplicadas** no MoviMenta.
+  - A 4840424 tem um registro de 03/12 17:29 com nome "Mariana", 2 vidas, Em Análise. Ele veio do envio sem pasta (urgente), com o nome tirado do card e não do contrato.
+  - As duplicadas somam Verus R$ 547,72 e Optas Mogi R$ 2.555,55.
+- **Travas da 1.1.11:**
+  - **Nunca sobe sem pasta no Drive**, nem urgente: `mmPodeSemPasta_` devolve '' e o envio pula sem pasta (PF e PME).
+  - **Nunca sobe o mesmo nº duas vezes:** `MM_POSTADOS` guarda para sempre todo nº enviado (inclusive quando a resposta foi erro 5xx ou timeout) e começa com o que já está em `MM_API_ST`. Nº que está na base exportada (`mmBaseNus_`) também não sobe.
+  - O nome enviado vem da pasta ("Nome completo" da planilha de dados), com pelo menos 2 palavras. Sem isso, o motivo fica "faltam dados: nome completo".
+  - `MM_RECADASTRAR` agora é uma lista vazia.
+- **Base/TV:** `mmBaseAtualizar_` conta o mesmo nº uma vez só. Fica o registro implantado, depois o de nome mais completo, depois o mais antigo. As duplicadas vão para `MM_BASE_DUP`, aparecem no `_status` e viram a tarefa "🗑️ EXCLUIR a DUPLICADA do MoviMenta" no topo da aba MoviMenta, com data, nome e status do registro a excluir. O Feito ✔ grava em `MM_DUP_FEITO`.
+- **TV de novembro sem as duplicadas:** Consolação ≈ R$ 47.689,35 · Mogi ≈ R$ 51.446,93. O MoviMenta só volta a bater com a TV depois que as 5 duplicadas forem excluídas lá.

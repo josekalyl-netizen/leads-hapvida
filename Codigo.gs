@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.10 (04/12/2026) — limpeza: sem o histórico de versões nos comentários e sem código sem uso; versão no formato A.B.C.
+ * VERSÃO 1.1.11 (04/12/2026) — MoviMenta: nunca sobe sem pasta, nunca o mesmo nº 2x, nome completo da pasta; duplicadas contam 1x e viram tarefa EXCLUIR.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -8645,9 +8645,18 @@ function mmBaseAtualizar_(props, forcar) {
   const g = (r, k) => { const v = ix[k] != null ? r[ix[k]] : ''; return v == null || String(v).trim().toUpperCase() === 'NULL' ? '' : v; };
   const num = x => { const n = typeof x === 'number' ? x : Number(String(x).replace(',', '.')); return isNaN(n) ? 0 : n; };
   const I = mmBaseIndices_(), sai = [], semV = [], outraMM = [];
-  linhas.slice(h + 1).forEach(r => {
+  /* 1.1.11: mesmo nº 2+ vezes no MoviMenta = DUPLICADA — conta 1 vez só (fica a implantada / de nome completo / a mais antiga) e a outra vira tarefa EXCLUIR */
+  const melhor = {}, dup = {}, peso = r => (/IMPLANTADA|EM_IMPLANTACAO/.test(String(g(r, 'status_proposta')).toUpperCase()) ? 100 : 0) + String(g(r, 'nome_cliente')).trim().split(/\s+/).length * 5 - (String(g(r, 'status_proposta')).toUpperCase() === 'CANCELADA' ? 1000 : 0);
+  linhas.slice(h + 1).forEach((r, k) => { const nu = I.limpa(g(r, 'numero_proposta')); if (!nu) return; const b = melhor[nu]; if (b == null) { melhor[nu] = k; return; }
+    const rb = linhas[h + 1 + b], ganha = peso(r) > peso(rb) || (peso(r) === peso(rb) && String(g(r, 'cadastrada_em')) < String(g(rb, 'cadastrada_em')));
+    (dup[nu] = dup[nu] || []).push(ganha ? b : k); if (ganha) melhor[nu] = k; });
+  const dupInfo = {};
+  Object.keys(dup).forEach(nu => { dupInfo[nu] = dup[nu].map(k => { const r = linhas[h + 1 + k]; return { cad: String(g(r, 'cadastrada_em')).slice(0, 16), st: String(g(r, 'status_proposta')).toUpperCase(), nome: String(g(r, 'nome_cliente')).trim().split(/\s+/)[0] }; }); });
+  try { props.setProperty('MM_BASE_DUP', JSON.stringify(dupInfo)); } catch (e) {}
+  linhas.slice(h + 1).forEach((r, k) => {
     const cart = String(g(r, 'corretor')).replace(/\s+/g, ' ').trim(), C = (CFG.MM_CARTEIRAS || []).find(x => x.re.test(cart)); if (!C) return;
     const nu = I.limpa(g(r, 'numero_proposta')), cli = String(g(r, 'nome_cliente')).trim(), st = String(g(r, 'status_proposta')).trim().toUpperCase();
+    if (nu && melhor[nu] !== k) return;   // 1.1.11: duplicada não conta
     const d = g(r, 'cadastrada_em') instanceof Date ? g(r, 'cadastrada_em') : new Date(String(g(r, 'cadastrada_em')).slice(0, 19).replace(' ', 'T') + '-03:00');
     if (!d || isNaN(d)) return;
     let v = '', como = '';
@@ -8671,7 +8680,7 @@ function mmBaseAtualizar_(props, forcar) {
   props.setProperty('MM_BASE_ARQ_TS', String(arq.getLastUpdated().getTime()));
   __MMB = null; const B = mmBaseCiclo_(new Date());
   const tot = Object.keys(B.equipe).map(e => `${e} ${B.equipe[e].prod[0]} contratos · ${B.equipe[e].prod[2]} vidas · ${brl_(B.equipe[e].prod[1])}`).join(' | ');
-  props.setProperty('MM_BASE_RES', `${quando}: arquivo "${arq.getName()}" de ${Utilities.formatDate(arq.getLastUpdated(), CFG.TZ, 'dd/MM HH:mm')} · ${sai.length} proposta(s) das carteiras · ` + (B.manda ? 'TV = MoviMenta ✅ (fechamento ' + B.ciclo.rotulo + ') ' : B.ok ? 'CONFERÊNCIA (a TV conta pelo PipeRun: TV → Drive → MoviMenta) · MoviMenta: ' : '⚠ TV pelo PipeRun (' + B.motivo + ') ') + tot + (semV.length ? ` · ⚠ DEFINIR A VENDEDORA (${semV.length}, somam só no total da equipe): ${semV.slice(0, 25).join(' | ')}` : '') + (B.extra && B.extra.length ? ` · + ${B.extra.length} de depois da exportação (aba MoviMenta): ${B.extra.slice(0, 15).join(' | ')}` : '') + (outraMM.length ? ` · ⚠ OUTRA PROMOTORIA QUE ENTROU NO MOVIMENTA (não conta na TV — tarefa 🗑️ EXCLUIR no topo da aba MoviMenta; pasta vai para NÃO CADASTRAR) ${outraMM.length}: ${outraMM.slice(0, 25).join(' | ')}` : ''));
+  props.setProperty('MM_BASE_RES', `${quando}: arquivo "${arq.getName()}" de ${Utilities.formatDate(arq.getLastUpdated(), CFG.TZ, 'dd/MM HH:mm')} · ${sai.length} proposta(s) das carteiras · ` + (B.manda ? 'TV = MoviMenta ✅ (fechamento ' + B.ciclo.rotulo + ') ' : B.ok ? 'CONFERÊNCIA (a TV conta pelo PipeRun: TV → Drive → MoviMenta) · MoviMenta: ' : '⚠ TV pelo PipeRun (' + B.motivo + ') ') + tot + (semV.length ? ` · ⚠ DEFINIR A VENDEDORA (${semV.length}, somam só no total da equipe): ${semV.slice(0, 25).join(' | ')}` : '') + (Object.keys(dupInfo).length ? ` · ⛔ DUPLICADAS NO MOVIMENTA (contam 1x; tarefa EXCLUIR na aba MoviMenta): ${Object.keys(dupInfo).join(', ')}` : '') + (B.extra && B.extra.length ? ` · + ${B.extra.length} de depois da exportação (aba MoviMenta): ${B.extra.slice(0, 15).join(' | ')}` : '') + (outraMM.length ? ` · ⚠ OUTRA PROMOTORIA QUE ENTROU NO MOVIMENTA (não conta na TV — tarefa 🗑️ EXCLUIR no topo da aba MoviMenta; pasta vai para NÃO CADASTRAR) ${outraMM.length}: ${outraMM.slice(0, 25).join(' | ')}` : ''));
   return B;
 }
 /** Números do ciclo atual a partir da _mm_base: { ok, motivo, vend: { v: { hap, hapImp, fora } }, equipe: { e: { prod, semVend } } } — [qtd, valor, vidas]. */
@@ -9512,7 +9521,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 312;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 313;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9626,7 +9635,7 @@ const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
-  excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)' };
+  excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)', duplicada: '🗑️ EXCLUIR a DUPLICADA do MoviMenta' };
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -9918,7 +9927,7 @@ function ajusteCardPerdido_(props, a, d, r, lista, ler) {
 }
 /** v270 (Kalyl 04/12: "não tem como mover uma proposta que não está no MoviMenta"): a API devolveu 200 em 03/12 17:29, mas a proposta não está no painel.
  *  Uma vez só: limpa o status gravado e cadastra de novo. Se ela já existir, o MoviMenta recusa o nº repetido (não duplica) e a linha mostra isso. */
-const MM_RECADASTRAR = ['4840424', '4841210', '4841308', '4841403', '1199712'];
+const MM_RECADASTRAR = [];   // 1.1.11: o recadastro de 04/12 duplicou estas 5 no MoviMenta — nunca mais
 function mmRecadastrar_(props) {
   let feito = {}; try { feito = JSON.parse(props.getProperty('MM_RECAD_FEITO') || '{}'); } catch (e) {}
   const falta = MM_RECADASTRAR.filter(nu => !feito[nu]); if (!falta.length) return;
@@ -9946,7 +9955,12 @@ function mmUrgenteEnviar_(props) {
 }
 /** v279 (Kalyl 04/12): não pode estar no MoviMenta sem pasta. Inverter (MoviMenta antes da pasta) só quando é urgente:
  *  na lista MM_URGENTE · a Hapvida já processou/autorizou/implantou · ou a pasta já falhou 4 vezes (~2h). Devolve o motivo ou ''. */
+/** 1.1.11: nºs que já estão na base exportada do MoviMenta (não cadastrar de novo). */
+var __MMNUS = null;
+function mmBaseNus_() { if (__MMNUS) return __MMNUS; __MMNUS = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { const n = String(r[0]).replace(/\.0+$/, '').trim(); if (n) __MMNUS[n] = 1; }); } catch (e) {} return __MMNUS; }
+function MM_API_ST_INI_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('MM_API_ST') || '{}'); } catch (e) { return {}; } }
 function mmPodeSemPasta_(props, nu, o) {
+  return '';   // 1.1.11: nunca sobe sem pasta
   if (MM_URGENTE.indexOf(nu) >= 0) return 'urgente (Kalyl)';
   if (/processad|autoriz|implantad/.test(semAcento_(String(o['Situação na Hapvida'] || '')).toLowerCase())) return 'a Hapvida já processou';
   let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
@@ -10003,6 +10017,7 @@ function movimentaFila_(props, forcar) {
 
   const mmB = {}; ler(ABA_MM_BASE, MM_BASE_COLS.length).forEach(r => { const nu = txt(r[0]); if (nu) mmB[nu] = { d: r[1] instanceof Date ? r[1] : retrabData_(r[1]), st: txt(r[6]), cli: txt(r[9]), eq: txt(r[3]) }; });
   let mmExcl = {}; try { mmExcl = JSON.parse(props.getProperty('MM_OUTRA_EXCLUIDA') || '{}'); } catch (e) {}
+  let mmDup = {}, mmDupFeito = {}; try { mmDup = JSON.parse(props.getProperty('MM_BASE_DUP') || '{}'); mmDupFeito = JSON.parse(props.getProperty('MM_DUP_FEITO') || '{}'); } catch (e) {}   // 1.1.11
   const ateOutra = CFG.MM_OUTRA_CONTA_ATE || '2026-12-04', diaTxt = d => d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : '';
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
   const MM_API_ERR = mmJson_(props, 'MM_API_ERR');
@@ -10042,6 +10057,7 @@ function movimentaFila_(props, forcar) {
       if (sit0 === MM_SIT.completar) cad = '✔ 100% OK';
       else if (sit0 === MM_SIT.cancelar) mm = 'Cancelada';
       else if (sit0 === MM_SIT.excluir && o.outra) mmExcl[o.nu] = Date.now();
+      else if (sit0 === MM_SIT.duplicada) mmDupFeito[o.nu] = Date.now();   // 1.1.11: duplicada excluída à mão
       else if ([MM_SIT.falta, MM_SIT.mover, MM_SIT.humano].indexOf(sit0) >= 0) mm = alvo || 'Em Análise';
     }
     cad = cad.replace(/;?\s*sair de Valida[cç][aã]o SISWEB[^;]*/gi, '').trim();
@@ -10051,7 +10067,8 @@ function movimentaFila_(props, forcar) {
     if (o.outra && mmExcl[o.nu]) mm = 'Excluída (outra promotoria)';
     const outraRef = o.outra && mm ? ((mmB[o.nu] || {}).d || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || null) : null;
     const outraExcluir = !!(o.outra && mm && !mmExcl[o.nu] && !/cancel|exclu/i.test(semAcento_(mm)) && !(outraRef && diaTxt(outraRef) <= ateOutra));
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    const dupX = mmDup[o.nu] && !mmDupFeito[o.nu] ? mmDup[o.nu] : null;
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
@@ -10062,9 +10079,10 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
+      [MM_SIT.duplicada]: dupX ? `A proposta ${o.nu} está ${dupX.length + 1}x no MoviMenta. EXCLUIR no painel: ${dupX.map(x => `o registro de ${x.cad} ("${x.nome}", ${x.st.toLowerCase()})`).join(' e ')} — manter só o outro. Depois marcar Feito ✔.` : '',
       [MM_SIT.excluir]: `EXCLUIR no painel do MoviMenta a proposta ${o.nu} (venda de OUTRA PROMOTORIA — não é nossa, não conta na TV) e marcar Feito ✔. A pasta no Drive já vai sozinha para "NÃO CADASTRAR — outra promotoria".`
     }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
-    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
+    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir, MM_SIT.duplicada].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
     const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
@@ -10128,7 +10146,7 @@ function movimentaFila_(props, forcar) {
       obs: 'sem pasta no sistema — conferir à mão' }); });
   Object.keys(mmB).forEach(nu => { if (ja[nu] || !outra[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1; const b = mmB[nu];
     monta({ nu, tipo: '', cli: b.cli, equipe: b.eq, vend: '', sitHap: '', alvo: 'Em Análise', vig: '', outra: true, obs: 'outra promotoria — está na base exportada do MoviMenta' }); });
-  try { props.setProperty('MM_OUTRA_EXCLUIDA', JSON.stringify(mmExcl)); } catch (e) {}
+  try { props.setProperty('MM_OUTRA_EXCLUIDA', JSON.stringify(mmExcl)); props.setProperty('MM_DUP_FEITO', JSON.stringify(mmDupFeito)); } catch (e) {}
 
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
   const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k && !MM_CANCELADA_INFORMADA[l[iN]]) (porCli[k] = porCli[k] || []).push(l); });
@@ -10152,7 +10170,7 @@ function movimentaFila_(props, forcar) {
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);
-  const ordem = [MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
+  const ordem = [MM_SIT.duplicada, MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
 
   const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
   linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
@@ -10187,7 +10205,7 @@ function movimentaFila_(props, forcar) {
 
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC' };
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
@@ -10232,8 +10250,8 @@ function mmCorpo_(props, o, dadosPF, pme) {
   const email = [D['E-mail'], P.email, o['E-mail'], LC.email].map(txt).find(okMail) || '', tel = [D['Telefone'], D['Celular'], P.tel, o['Telefone'], LC.tel].map(okTel).find(Boolean) || '';
   const num = x => typeof x === 'number' ? x : Number(txt(x).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const valor = num(o['Valor mensal']) || num(D['Valor mensal total']);
-  const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(o['Cliente']) || txt(D['Nome completo']);
-  const falta = []; if (!corretor) falta.push('equipe/corretor'); if (!nome) falta.push('nome'); if (!email) falta.push('e-mail'); if (!tel) falta.push('telefone');
+  const vidas = Number(o['Vidas']) || Number(P.vidas) || 0, doc = tipo === 'PME' ? (dig(P.cnpj).length === 13 ? '0' + dig(P.cnpj) : dig(P.cnpj)) : dig(D['CPF']), nome = txt(D['Nome completo']) || txt(P.nome) || txt(o['Cliente']);   /* 1.1.11: nome da PASTA (contrato) primeiro; o do card pode ser de outra pessoa */
+  const falta = []; if (!corretor) falta.push('equipe/corretor'); if (nome.split(/\s+/).filter(x => x.length > 1).length < 2) falta.push('nome completo'); if (!email) falta.push('e-mail'); if (!tel) falta.push('telefone');
   if (!(doc.length === 11 || doc.length === 14)) falta.push(tipo === 'PME' ? 'CNPJ' : 'CPF');
   if (!plano) falta.push(txt(o['Plano']) ? 'plano ("' + txt(o['Plano']).slice(0, 30) + '" não é nome de plano)' : 'plano'); if (!valor) falta.push('valor'); if (!vidas) falta.push('vidas');
   if (falta.length) return { falta: falta.join(', ') };
@@ -10303,7 +10321,8 @@ function movimentaEnviar_(props, so) {
   let pme = null; const res = { criadas: 0, movidas: 0, jaExistia: 0, faltaDados: 0, erros: 0, msgs: [] };
   const anota = (i, status, obs) => { const l = i + 3; if (status) aba.getRange(l, MM_C['Status no MoviMenta (hoje)'] + 1).setValue(status);
     if (obs) { const c = aba.getRange(l, MM_C['Observação'] + 1), v = String(c.getValue() || '').replace(/\s*·?\s*API MoviMenta [^·]*/g, ''); c.setValue([v, `API MoviMenta ${quando}: ${obs}`].filter(Boolean).join(' · ')); } };
-  let feitos = 0, sitH = '', stMM = '';
+  let feitos = 0, sitH = '', stMM = '', postados = {}; try { postados = JSON.parse(props.getProperty('MM_POSTADOS') || '{}'); } catch (e) {}
+  try { Object.keys(MM_API_ST_INI_()).forEach(nu => { if (!postados[nu]) postados[nu] = 1; }); } catch (e) {}
   for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
     const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));
     if (!nu || (so && nu !== String(so))) continue;
@@ -10311,12 +10330,15 @@ function movimentaEnviar_(props, so) {
     let r = null, ok = false;
     if (sit === MM_SIT.falta) {
       if (txt(o['Status no MoviMenta (hoje)']) || st[nu] || MM_SEGURAR[nu]) continue;
-      const semPasta = o['Tipo'] !== 'PME' && !txt(o['Pasta no Drive']), urg = semPasta ? mmPodeSemPasta_(props, nu, o) : '';
-      if (semPasta && !so && !urg) continue;
+      /* 1.1.11 (Kalyl 04/12: "isso não pode acontecer de jeito nenhum"): NUNCA sobe sem pasta no Drive, NUNCA sobe o mesmo nº 2 vezes
+         (nem se já está na base exportada do MoviMenta) e o nome tem que ser o COMPLETO da pasta. */
+      if (!txt(o['Pasta no Drive'])) { if (so) res.msgs.push(`${nu}: aguardando a pasta no Drive (só sobe depois dela)`); continue; }
+      if (postados[nu] || mmBaseNus_()[nu]) { st[nu] = st[nu] || 'Já estava no MoviMenta'; anota(i, 'Já estava no MoviMenta', 'já existe no MoviMenta — a automação não cadastra de novo'); continue; }
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);
       if (m.falta) { res.faltaDados++; err[nu] = { dia: hoje, msg: 'faltam dados: ' + m.falta, ts: Date.now() }; anota(i, '', 'não cadastrada — faltam dados: ' + m.falta); if (so) res.msgs.push(`${nu}: faltam dados (${m.falta})` + (MM_DIAG ? `\n🔎 ${MM_DIAG}` : '')); continue; }
       feitos++; r = mmApi_(props, 'post', '/proposta', m.corpo);
+      if (r.code === 200 || r.code === 201 || r.code === 0 || r.code >= 500) { postados[nu] = Date.now(); try { props.setProperty('MM_POSTADOS', JSON.stringify(postados)); } catch (e) {} }   // 1.1.11: enviou (ou pode ter chegado) → nunca mais envia esse nº
       if (r.code === 200 || r.code === 201) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.criadas++;
         if (r.id) {
           try { aba.getRange(i + 3, MM_C['ID MoviMenta'] + 1).setValue(r.id); } catch (e) {}
@@ -10335,7 +10357,7 @@ function movimentaEnviar_(props, so) {
       if (!id) { if (so) res.msgs.push(`${nu}: falta o link da proposta na coluna "ID MoviMenta" (copie do painel e cole lá)`); continue; }
       feitos++; r = mmApi_(props, 'patch', '/proposta/status/' + encodeURIComponent(id), { novoStatus: 'EM_ANALISE' });
       if (r.code === 200) { st[nu] = 'Em Análise'; delete err[nu]; ok = true; res.movidas++; anota(i, 'Em Análise', 'tirada de Validação SISWEB → Em Análise'); res.msgs.push(`${nu}: ✅ saiu da Validação SISWEB → Em Análise`); }
-    } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && sit !== MM_SIT.excluir && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
+    } else if (id && sit !== MM_SIT.humano && sit !== MM_SIT.outra && sit !== MM_SIT.excluir && sit !== MM_SIT.duplicada && (sitH = semAcento_(txt(o['Situação na Hapvida'])), stMM = semAcento_(txt(o['Status no MoviMenta (hoje)'])), true)
         && !/implantad|cancel|sisweb/.test(stMM) && !/implantad|processad|cancel|recusad/.test(sitH)
         && (/pend/.test(sitH) ? !/pendencia/.test(stMM) : /pendencia/.test(stMM))) {
 
