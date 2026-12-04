@@ -628,3 +628,11 @@ Correção v273 (commit neste branch):
   - Também atualiza a coluna Vendedora na aba do mês e põe nota "🔁 Plantão" no card.
   - Card que já andou de etapa não mexe.
   - Controle em `PLANTAO_FEITO` e nova linha no `_status`: "Plantão: Novo lead desde o início → plantonistas".
+
+## Conferência do plantão — 04/12 (planilha de 18:52)
+- Rodando 1.1.13 (aplicada 18:28; TVs na implantação 154 ✅).
+- Aba "Escala da fila": as 2 linhas do plantão entraram — sex 18h→sáb 18h Vitor Henrique + Kevelin "▶️ em andamento" (Vitor 1 · Kevelin 0); sáb 18h→dom 18h Samia + Elaine "⏰ agendada".
+- `_registros` desde 04/12 18:00: 1 lead (18:28) → Vitor Henrique (PipeRun e fila). Nenhum foi para fora do plantão.
+- `_status` "Plantão": 0 movido(s) — não havia lead parado em Novo lead com outra vendedora.
+- Victor: 337 de 337 redistribuídos, 0 na fila, 11 implantados ficam com ele.
+- Base MoviMenta (18:50): Consolação R$ 47.689,35 · Mogi R$ 51.635,01 · Gileade R$ 2.071,21.
