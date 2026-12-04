@@ -517,3 +517,14 @@ Correção v273 (commit neste branch):
 - **Kalyl:** "se eu quiser fazer um bate, coloco um Excel lá e ele confere". Antes, Excel era recusado.
 - **v306:** `mmBaseLerExcel_` converte o .xlsx numa cópia temporária em Planilha Google (Drive API v3 oficial, `files.copy`), lê e manda a cópia para a lixeira. Continua valendo o arquivo mais novo da pasta.
 - **Kalyl confirmou o fluxo:** de dezembro em diante a TV não se baseia no MoviMenta (TV → Drive → MoviMenta). O arquivo de dezembro serve só como conferência: a diferença por equipe aparece no `_status`.
+
+### 04/12 — v307: o que o Victor já tinha implantado fica com ele
+- **Kalyl:** "se tiver venda do Victor que já estava implantada não precisa distribuir … deixa implantado para ele e só distribui o que não tiver implantado, em contrato para trás".
+- **Regra:** `victorFica_(etapa)` é verdadeiro quando a etapa é Implantado ou Standby. Standby conta como venda fechada com vigência futura. De Em contrato para trás continua indo para a Consolação, inclusive os 4 cards "EM CONTRATO — GANHA".
+- **Na fila:** os cards nessas etapas recebem o resultado "fica com o Victor (já implantado)" e não são distribuídos.
+- **Os que já tinham ido** (planilha das 15:56: 5 IMPLANTADO — GANHA e 6 STANDBY):
+  - o card antigo volta para o Victor (PUT owner_id, com o título original), com nota;
+  - o card novo criado por engano fica PERDIDO, pelo motivo de perda padrão (`modeloPerda_`), com nota "criado por engano". Nada é apagado.
+  - Resultado: "fica com o Victor (desfeito: antigo voltou, novo perdido)".
+- **Estado:** `VICTOR_REDIST` só refaz a lista quando está vazio (antes refazia com qualquer valor diferente de 'listado'). `VICTOR_FICA='1'` marca que a correção terminou.
+- **`_status`:** a linha do Victor mostra quantos ficam com ele e quantos ainda faltam desfazer.

@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
+ * VERSÃO: v307 (04/12/2026) — Kalyl: lead do Victor que já estava IMPLANTADO (ou Standby) fica com ele; só vai para a Consolação o que está de Em contrato para trás. Os que já tinham ido: card antigo volta para o Victor (título original) e o card novo criado fica perdido com nota.
+ * v306 (04/12/2026) — Base do MoviMenta aceita Excel (.xlsx) além de CSV e Planilha Google: é só soltar o arquivo na pasta "MoviMenta — base exportada (TV)".
  * v305 (04/12/2026) — Kalyl: outra promotoria NÃO pode ficar no MoviMenta: a que entrar (depois de 04/12) vira tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta, sai da TV e a pasta vai para "NÃO CADASTRAR — outra promotoria" no Drive.
  * v304 (04/12/2026) — "Proposta parada há mais de 7 dias" (sai das contas) vale só para PF; PME não entra nessa regra
  * v303 (04/12/2026) — Kalyl: a outra promotoria que já entrou no MoviMenta (até 04/12) fica e conta no fechamento de novembro; de 05/12 em diante outra promotoria não conta como venda (só é sinalizada se entrar no MoviMenta).
@@ -8806,11 +8807,13 @@ function victorListar_(props) {
     .sort((a, b) => b.rank - a.rank || Number(a.id) - Number(b.id));   // rodízio por etapa: cada um recebe a mesma quantidade e a mesma mistura
   return lista.map((x, i) => [x.id, String(x.d.title || ''), String(x.d.pipeline_id || ''), x.et, desde[x.id] || '', hap[x.id] ? 'sim' : 'não', para[i % para.length], '', 'pendente', '']);
 }
+/** v307: etapa com o Victor que FICA com ele (já implantado): Implantado ou Standby (venda fechada, vigência futura). De Em contrato para trás vai para a Consolação. */
+function victorFica_(et) { const pe = painelEtapa_(String(et || '').split(' — ')[0]); return pe === 'Implantado' || pe === 'Standby'; }
 function victorRedistribuir_(props, t0) {
   const st = props.getProperty('VICTOR_REDIST');
-  if (st === 'fim' || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
+  if ((st === 'fim' && props.getProperty('VICTOR_FICA') === '1') || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
   const aba = abaOculta_(ABA_VICTOR, VICTOR_COLS);
-  if (st !== 'listado') {
+  if (!st) {
     const lin = victorListar_(props);
     if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, VICTOR_COLS.length).clearContent();
     if (lin.length) { garantirLinhas_(aba, lin.length + 1); aba.getRange(2, 1, lin.length, VICTOR_COLS.length).setValues(lin); }
@@ -8822,11 +8825,30 @@ function victorRedistribuir_(props, t0) {
   const vid = props.getProperty('VICTOR_ID') || '', fu = funilUnidade_(props, unidadeDe_(VICTOR_PARA[0]));
   const ets = prLista_(pr_('get', `/stages?show=200&pipeline_id=${fu.pipeline}`)), eNL = ets.find(x => semAcento_(x.name) === 'novo lead') || ets.find(x => /novo\s*lead/.test(semAcento_(x.name))) || ets.slice().sort((a, b) => Number(a.order || 0) - Number(b.order || 0))[0];
   if (!eNL) throw new Error('etapa Novo lead do funil da Consolação não achada');
-  const rows = aba.getRange(2, 1, n - 1, VICTOR_COLS.length).getValues(), conhecidos = {}; rows.forEach(r => { conhecidos[String(r[0])] = 1; if (r[7] !== '') conhecidos[String(r[7])] = 1; });
+  const rows = aba.getRange(2, 1, n - 1, VICTOR_COLS.length).getValues(), conhecidos = {};   // v307: rows 'fica com o Victor' não contam como feitas
+  rows.forEach(r => { conhecidos[String(r[0])] = 1; if (r[7] !== '') conhecidos[String(r[7])] = 1; });
   const campoProj = props.getProperty('PIPERUN_CAMPO_PROJETO');
-  let feitos = 0, erros = 0, mudou = false;
+  let feitos = 0, erros = 0, mudou = false, modelo = null;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
+    if (victorFica_(r[3]) && !/^fica com o Victor/.test(String(r[8]))) {   /* v307 (Kalyl 04/12): o que o Victor já tinha implantado (Implantado/Standby) FICA com ele — só vai o que está de Em contrato para trás */
+      mudou = true;
+      if (r[8] === 'pendente' || /^pulado|^erro/.test(String(r[8]))) { r[8] = 'fica com o Victor (já implantado)'; r[9] = new Date(); continue; }
+      if (Date.now() - t0 > 90000 || erros >= 3) break;
+      try {   // já tinha ido: devolve o card antigo ao Victor (título original) e o card novo, criado por engano, fica PERDIDO com nota
+        if (!vid) throw new Error('sem o usuário do Victor');
+        pr_('put', '/deals/' + String(r[0]), { owner_id: Number(vid), title: String(r[1]).replace(/^HISTÓRICO · /, '').replace(/\s*·\s*era do Victor.*$/i, '') });
+        try { pr_('post', '/notes', { deal_id: Number(r[0]), text: '<b>↩️ Voltou para o Victor Brito</b> — cliente já implantado com ele: não é redistribuído (Kalyl, 04/12). Card ' + esc_(String(r[7] || '')) + ' criado por engano foi marcado como perdido.' }); } catch (e) {}
+        if (r[7] !== '') { const nid = String(r[7]), j = pr_('get', '/deals/' + nid), d = (j && j.data && (j.data.data || j.data)) || {};
+          if (d.id && situacaoDeal_(d) !== 'Perdida') { modelo = modelo || modeloPerda_(props, lerFotoFunil_());
+            const corpo = { status: modelo.status }; if (modelo.campo && modelo.motivo !== '') corpo[modelo.campo] = isNaN(Number(modelo.motivo)) ? modelo.motivo : Number(modelo.motivo);
+            try { pr_('put', '/deals/' + nid, corpo); } catch (e) { if (!modelo.campo) throw e; const c2 = Object.assign({}, corpo); delete c2[modelo.campo]; pr_('put', '/deals/' + nid, c2); }
+            try { pr_('post', '/notes', { deal_id: Number(nid), text: '<b>Criado por engano</b> — este cliente já estava IMPLANTADO com o Victor Brito e fica com ele (Kalyl, 04/12). Card perdido: não precisa trabalhar. O card certo é o ' + esc_(String(r[0])) + '.' }); } catch (e) {} } }
+        r[8] = 'fica com o Victor (desfeito: antigo voltou, novo perdido)'; r[9] = new Date(); feitos++;
+      } catch (e) { erros++; marcarCota_(props, e); Logger.log('Victor desfazer ' + r[0] + ': ' + e); }
+      continue;
+    }
+    if (/^fica com o Victor/.test(String(r[8]))) continue;
     if (r[8] === 'feito' && r[7] !== '') {   // v295 (Kalyl: "nada mais fica com o Victor"): o card antigo (histórico) também sai do nome dele → vai para quem recebeu o card novo
       if (Date.now() - t0 > 90000 || erros >= 3) break; mudou = true;
       try { const dn = mapaV[String(r[6])]; if (!dn || !dn.id) throw new Error('sem usuário para ' + r[6]); pr_('put', '/deals/' + String(r[0]), { owner_id: Number(dn.id) }); r[8] = 'feito · antigo transferido'; r[9] = new Date(); feitos++; }
@@ -8862,9 +8884,10 @@ function victorRedistribuir_(props, t0) {
   }
   if (mudou) aba.getRange(2, 1, rows.length, VICTOR_COLS.length).setValues(rows);
   const cont = {}; rows.forEach(r => { const k = r[8] === 'feito · antigo transferido' ? 'feito' : r[8] === 'feito' ? 'antigo ainda no Victor' : r[8]; cont[k] = (cont[k] || 0) + 1; });
-  const por = {}; rows.forEach(r => { if (/^feito/.test(r[8])) por[r[6]] = (por[r[6]] || 0) + 1; });
-  props.setProperty('VICTOR_REDIST_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${cont['feito'] || 0} de ${rows.length} redistribuído(s) (` + (Object.keys(por).map(v => primeiroNome_(v) + ' ' + por[v]).join(', ') || '—') + `) · ${cont['pendente'] || 0} na fila` + Object.keys(cont).filter(k => /^(pulado|erro|antigo)/.test(k)).map(k => ` · ${cont[k]} ${k}`).join(''));
-  if (!cont['pendente'] && !cont['antigo ainda no Victor']) props.setProperty('VICTOR_REDIST', 'fim');
+  const por = {}; rows.forEach(r => { if (/^feito/.test(r[8]) && !victorFica_(r[3])) por[r[6]] = (por[r[6]] || 0) + 1; });
+  const fica = rows.filter(r => /^fica com o Victor/.test(String(r[8]))).length, ficaFalta = rows.filter(r => victorFica_(r[3]) && !/^fica com o Victor/.test(String(r[8]))).length;
+  props.setProperty('VICTOR_REDIST_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${cont['feito'] || 0} de ${rows.length - fica - ficaFalta} redistribuído(s) (` + (Object.keys(por).map(v => primeiroNome_(v) + ' ' + por[v]).join(', ') || '—') + `) · ${cont['pendente'] || 0} na fila · ${fica} já implantado(s) ficam com o Victor` + (ficaFalta ? ` (${ficaFalta} ainda a desfazer)` : '') + Object.keys(cont).filter(k => /^(pulado|erro|antigo)/.test(k)).map(k => ` · ${cont[k]} ${k}`).join(''));
+  if (!cont['pendente'] && !cont['antigo ainda no Victor'] && !ficaFalta) { props.setProperty('VICTOR_REDIST', 'fim'); props.setProperty('VICTOR_FICA', '1'); }
 }
 
 // ===================== v300: TV = MOVIMENTA (Kalyl 04/12: "o meu número da TV tem que ser o número do MoviMenta", Mogi e Consolação) =====================
@@ -9834,7 +9857,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 306;
+const VERSAO_CODIGO = 307;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
