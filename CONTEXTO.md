@@ -333,3 +333,22 @@ Correção v273 (commit neste branch):
   - A linha "⚠ JÁ NO MOVIMENTA SEM PASTA" listava 4839071/4841252/4842010 porque o `_status` foi gravado antes de a aba se refazer. Some na rodada seguinte.
   - A régua lista 8 cards com 2+ propostas. Wellington, Anderson e Moacir são repetidas ou trocadas: deixam de contar 2 vezes com a v283/v284. Os demais (4800250+4785672, 917349+1187021, 4799471+4823542, 4812985+4831036, 4841403+4827410) ainda precisam de conferência: na próxima foto, ver se são repetidas (mesmo valor) ou 2 contratos.
 - **v285:** "PME em digitação" deixa de dizer "não consegui ler" quando a lista do Planium vem vazia, e mostra o erro quando falha de verdade.
+- **Conferência 04/12 11:34 (foto das 11:15, v285 rodando):**
+  - Eliene 4842403 e Mayara 4794731 foram cadastradas às 11:22. O `_status` mostra "nenhuma proposta no MoviMenta sem pasta".
+  - automacao@ e kalylsoares@ rodaram às 11:04. josekalyl@ continua parada desde 29/11: o Kalyl precisa ligar pelo menu nessa conta.
+  - **Painéis parados desde 09:42:** a linha do `rodar()` exigia t0 < 200 s, e a rodada nunca chegava lá. Por isso a régua da v281 ainda não aparece nos números.
+  - **Cards com 2+ propostas:**
+    - Anderson Souza Franco 4800250 + 4785672: mesmo valor, as duas com status no MoviMenta.
+    - Joana 4812985 + 4831036: mesmo valor, as duas no MoviMenta.
+    - Luciano 4799471 + 4823542: mesmo valor, as duas no MoviMenta (Validação SISWEB).
+    - Humanamente 917349 + 1187021: mesmo valor, as duas implantadas. São 2 contratos de fato, conforme nota antiga do Kalyl.
+    - Mirari 4841403 + José Willames 4827410: clientes diferentes no mesmo card, 2 contratos.
+- **Kalyl: Moacir — só a 4841252 (R$ 2.917,38) continua.** A 4840281 entrou em `MM_CANCELADA_INFORMADA`. `MM_SEGURAR` está vazio.
+- **v286:**
+  - Painéis e TV passam para o início da rodada, a cada 15 min, sem gastar cota.
+  - Régua: mesmo card + mesmo valor conta 1x, salvo quando as duas foram implantadas.
+  - Aba MoviMenta:
+    - mesmo valor com as duas implantadas = 2 contratos;
+    - repetida que também está no MoviMenta recebe "⚠ … conferir: no MoviMenta deve ficar só a X";
+    - linha cancelada informada fica fora do agrupamento por cliente.
+  - **A perguntar ao Kalyl:** cancelar no painel do MoviMenta as repetidas 4785672, 4812985 e uma das duas do Luciano?

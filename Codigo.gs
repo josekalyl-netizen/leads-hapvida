@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
+ * VERSÃO: v286 (04/12/2026) — Painéis (Desempenho, Painel de Implantação, TV) no início da rodada a cada 15 min (estavam parados desde 09:42) · Moacir: só a 4841252 (R$ 2.917,38) continua, 4840281 cancelada · régua: mesmo card + mesmo valor conta 1x (salvo as duas implantadas = 2 contratos) · aba sinaliza repetida que também está no MoviMenta
+ * v285 (04/12/2026) — "PME em digitação": diz "nenhuma PME em digitação agora" quando a lista do Planium vem vazia (antes dizia que não conseguiu ler) e mostra o erro quando falha
  * v284 (04/12/2026) — Moacir 4840281 segurada (o ASI trocou pela 4841252, que já está no MoviMenta): não vai até o Kalyl decidir se é a mesma venda refeita
  * v283 (04/12/2026) — Aba MoviMenta sem texto ambíguo (Wellington e Anderson): mesmo cliente + mesmo valor = "✅ Repetida — não vai ao MoviMenta" (lá fica só a outra, dito com o nº) e conta 1x na régua; mesmo cliente com valor diferente = 2 contratos, os dois vão e contam; nunca envia as 2 repetidas na mesma rodada
  * v282 (04/12/2026) — Revezamento das 3 contas volta a funcionar e DIVIDE a carga: a conta de reserva (josekalyl@, kalylsoarescorporativo@) se registra antes da trava e a conta que gastou mais cede a vez sempre que outra gastou bem menos (não só no freio) · painéis/TV a cada 15 min, Planium a cada 15 min, correção do PipeRun a cada 15 min
@@ -469,7 +470,8 @@ function rodar() {
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }   /* v273: PME nova do Planium → pasta → aba MoviMenta mesmo com o freio (antes só rodava com a conta livre, depois do ponto de saída) */
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }   /* v270: lê o contrato PME mesmo com o freio de cota */
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   /* v270 (Kalyl 04/12: "força o envio de tudo que ficou pendente"): a aba MoviMenta se refaz a cada 15 min mesmo com o freio */
-    try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
+    try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
+    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }   /* v286: Desempenho, Painel de Implantação e TV no início da rodada (estavam parados desde 09:42: a rodada acabava antes de chegar lá); não gasta cota de chamadas */   // v247   // v216: TVs — só a conta que criou o link consegue atualizar
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }   // v232   // v227: o teste roda logo no início (antes ficava sem tempo no fim da rodada)
     // v212: primeiro de tudo (se o código novo tiver problema, a correção também chega)
@@ -2899,12 +2901,14 @@ function reguaIdx_() {
   try { props.setProperty('REGUA_ACAO', JSON.stringify(acaoNova)); } catch (e) {}
   Object.keys(R.card).forEach(id => { const x = R.card[id], vivas = x.props.filter(p => p.et !== 'Cancelada');
     const imp = vivas.filter(p => p.et === 'Implantado'), pend = vivas.filter(p => p.et === 'Em contrato' && !p.parado);
-    const usa = imp.length ? imp : pend.length ? pend : [];
+    let usa = imp.length ? imp : pend.length ? pend : [];
+    { const porV = {}; usa.forEach(p => { (porV[Math.round(p.val * 100)] = porV[Math.round(p.val * 100)] || []).push(p); });   /* v286: mesmo card + mesmo valor = repetida (conta 1x), salvo se as duas foram implantadas (2 contratos, ex.: Humanamente) */
+      usa = [].concat.apply([], Object.keys(porV).map(k => porV[k].length > 1 && porV[k].some(p => p.et !== 'Implantado') ? [porV[k][0]] : porV[k])); }
     x.et = imp.length ? 'Implantado' : pend.length ? 'Em contrato' : vivas.length ? 'Parado' : 'Cancelada';
     x.pag = !imp.length && pend.some(p => p.pag); x.n = usa.length;
     x.val = Math.round(usa.reduce((s, p) => s + p.val, 0) * 100) / 100; x.vid = usa.reduce((s, p) => s + p.vid, 0);
     x.vig = imp.map(p => p.vig).filter(Boolean).sort((a, b) => b - a)[0] || null;
-    if (vivas.length > 1) R.multi.push(id + ': ' + vivas.map(p => p.nu).join(' + ')); });
+    if (usa.length > 1) R.multi.push(id + ': ' + usa.map(p => p.nu).join(' + ')); });   /* v286: só o que conta como 2+ contratos */
   return (__REGUA = R);
 }
 /** Etapa REAL do card (a do ASI/Planium manda). Devolve uma etapa do painel, 'Perdido' (proposta cancelada) ou 'Parado' (7 dias sem ação). */
@@ -9515,7 +9519,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 285;
+const VERSAO_CODIGO = 286;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
@@ -10122,7 +10126,7 @@ function movimentaFila_(props, forcar) {
       obs: 'sem pasta no sistema — conferir à mão' }); });
   // mesmo cliente com mais de uma proposta (regra: 1 registro por cliente no MoviMenta)
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
-  const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k) (porCli[k] = porCli[k] || []).push(l); });
+  const porCli = {}; linhas.forEach(l => { const k = semAcento_(String(l[iCli]).replace(/\s*\(PME\)\s*$/i, '').replace(/^\d+\s+|\s+\d{11,14}$/g, '')); if (k && !MM_CANCELADA_INFORMADA[l[iN]]) (porCli[k] = porCli[k] || []).push(l); });
   /* v283 (Kalyl 04/12: Wellington e Anderson "fala que tem dois no MoviMenta mas só tem um"): mesmo cliente + MESMO valor = proposta REPETIDA
      (no MoviMenta fica 1 só: a que já está lá, ou a mais adiantada) · mesmo cliente com valor DIFERENTE = 2 contratos (os dois vão e contam). Texto sem ambiguidade. */
   const iV = MM_C['Valor mensal'], iSH = MM_C['Situação na Hapvida'], vNum = x => Math.round((Number(String(x == null ? '' : x).replace(',', '.')) || 0) * 100);
@@ -10131,16 +10135,17 @@ function movimentaFila_(props, forcar) {
   linhas.forEach(l => { l[iObs] = limpa(l[iObs]); });   /* v283: tira o texto antigo de todas as linhas (é reescrito abaixo só onde vale) */
   Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return;
     const porV = {}; g.forEach(l => { (porV[vNum(l[iV])] = porV[vNum(l[iV])] || []).push(l); });
-    const grupos = Object.keys(porV).map(v => porV[v]);
+    const impl = l => /processad|autorizad|implantad/.test(semAcento_(String(l[iSH])));
+    const grupos = [].concat.apply([], Object.keys(porV).map(v => porV[v].length > 1 && porV[v].every(impl) ? porV[v].map(l => [l]) : [porV[v]]));   /* v286: mesmo valor mas as duas implantadas = 2 contratos (Humanamente) */
     grupos.forEach(gr => { gr.sort((a, b) => peso(b) - peso(a) || (b[MM_C['Data da proposta']] instanceof Date ? b[MM_C['Data da proposta']].getTime() : 0) - (a[MM_C['Data da proposta']] instanceof Date ? a[MM_C['Data da proposta']].getTime() : 0));
       const fica = gr[0];
       gr.forEach(l => { l[iObs] = limpa(l[iObs]);
         if (gr.length > 1) {
           if (l === fica) l[iObs] = [l[iObs], `proposta repetida do mesmo cliente: ${gr.filter(x => x !== l).map(x => x[iN]).join(', ')} (mesmo valor) — no MoviMenta fica só ESTA`].filter(Boolean).join(' · ');
-          else { l[iObs] = [l[iObs], `proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) — NÃO vai ao MoviMenta; lá fica só a ${fica[iN]}`].filter(Boolean).join(' · ');
+          else { l[iObs] = [l[iObs], l[iMM] ? `⚠ proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) mas TAMBÉM está no MoviMenta — conferir: no MoviMenta deve ficar só a ${fica[iN]}` : `proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) — NÃO vai ao MoviMenta; lá fica só a ${fica[iN]}`].filter(Boolean).join(' · ');
             if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo)) { l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
         if (grupos.length > 1) { const outros = grupos.filter(x => x !== gr).map(x => x[0][iN]).join(', ');
-          l[iObs] = [l[iObs], `2 contratos do mesmo cliente (valor diferente da ${outros}) — os dois vão ao MoviMenta`].filter(Boolean).join(' · '); } }); }); });
+          l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });   /* v284 */
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);   // v217: outra promotoria não aparece na aba (pedido do Kalyl)
   const ordem = [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra];
@@ -10210,8 +10215,8 @@ function mmJson_(props, nome) { try { return JSON.parse(props.getProperty(nome) 
 /** Monta o corpo do POST /proposta a partir da linha da aba MoviMenta. Devolve { corpo } ou { falta: 'o que falta' }. */
 /** v248: plano de PME informado pelo Kalyl (o Planium não traz o nome do plano). */
 const MM_VALOR_CONTRATO = { '1151583': 881.13, '1199712': 306.86, '451247655': 1234.65 };   /* v260: valor mensal lido do contrato do Planium (vale mais que o valor do card) */
-const MM_SEGURAR = { '4840281': 'Moacir: o ASI trocou esta proposta pela 4841252 (2 vidas), que já está no MoviMenta — Kalyl confirma se é a mesma venda refeita ou um 2º contrato' };   /* v284: não envia até o Kalyl decidir */
-const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
+const MM_SEGURAR = {};   /* v284/v286: propostas seguradas até o Kalyl decidir (vazio) */
+const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' } };   /* v278: Thais da Silva Batista — não vai para o MoviMenta, fica como cancelada */
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };   /* v270: Valdecir Manoel Soares — venda da Wanderleia, equipe Mogi (Kalyl 04/12) */
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
 const MM_URGENTE = ['4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];   /* v265: 4840424 sobe já (Kalyl 03/12) · v261: Papa Paganelli, Vitória Carolina e AP Brand sobem já (Kalyl 03/12) */   // v248: Helena Maygar e Paulo Miranda também sobem já
