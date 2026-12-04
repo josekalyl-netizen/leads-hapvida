@@ -426,3 +426,7 @@ Correção v273 (commit neste branch):
   - **Leads do Victor:** aguardando a 1ª rodada.
   - **Contas:** a automacao@ está no freio (16.973/20.000); kalylsoares@ OK; josekalyl@ parada desde 29/11.
   - **Janeiro/2027:** aparece 1 vida implantada (1199712, vigência 30/01). Deve ir para dezembro com a v294.
+- **Kalyl: "faz voltar o que estava antes, onde os números eram 40 e poucos mil, que era o mais real, baseado no PipeRun".**
+  - **v297:** a meta da TV (fat) e os implantados do ciclo (impC) voltam a ser contados exatamente como na v289, pelo card no PipeRun e pela data em que ele entrou em Em contrato/Implantado. As mudanças da v290/v291 na meta foram desfeitas.
+  - **Fora do projeto:** volta à data do card (`created_at`). O ganho em outra etapa continua contando, pela data do ganho (pedido do Kalyl).
+  - **Mantidos:** a pendência "definir qual é a equipe" na aba e no `_status` (só aviso, não muda número), a v294 (implantado pela data de implantação) e a v296 (Victor em novembro).

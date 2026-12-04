@@ -1,7 +1,8 @@
 /**
  * AUTOMAÇÃO DE LEADS — GNDI/Hapvida (Planium) → Google Sheets + e-mails
  * W3G Consultoria — roda sozinho no Google Apps Script, a cada 5 minutos.
- * VERSÃO: v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
+ * VERSÃO: v297 (04/12/2026) — Kalyl: VOLTA a meta da TV como era (≈ R$ 40 mil, base PipeRun): card em Em contrato/Implantado conta pelo card (desfeitas v290/v291 na meta) e fora do projeto volta à data do card (ganho em outra etapa continua contando, pela data do ganho).
+ * v296 (04/12/2026) — Kalyl: novembro conta os números do Victor Brito — o desligado volta à TV, ao Desempenho e ao Painel até o fim do ciclo em que saiu (CFG.DESLIGADOS_ATE: até 04/12); no Painel de Implantação o histórico dele fica sempre.
  * v295 (04/12/2026) — Kalyl: "nada mais fica com o Victor": além do card novo, o card ANTIGO (histórico, título HISTÓRICO · …) também passa para quem recebeu o lead; nas contas (TV/Desempenho/fora do projeto) o histórico antigo continua sendo do Victor, para não inflar ninguém.
  * v294 (04/12/2026) — Kalyl corrigiu: implantado (valor e VIDAS) conta na DATA EM QUE FOI IMPLANTADO (ASI Processado / Planium implantada), não na vigência — Desempenho, Painel de Implantação e TV.
  * v293 (04/12/2026) — Kalyl: (1) TODAS as oportunidades no nome do Victor Brito (desligado) viram cards NOVOS (Novo lead) divididos igual entre Gabrielly, Samia, Karoline e Vitor Henrique, com nota da etapa em que pararam; nada é apagado, o card antigo fica como histórico (aba _victor_redist). (2) Fora do projeto: card GANHO em outra etapa volta a contar, pela DATA DO GANHO.
@@ -3052,16 +3053,11 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
   foto.forEach(f => {
     const id = String(f[0]); if (/perdid/i.test(String(f[6] || ''))) return;
     const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;   // v157: meta ATUAL (real)
-    const xr = reguaIdx_().card[id];
-    if (xr && xr.usa && xr.usa.length) {   /* v290 (Kalyl 04/12): na TV vale a DATA EM QUE A PROPOSTA FOI INSERIDA no ASI/Planium — inserida 04/12 = novembro; 05/12 em diante = dezembro (até 05/01). Cada proposta conta no ciclo da sua data. */
-      const v = nomeV(f[4]); if (!V[v]) return;
-      xr.usa.forEach(p => { if (p.data && cicloImpl_(p.data).chave === cicloAgora.chave) { V[v].fat[0]++; V[v].fat[1] += p.val; V[v].fat[2] += p.vid; } });
-      return; }
-    /* v291 (Kalyl 04/12): "o valor só vai para a TV quando for identificada a proposta no Planium e no ASI" — card sem proposta não conta na meta */
+    const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;   /* v297 (Kalyl 04/12): VOLTA como era (v289) — meta pelo CARD no PipeRun (data em que entrou em Em contrato/Implantado), desfaz v290/v291 */
+    const v = nomeV(f[4]); if (!V[v]) return;
+    const val = reguaVal_(f), vid = reguaVid_(f[0]);
+    V[v].fat[0]++; V[v].fat[1] += val; V[v].fat[2] += vid;
   });
-  { const R = reguaIdx_(); Object.keys(R.porVend).forEach(vi => { const v = nomeV(vi) || vi; if (!V[v]) return;   /* v291: proposta sem card cuja vendedora o Kalyl informou */
-      R.porVend[vi].forEach(p => { if (p.et === 'Cancelada' || p.parado || !p.data || cicloImpl_(p.data).chave !== cicloAgora.chave) return; V[v].fat[0]++; V[v].fat[1] += p.val; V[v].fat[2] += p.vid;
-        if (p.et === 'Implantado') { V[v].impC[0]++; V[v].impC[1] += p.val; V[v].impC[2] += p.vid; } }); }); }
   foto.forEach(f => {
     const id = String(f[0]), sit = String(f[6] || ''), nomeEt = semAcento_(String(f[3] || ''));
     if (/perdid/i.test(sit) || etR(f) === 'Perdido' || (!/implant|pos.?venda|pago/.test(nomeEt) && etR(f) !== 'Implantado') || (reguaIdx_().card[id] && etR(f) !== 'Implantado')) return;   /* v281: com proposta, só conta se a Hapvida implantou */   // v187: + implantado na Hapvida       // só quem ESTÁ em Implantado (ou depois) e não foi perdido
@@ -3070,7 +3066,7 @@ function painelDadosCalc_(agora, mes) {   // mes 'yyyy-MM' (v97): só os leads/c
     (hist[c.chave] = hist[c.chave] || { rotulo: c.rotulo, q: 0, v: 0, vidas: 0 }); hist[c.chave].q = (hist[c.chave].q || 0) + 1; hist[c.chave].v += val; hist[c.chave].vidas += vid;
     const v = nomeV(f[4]); if (!V[v]) return;
     V[v].impT[0]++; V[v].impT[1] += val; V[v].impT[2] += vid;
-    if (c.chave === cicloAgora.chave && reguaIdx_().card[id]) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }   /* v291: na TV só conta implantado com proposta identificada */
+    if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }   /* v297: volta como era (v291 desfeita) */
   });
   return { V, hoje, semIni, mesIni, ciclo: cicloAgora, histImpl: hist };
 }
@@ -8885,7 +8881,7 @@ function foraManualAtualizar_(props, forcar) {
         const id = String(d.id); if (nossos[id] || situacaoDeal_(d) === 'Perdida') return;
         const v = vicAnt[id] ? VICTOR_NOME : porId[String(d.owner_id || '')]; if (!v) return;   // v295: card antigo do Victor continua contando para ele (histórico)
         if (!(valorDeal_(d) > 0)) return;                                                    // v143: card sem valor (registro/controle, ex.: "SMS AMIL" com R$ 0) não é venda
-        const entrou = naEtapa ? retrabDataDeal_(d, ['stage_changed_at', 'last_stage_updated_at', 'stage_updated_at']) : retrabDataDeal_(d, ['closed_at', 'won_at', 'updated_at']);   // v292/v293: em Em contrato = data em que chegou lá (sem esse dado: 1ª vez que a automação viu); ganho em outra etapa = DATA DO GANHO
+        const entrou = situacaoDeal_(d) === 'Ganha' && !naEtapa ? retrabDataDeal_(d, ['closed_at', 'created_at']) : retrabDataDeal_(d, ['created_at']);   /* v297: volta como era (data do card no PipeRun; ganho = data do ganho) */   // v292/v293: em Em contrato = data em que chegou lá (sem esse dado: 1ª vez que a automação viu); ganho em outra etapa = DATA DO GANHO
         achados[id] = { v, titulo: String(d.title || ''), funil: p, etapa: nomeEt[String(d.stage_id)] || '', sit: situacaoDeal_(d), valor: valorDeal_(d), entrou };
       };
       // tenta filtrar pela etapa; se o PipeRun ignorar o filtro, lê o funil inteiro (até 60 páginas de 50)
@@ -8915,7 +8911,7 @@ function foraManualAtualizar_(props, forcar) {
   let novos = 0;
   Object.keys(achados).forEach(id => { const a = achados[id], r = st[id];
     if (!r) novos++;
-    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] && r[8] === 'sim' ? r[7] : agora), 'sim', agora]; });   // v292: voltou para Em contrato depois de sair → conta da nova data
+    st[id] = [id, a.v, a.titulo, a.funil, a.etapa, a.sit, a.valor, a.entrou || (r && r[7] ? r[7] : agora), 'sim', agora]; });   // v297: como era
   const linhas = Object.keys(st).map(k => st[k]);
   if (n > 1) aba.getRange(2, 1, n - 1, FORA_MAN_COLS.length).clearContent();
   if (linhas.length) { garantirLinhas_(aba, linhas.length + 1); aba.getRange(2, 1, linhas.length, FORA_MAN_COLS.length).setValues(linhas); }
@@ -9656,7 +9652,7 @@ function instalarGatilhoRapido() {
 //   (TVs, painel gerencial e webhook do WhatsApp) para essa versão. Os gatilhos (rodar, auditoria…) já usam o código novo na rodada seguinte.
 // Segurança: só aplica arquivo inteiro (rodar/doGet/CFG presentes, > 500 KB) e com número de versão maior. Token do GitHub (só leitura) fica em
 // Propriedades do script (GITHUB_TOKEN), nunca no código. Precisa: API do Apps Script ligada na conta e os escopos do appsscript.json.
-const VERSAO_CODIGO = 296;
+const VERSAO_CODIGO = 297;
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
 function autoAtualizar_(props, forcar) {
   const A = CFG.AUTO_ATUALIZA, tok = props.getProperty('GITHUB_TOKEN'); if (!tok) return null;
