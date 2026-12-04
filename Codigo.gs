@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.11 (04/12/2026) — MoviMenta: nunca sobe sem pasta, nunca o mesmo nº 2x, nome completo da pasta; duplicadas contam 1x e viram tarefa EXCLUIR.
+ * VERSÃO 1.1.12 (04/12/2026) — Plantão do fim de semana na fila: sex 18h→sáb 18h Vitor Henrique + Kevelin; sáb 18h→dom 18h Samia + Elaine; depois fila normal.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -81,6 +81,10 @@ const CFG = {
   ESCALA_INICIAL: [
     ['2026-10-23T18:00:00-03:00', '2026-10-24T18:00:00-03:00', 'Elaine Aparecida Martinez, Kevelin Diniz'],
     ['2026-10-24T18:00:00-03:00', '2026-10-25T18:00:00-03:00', 'Wanderleia Gugel Soares, Isabela Alves'],
+  ],
+  ESCALA_GARANTIR: [   // 1.1.12 (Kalyl 04/12): plantão do fim de semana — entra sozinho na aba "Escala da fila" (1x; se a equipe apagar a linha, não volta)
+    ['2026-12-04T18:00:00-03:00', '2026-12-05T18:00:00-03:00', 'Vitor Henrique Souza dos Santos, Kevelin Diniz'],   // plantão de sábado 05/12: Consolação Vitor Henrique · Mogi Kevelin
+    ['2026-12-05T18:00:00-03:00', '2026-12-06T18:00:00-03:00', 'Samia Pereira Mesquita, Elaine Aparecida Martinez'],   // plantão de domingo 06/12: Consolação Samia · Mogi Elaine
   ],
   SILENCIO_INICIO: 23, SILENCIO_FIM: 6,
 
@@ -1225,8 +1229,16 @@ function abaEscala_() {
   return aba;
 }
 /** Linhas válidas da escala: [{linha, ini, fim, vendedoras, chave}] */
+function escalaGarantir_(aba) {
+  const props = PropertiesService.getScriptProperties(), lista = CFG.ESCALA_GARANTIR || []; if (!aba || !lista.length) return;
+  const tem = {}; if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0] instanceof Date) tem[r[0].getTime()] = 1; });
+  lista.forEach(e => { const ini = new Date(e[0]), k = 'ESCALA_GARANTIDA_' + ini.getTime(); if (props.getProperty(k) === '1') return;
+    if (!tem[ini.getTime()] && Date.now() < new Date(e[1]).getTime()) { const lin = aba.getLastRow() + 1; garantirLinhas_(aba, lin); aba.getRange(lin, 1, 1, 3).setValues([[ini, new Date(e[1]), e[2]]]); aba.getRange(lin, 1, 1, 2).setNumberFormat('dd/MM/yyyy HH:mm'); }
+    props.setProperty(k, '1'); });
+}
 function lerEscala_() {
-  const aba = abaEscala_(); if (!aba || aba.getLastRow() < 2) return [];
+  const aba = abaEscala_(); try { escalaGarantir_(aba); } catch (e) { Logger.log('Escala (plantão): ' + e); }
+  if (!aba || aba.getLastRow() < 2) return [];
   return aba.getRange(2, 1, aba.getLastRow() - 1, 3).getValues().map((r, i) => {
     const ehData = x => Object.prototype.toString.call(x) === '[object Date]' && !isNaN(x.getTime());
     const ini = ehData(r[0]) ? new Date(r[0].getTime()) : null, fim = ehData(r[1]) ? new Date(r[1].getTime()) : null;
@@ -9521,7 +9533,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 313;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 314;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

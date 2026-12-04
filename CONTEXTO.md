@@ -609,3 +609,13 @@ Correção v273 (commit neste branch):
   - `MM_RECADASTRAR` agora é uma lista vazia.
 - **Base/TV:** `mmBaseAtualizar_` conta o mesmo nº uma vez só. Fica o registro implantado, depois o de nome mais completo, depois o mais antigo. As duplicadas vão para `MM_BASE_DUP`, aparecem no `_status` e viram a tarefa "🗑️ EXCLUIR a DUPLICADA do MoviMenta" no topo da aba MoviMenta, com data, nome e status do registro a excluir. O Feito ✔ grava em `MM_DUP_FEITO`.
 - **TV de novembro sem as duplicadas:** Consolação ≈ R$ 47.689,35 · Mogi ≈ R$ 51.446,93. O MoviMenta só volta a bater com a TV depois que as 5 duplicadas forem excluídas lá.
+
+### 04/12 — 1.1.12 (314): plantão do fim de semana + PROXIMA-SESSAO.md
+- **Kalyl:** de 18h de sexta até 18h de sábado fica quem está no plantão de sábado; de 18h de sábado até 18h de domingo, quem está no plantão de domingo; de 18h de domingo em diante volta a fila normal.
+  - Sábado 05/12: Consolação Vitor Henrique, Mogi Kevelin.
+  - Domingo 06/12: Consolação Samia, Mogi Elaine.
+- **1.1.12:** `CFG.ESCALA_GARANTIR` + `escalaGarantir_(aba)`, chamada em `lerEscala_`, põem as 2 linhas na aba "Escala da fila" uma vez só (flag `ESCALA_GARANTIDA_<ini>`). Se a equipe apagar a linha, ela não volta. Linha já vencida não entra.
+  - 04/12 18:00 → 05/12 18:00: Vitor Henrique Souza dos Santos, Kevelin Diniz
+  - 05/12 18:00 → 06/12 18:00: Samia Pereira Mesquita, Elaine Aparecida Martinez
+  - A escala faz rodízio entre as vendedoras da linha, e fora dos períodos vale a fila normal.
+- **Novo `PROXIMA-SESSAO.md`:** passagem completa para a próxima sessão (regras, versão, fluxo da TV e do MoviMenta, Victor, plantão, pendências, como conferir).
