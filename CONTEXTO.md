@@ -673,3 +673,8 @@ Correção v273 (commit neste branch):
 - `reguaIdx_`: proposta PF em "Aguardando confirmação do cliente" com início (máx. entre quando a situação foi vista e a Data da proposta) ≥ 05/12 (`MM_REGRA_ACEITE_DESDE`) e há mais de 7 dias → `parado` (sai da TV/painéis, mesmo se o card andou) e `R.semAceite[nu]`.
 - Aba MoviMenta: já no MoviMenta → "🔁 Falta marcar Cancelada" com o motivo (ou cola o link e a automação cancela); ainda não subiu → nova situação "⛔ Não sobe — 7 dias sem aceite do cliente" (sem tarefa; não vai à API). Se o cliente aceitar (a situação muda), volta sozinha para o fluxo.
 - `mmBaseCiclo_` (extras): ignora "sem aceite".
+
+## Conferência 05/12 16:00 + 1.1.20 (322)
+- 1.1.19 aplicada às 15:53 (implantação → versão 156; TV ✅). Leitura do ASI voltou (15:56: 720 orçamentos). Kelly 4841963 na aba MoviMenta com Data da proposta 05/12, "Falta cadastrar" (aguardando pasta). Nenhuma proposta antiga de novembro em cód. 6 entrou na aba.
+- Pastas de implantação: "ERRO: Acesso negado: DriveApp." — uma conta do revezamento roda sem autorização do Drive; pastas paradas desde 04/12 11:15.
+- 1.1.20: `implErroTxt_` grava o erro das pastas com data e a conta que tentou; `pastaPend` mostra "⚠ PENDÊNCIA … (erro do Drive: …)" na aba MoviMenta enquanto `IMPL_ERRO` existir (some quando uma rodada cria as pastas).

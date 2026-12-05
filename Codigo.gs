@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.19 (05/12/2026) — Proposta PF (de 05/12 em diante) 7 dias em "Aguardando confirmação do cliente": sai das contas e vira tarefa CANCELAR no MoviMenta (se ainda não subiu, não sobe).
+ * VERSÃO 1.1.20 (05/12/2026) — Erro das pastas no Drive mostra qual conta falhou e vira PENDÊNCIA na aba MoviMenta.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -361,7 +361,7 @@ function rodar() {
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
     try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
     catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação urgente: ' + e); }
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }
@@ -436,7 +436,7 @@ function rodar() {
     try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
-    catch (e) { props.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
+    catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
     try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 210000 && !economia_(props) && Date.now() - Number(props.getProperty('PME_IDADES_ULTIMA') || 0) >= 120 * 60000 - 60000) { props.setProperty('PME_IDADES_ULTIMA', String(Date.now())); valoresPMEIdades_(props, 45); } }
@@ -2526,7 +2526,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
   if (!jar || Date.now() - Number(props.getProperty('ASI_COOKIE_TS') || 0) > 12 * 3600000) jar = asiLogin_(props);
   let acao = props.getProperty('ASI_ACAO_CONTRATO') || asiAcharAcao_(props, jar, '/asi/painel', 'getFullContractByBudgetId', 'ASI_ACAO_CONTRATO');
   const pastas = implRaiz_(props);
-  if (!pastas) { props.setProperty('IMPL_ERRO', 'pasta oficial de implantação inacessível nesta conta'); return 0; }
+  if (!pastas) { props.setProperty('IMPL_ERRO', implErroTxt_('pasta oficial de implantação inacessível nesta conta')); return 0; }
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
   const t0 = Date.now(); let feitos = 0;
   fila.forEach(nu => {
@@ -2687,6 +2687,8 @@ function implAutoTentou_(props) {
   try { const sp = f.semPasta.concat(f.noMM), pu = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'), fica = {}; Object.keys(pu).forEach(nu => { if (sp.indexOf(nu) >= 0) fica[nu] = pu[nu]; }); props.setProperty('IMPL_PULOU', JSON.stringify(fica)); } catch (e) {}
 }
 /** v266: motivo de uma proposta ter ficado sem pasta (aparece no _status, sem dado pessoal). */
+/** 1.1.20: erro das pastas com a conta que tentou (o "Acesso negado: DriveApp" é de uma conta do revezamento sem autorização do Drive). */
+function implErroTxt_(e) { let c = ''; try { c = Session.getEffectiveUser().getEmail() || ''; } catch (x) {} return (Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + (c ? ' (conta ' + c + ')' : '') + ': ' + String((e && e.message) || e)).slice(0, 220); }
 function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
 function implUrgentePendente_() {
@@ -4177,7 +4179,7 @@ function valoresDoOrcamento_() {
   const mapaTel = mapaTelDeal_(), dealDoTel = {};
   Object.keys(mapaTel).forEach(t => { dealDoTel[t] = mapaTel[t].deal; });
   try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) { implantacoesAsi_(props, contratos, dealDoTel); try { implRenomearStatus_(props, 80); } catch (e) { Logger.log('Pastas (status): ' + e); } } props.deleteProperty('IMPL_ERRO'); }
-  catch (e) { props.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação (Drive): ' + e); }
+  catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação (Drive): ' + e); }
   const foto = {}; lerFotoFunil_().forEach(r => { foto[String(r[0])] = r; });
   let feitos = asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {};
   const agora = new Date(), inicio = Date.now(), linhas = [];
@@ -9588,7 +9590,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 321;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 322;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10097,8 +10099,9 @@ function movimentaFila_(props, forcar) {
   const pastasParadas = Date.now() - Number(props.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000;
   const pastaPend = o => {   // 1.1.15 (Kalyl 05/12): se a pasta não sai, vira PENDÊNCIA visível nesta aba
     if (o.pasta) return ''; const t = pastaTent[o.nu], m = pastaPulou[o.nu];
-    if (!m && !(t && t.n >= 2) && !pastasParadas) return '';
-    return ' ⚠ PENDÊNCIA: a automação NÃO conseguiu criar a pasta no Drive' + (m ? ' (' + String(m).replace(/^\d{2}\/\d{2} \d{2}:\d{2} /, '') + ')' : pastasParadas ? ' (a leitura do ASI está atrasada)' : '') + (t && t.n ? ` · ${t.n} tentativa(s)` : '') + ' — sem pasta NÃO sobe no MoviMenta. Conferir a proposta no ASI/Planium ou criar a pasta à mão; com a pasta, a automação cadastra sozinha.'; };
+    const ie = props.getProperty('IMPL_ERRO') || '';
+    if (!m && !(t && t.n >= 2) && !pastasParadas && !ie) return '';
+    return ' ⚠ PENDÊNCIA: a automação NÃO conseguiu criar a pasta no Drive' + (m ? ' (' + String(m).replace(/^\d{2}\/\d{2} \d{2}:\d{2} /, '') + ')' : ie ? ' (erro do Drive: ' + ie.slice(0, 120) + ')' : pastasParadas ? ' (a leitura do ASI está atrasada)' : '') + (t && t.n ? ` · ${t.n} tentativa(s)` : '') + ' — sem pasta NÃO sobe no MoviMenta. Conferir a proposta no ASI/Planium ou criar a pasta à mão; com a pasta, a automação cadastra sozinha.'; };
   const mmDestrava = (o, msg) => { const f = String(msg || '').replace(/^faltam dados:\s*/i, '').split(/\s*,\s*/).filter(Boolean), out = [];
     f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push('sem equipe: DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda (até lá não conta na TV nem nos painéis)');
       else if (/^(cpf|cnpj)$/i.test(x)) out.push(o.tipo === 'PME' ? 'sem CNPJ no Planium: conferir a proposta' : (o.pasta ? 'sem CPF na pasta do Drive: conferir a ficha' : 'sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta'));
