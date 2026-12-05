@@ -655,3 +655,11 @@ Correção v273 (commit neste branch):
 - Kalyl: "pode fazer com que fique criada nessa aguardando confirmação do cliente também, isso fica mais real pois a proposta já foi inserida com os documentos".
 - `movimentaFila_` (fonte `_orc_hist`): regex de entrada passa a aceitar `aguardando confirma` além de assinado / aguardando pagamento / processado / autorizado. Pasta (`IMPLANTACAO.statusAsi` já tinha o cód. 6) → depois MoviMenta (Em Análise), com as travas da 1.1.11.
 - Kelly (Vitor, 4841963, R$ 1.043,15): proposta emitida no ASI em 03/12 10:58 (cód. 6), card em Em contrato desde 02/12 15:45. Não estava no MoviMenta → não contou na TV de novembro; e pela data (antes de 05/12) também não conta na de dezembro. Perguntado ao Kalyl se propostas do período de novembro que ficaram fora do MoviMenta entram em dezembro.
+
+## 1.1.17 (319) — 05/12: venda 4841963 (Kelly, Vitor H.) conta como entrada em 05/12
+- Kalyl: "somente essa venda vai valer para dezembro… vamos fingir que essa venda entrou hoje dia 5… deve contar para o dia 5, na tv, no drive e no movimenta". Fechamento de novembro já passou; erro aqui vira erro no fechamento geral.
+- `DATA_VENDA_FIXA = { '4841963': { card: '66162296', dia: '2026-12-05' } }` + `dataVendaFixa_(nu)`:
+  - aba MoviMenta: "Data da proposta" = 05/12 → vai como `dataAssinatura` 05/12 no cadastro da API do MoviMenta (depois da pasta).
+  - régua (`dp`) e TV (`fat` em `painelDadosCalc_`): a data do card 66162296 / da proposta é forçada para 05/12 (não usa a menor data).
+- Drive: a pasta não leva data no nome; sai pela leitura do ASI (cód. 6 já está em `IMPLANTACAO.statusAsi`; 1.1.16 põe na aba).
+- Só essa venda; o resto segue a regra da 1.1.14.

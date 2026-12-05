@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.16 (05/12/2026) — Proposta PF em "Aguardando confirmação do cliente" já entra na aba MoviMenta (pasta no Drive → MoviMenta).
+ * VERSÃO 1.1.17 (05/12/2026) — Venda 4841963 (Kelly, Vitor H.) conta como entrada em 05/12: TV de dezembro, Drive e MoviMenta (data da proposta 05/12). Só ela.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2771,7 +2771,7 @@ function reguaIdx_() {
     const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
-    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), dp: reguaData_(o['Data da proposta']), parado: false };
+    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), dp: dataVendaFixa_(nu) || reguaData_(o['Data da proposta']), parado: false };
     if (et === 'Em contrato') {
       const ant = acao[nu]; let ts = ant && ant[0] === sitHap ? ant[1] : agora;
       if (!ant) { const dp = reguaData_(o['Data da proposta']); ts = dp ? dp.getTime() : agora; }
@@ -2916,6 +2916,7 @@ function painelDadosCalc_(agora, mes) {
     const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;
     let d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]);
     { const xr = reguaIdx_().card[id]; (xr && xr.usa || []).forEach(p => { const dp = mmCad[p.nu] || p.dp; if (dp && !isNaN(dp) && (!d || dp < d)) d = dp; }); }
+    { const fx = Object.keys(DATA_VENDA_FIXA).find(nu => DATA_VENDA_FIXA[nu].card === id || ((reguaIdx_().card[id] || {}).usa || []).some(p => p.nu === nu)); if (fx) d = dataVendaFixa_(fx); }
     if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
     const v = nomeV(f[4]); if (!V[v]) return;
     const val = reguaVal_(f), vid = reguaVid_(f[0]);
@@ -9584,7 +9585,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 318;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 319;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9696,6 +9697,9 @@ const MM_COLS = ['#', 'SITUAÇÃO', 'O que fazer', 'Quem faz', 'Quando', 'Feito?
   'E-mail', 'Telefone', 'Corretor no MoviMenta', 'Pasta no Drive', 'Entrou em', 'Atualizado em', 'Observação', 'ID MoviMenta'];
 const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
+/** 1.1.17 (Kalyl 05/12): fechamento de novembro já passou — esta venda conta como se tivesse entrado em 05/12 (TV, Drive e MoviMenta). Só ela; daqui em diante, fluxo normal. */
+const DATA_VENDA_FIXA = { '4841963': { card: '66162296', dia: '2026-12-05' } };
+const dataVendaFixa_ = nu => DATA_VENDA_FIXA[nu] ? new Date(DATA_VENDA_FIXA[nu].dia + 'T12:00:00-03:00') : null;
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
   excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)', duplicada: '🗑️ EXCLUIR a DUPLICADA do MoviMenta' };
@@ -10155,7 +10159,7 @@ function movimentaFila_(props, forcar) {
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
     const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
-    const dProp = retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
+    const dProp = dataVendaFixa_(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
     put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
