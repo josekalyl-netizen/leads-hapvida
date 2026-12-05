@@ -678,3 +678,9 @@ Correção v273 (commit neste branch):
 - 1.1.19 aplicada às 15:53 (implantação → versão 156; TV ✅). Leitura do ASI voltou (15:56: 720 orçamentos). Kelly 4841963 na aba MoviMenta com Data da proposta 05/12, "Falta cadastrar" (aguardando pasta). Nenhuma proposta antiga de novembro em cód. 6 entrou na aba.
 - Pastas de implantação: "ERRO: Acesso negado: DriveApp." — uma conta do revezamento roda sem autorização do Drive; pastas paradas desde 04/12 11:15.
 - 1.1.20: `implErroTxt_` grava o erro das pastas com data e a conta que tentou; `pastaPend` mostra "⚠ PENDÊNCIA … (erro do Drive: …)" na aba MoviMenta enquanto `IMPL_ERRO` existir (some quando uma rodada cria as pastas).
+
+## 1.2.1 (323) — 05/12: a venda da Kelly é a 4844911
+- Conferência 16:18: kalylsoarescorporativo@ e josekalyl@ rodam o script sem pedir autorização (Kalyl testou). Pastas voltaram a rodar (16:10: 4 atualizadas); a mensagem "Acesso negado: DriveApp" ainda é a antiga (sem conta) — falta testar automacao@.
+- Kelly: a pasta da 4841963 não saiu porque o ASI devolve outro orçamento: 4844911, criado em 04/12 16:37, mesmo telefone e valor (R$ 1.043,15), titular Kelly, situação "Em digitação pela Concessionária" (cód. 11). A 4841963 (titular Patricia, cód. 6) foi substituída.
+- `DATA_VENDA_FIXA` passa para a 4844911 (card 66162296, dia 05/12). Novo `MM_SUBSTITUIDA = { '4841963': '4844911' }`: fora da régua, da aba MoviMenta (fontes `_orc_hist` e linhas antigas) e do MoviMenta.
+- Fonte `_orc_hist` da aba MoviMenta: aceita também "Em digitação pela Concessionária", com a mesma trava de data (só de 05/12 em diante, ou `DATA_VENDA_FIXA`).

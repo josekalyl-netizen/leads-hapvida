@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.20 (05/12/2026) — Erro das pastas no Drive mostra qual conta falhou e vira PENDÊNCIA na aba MoviMenta.
+ * VERSÃO 1.2.1 (05/12/2026) — Venda da Kelly (Vitor H.) é a proposta 4844911 (refeita em 04/12); conta em 05/12. A 4841963 (substituída) sai do fluxo.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2770,7 +2770,7 @@ function reguaIdx_() {
   let acao = {}; try { acao = JSON.parse(props.getProperty('REGUA_ACAO') || '{}'); } catch (e) {}
   const acaoNova = {}, agora = Date.now(), D7 = 7 * 86400000;
   movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => {
-    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;
+    const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_SUBSTITUIDA[nu] || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
     const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), dp: dataVendaFixa_(nu) || reguaData_(o['Data da proposta']), parado: false };
@@ -9590,7 +9590,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 322;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 323;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9704,7 +9704,9 @@ const MM_C = {}; MM_COLS.forEach((c, i) => { MM_C[c] = i; });
 const MM_LARG = [40, 230, 380, 150, 100, 70, 95, 100, 50, 260, 95, 110, 150, 150, 110, 80, 115, 260, 95, 55, 230, 120, 210, 120, 220, 200, 110, 110, 320, 290];
 /** 1.1.17 (Kalyl 05/12): fechamento de novembro já passou — esta venda conta como se tivesse entrado em 05/12 (TV, Drive e MoviMenta). Só ela; daqui em diante, fluxo normal. */
 const MM_REGRA_ACEITE_DESDE = new Date('2026-12-05T00:00:00-03:00').getTime();   // 1.1.19: regra dos 7 dias sem aceite vale para proposta de 05/12 em diante
-const DATA_VENDA_FIXA = { '4841963': { card: '66162296', dia: '2026-12-05' } };
+const DATA_VENDA_FIXA = { '4844911': { card: '66162296', dia: '2026-12-05' } };   // 1.1.21: a venda da Kelly é a 4844911 (refeita em 04/12, mesmo telefone e valor)
+/** 1.1.21: proposta substituída por outra do mesmo cliente → não entra na aba MoviMenta, nem nas contas, nem vai ao MoviMenta. */
+const MM_SUBSTITUIDA = { '4841963': '4844911' };
 const dataVendaFixa_ = nu => DATA_VENDA_FIXA[nu] ? new Date(DATA_VENDA_FIXA[nu].dia + 'T12:00:00-03:00') : null;
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
@@ -10211,9 +10213,9 @@ function movimentaFila_(props, forcar) {
 
   { const jaH = {}; linhas.forEach(l => { jaH[l[MM_C['Nº proposta']]] = 1; });
     const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });
-    ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando confirma|aguardando pagamento|assinado|processad|autorizad/.test(stS)) return;   // 1.1.16: + Aguardando confirmação do cliente (Kalyl 05/12) jaH[nu] = 1;
+    ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || MM_SUBSTITUIDA[nu] || !/aguardando confirma|em digitacao pela concession|aguardando pagamento|assinado|processad|autorizad/.test(stS)) return;   // 1.1.16: + Aguardando confirmação do cliente (Kalyl 05/12) jaH[nu] = 1;
       const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
-      if (/aguardando confirma/.test(stS) && !DATA_VENDA_FIXA[nu] && !(d0 && d0.getTime() >= new Date('2026-12-05T00:00:00-03:00').getTime())) { delete jaH[nu]; return; }   // 1.1.18: cód. 6 só de 05/12 em diante (as antigas de novembro NÃO vão ao MoviMenta)
+      if (/aguardando confirma|em digitacao pela concession/.test(stS) && !DATA_VENDA_FIXA[nu] && !(d0 && d0.getTime() >= new Date('2026-12-05T00:00:00-03:00').getTime())) { delete jaH[nu]; return; }   // 1.1.18: cód. 6 só de 05/12 em diante (as antigas de novembro NÃO vão ao MoviMenta)
       const card = cardDoCliente_(nu, r[3] || r[2], r[8]).card || telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;
       monta({ nu, tipo: 'PF', cli: txt(r[8]) || (f ? String(f[1] || '').split('|')[0].trim() : ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
         alvo: /processad|autorizad/.test(stS) ? 'Implantada' : 'Em Análise', vig: '', plano: '', valor: Number(r[6]) || '', vidas: card ? vid(card) || '' : '', pasta: '', outra: !!outra[nu], data: d0, obs: 'No ASI · a pasta no Drive é criada sozinha' }); }); }
@@ -10222,7 +10224,7 @@ function movimentaFila_(props, forcar) {
     monta({ nu: 'Planium ' + x.id, tipo: 'PME', cli: x.cli, equipe: '', vend: '(conferir)', sitHap: 'em digitação no Planium' + (x.data ? ' desde ' + x.data : ''), alvo: 'Em Análise', vig: '', plano: '', valor: '', vidas: x.vidas, pasta: '', outra: false, digitando: true }); }); } catch (e) {}
 
   const ja = {}; linhas.forEach(l => { ja[l[MM_C['Nº proposta']]] = 1; });
-  Object.keys(atual).concat(Object.keys(seed), Object.keys(pend)).forEach(nu => { if (ja[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1;
+  Object.keys(atual).concat(Object.keys(seed), Object.keys(pend)).forEach(nu => { if (MM_SUBSTITUIDA[nu] || ja[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1;
     const a = atual[nu] || {}, s = seed[nu] || {}, sitS = semAcento_(txt(a['Situação na Hapvida'] || s['Situação na operadora'])), alvo0 = txt(a['Lançar como'] || a['Lançar no MoviMenta como']);
     monta({ nu, tipo: txt(a['Tipo'] || s['Tipo']) || (/\(PME\)/.test(txt((pend[nu] || {}).cli)) ? 'PME' : ''), cli: txt(a['Cliente'] || s['Cliente']) || txt((pend[nu] || {}).cli), equipe: txt(a['Equipe']), vend: '', sitHap: txt(a['Situação na Hapvida'] || s['Situação na operadora']),
       alvo: alvo0 || (/processad|autorizad|implantad/.test(sitS) ? 'Implantada' : 'Em Análise'), vig: txt(a['Vigência / implantação']), outra: /outra promotoria/i.test(txt(a['SITUAÇÃO'])),
