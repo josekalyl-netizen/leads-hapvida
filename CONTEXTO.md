@@ -650,3 +650,8 @@ Correção v273 (commit neste branch):
 - `rodar`: se `ASI_ULTIMA` tem mais de 2 h, `valoresDoOrcamento_` roda logo no início (t0 < 40 s, só bloqueia com `cotaRecusada_`).
 - Aba MoviMenta (`movimentaFila_`): linha "Falta cadastrar" sem pasta mostra "⚠ PENDÊNCIA: a automação NÃO conseguiu criar a pasta no Drive (motivo · nº de tentativas) — sem pasta NÃO sobe no MoviMenta…" quando: `IMPL_PULOU` tem motivo, `IMPL_AUTO_TENT` ≥ 2 tentativas, ou a leitura do ASI está atrasada (> 2 h). Vale para PF e PME. Texto antigo "se for urgente cadastra antes" removido (desde 1.1.11 nunca sobe sem pasta).
 - Visto: proposta PF em "Aguardando Confirmação do Cliente" (cód. 6) não entra na aba MoviMenta (só a partir de Assinado/Aguardando pagamento/Processado); na TV conta pelo card em Em contrato. Perguntado ao Kalyl se deve entrar já no cód. 6.
+
+## 1.1.16 (318) — 05/12: "Aguardando confirmação do cliente" já entra na aba MoviMenta
+- Kalyl: "pode fazer com que fique criada nessa aguardando confirmação do cliente também, isso fica mais real pois a proposta já foi inserida com os documentos".
+- `movimentaFila_` (fonte `_orc_hist`): regex de entrada passa a aceitar `aguardando confirma` além de assinado / aguardando pagamento / processado / autorizado. Pasta (`IMPLANTACAO.statusAsi` já tinha o cód. 6) → depois MoviMenta (Em Análise), com as travas da 1.1.11.
+- Kelly (Vitor, 4841963, R$ 1.043,15): proposta emitida no ASI em 03/12 10:58 (cód. 6), card em Em contrato desde 02/12 15:45. Não estava no MoviMenta → não contou na TV de novembro; e pela data (antes de 05/12) também não conta na de dezembro. Perguntado ao Kalyl se propostas do período de novembro que ficaram fora do MoviMenta entram em dezembro.
