@@ -684,3 +684,9 @@ Correção v273 (commit neste branch):
 - Kelly: a pasta da 4841963 não saiu porque o ASI devolve outro orçamento: 4844911, criado em 04/12 16:37, mesmo telefone e valor (R$ 1.043,15), titular Kelly, situação "Em digitação pela Concessionária" (cód. 11). A 4841963 (titular Patricia, cód. 6) foi substituída.
 - `DATA_VENDA_FIXA` passa para a 4844911 (card 66162296, dia 05/12). Novo `MM_SUBSTITUIDA = { '4841963': '4844911' }`: fora da régua, da aba MoviMenta (fontes `_orc_hist` e linhas antigas) e do MoviMenta.
 - Fonte `_orc_hist` da aba MoviMenta: aceita também "Em digitação pela Concessionária", com a mesma trava de data (só de 05/12 em diante, ou `DATA_VENDA_FIXA`).
+
+## 1.2.2 (324) — 05/12: proposta atrasada não conta no mês novo
+- Kalyl: "se você subir proposta atrasada, não é para contar para esse mês, a não ser aquela da Kelly… fora isso, só vale se for venda inserida de hoje em diante".
+- Brecha achada: card SEM proposta na régua (ex.: as ~25 antigas em cód. 6 que não entram na aba) contava pela data em que o card entrou em Em contrato — se a vendedora mover agora, contaria em dezembro.
+- `painelDadosCalc_` (`fat`): novo `orcCard` (card → nº válido em `_orcamentos` → data mais antiga do orçamento em `_orc_hist`, ou cadastro no MoviMenta). A data da venda é a menor entre card, régua e `orcCard`; depois a exceção `DATA_VENDA_FIXA` (Kelly 4844911 = 05/12). `MM_SUBSTITUIDA` ignorada.
+- "Implantados no mês" continua pela data de implantação (regra combinada).

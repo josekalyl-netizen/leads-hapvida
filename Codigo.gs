@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.1 (05/12/2026) — Venda da Kelly (Vitor H.) é a proposta 4844911 (refeita em 04/12); conta em 05/12. A 4841963 (substituída) sai do fluxo.
+ * VERSÃO 1.2.2 (05/12/2026) — TV: proposta atrasada (emitida antes de 05/12) não conta em dezembro, mesmo se o card andar agora; só a da Kelly (4844911) vale em 05/12.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2916,11 +2916,15 @@ function painelDadosCalc_(agora, mes) {
   const entrouEI = {};
   lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]); if (k !== 'Em contrato' && k !== 'Implantado' && !/pos.?venda|pago/.test(semAcento_(m[4]))) return; const d = dataMov(m[0]), id = String(m[1]); if (d && !isNaN(d) && (!entrouEI[id] || d < entrouEI[id])) entrouEI[id] = d; });
   const mmCad = {}; try { const ab = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE); if (ab && ab.getLastRow() > 1) ab.getRange(2, 1, ab.getLastRow() - 1, 2).getValues().forEach(r => { const nu = String(r[0]).replace(/\.0+$/, '').trim(), d = r[1] instanceof Date ? r[1] : null; if (nu && d && (!mmCad[nu] || d < mmCad[nu])) mmCad[nu] = d; }); } catch (e) {}
+  const orcCard = {}; try { const ss = SpreadsheetApp.getActive(), crd = {}, ah = ss.getSheetByName(ABA_ORC_HIST), ao = ss.getSheetByName(ABA_ORC);
+    if (ah && ah.getLastRow() > 1) ah.getRange(2, 1, ah.getLastRow() - 1, 8).getValues().forEach(r => { const nu = String(r[7] || '').trim(), dd = r[1] instanceof Date ? r[1] : reguaData_(r[1]); if (nu && dd && (!crd[nu] || dd < crd[nu])) crd[nu] = dd; });
+    if (ao && ao.getLastRow() > 1) ao.getRange(2, 1, ao.getLastRow() - 1, 8).getValues().forEach(r => { const cid = String(r[7] || '').replace(/\.0+$/, '').trim(), nu = String(r[3] || '').trim(); if (!cid || !nu || MM_SUBSTITUIDA[nu]) return; const dd = mmCad[nu] || crd[nu]; if (dd && (!orcCard[cid] || dd < orcCard[cid])) orcCard[cid] = dd; }); } catch (e) {}
   foto.forEach(f => {
     const id = String(f[0]); if (/perdid/i.test(String(f[6] || ''))) return;
     const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;
     let d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]);
     { const xr = reguaIdx_().card[id]; (xr && xr.usa || []).forEach(p => { const dp = mmCad[p.nu] || p.dp; if (dp && !isNaN(dp) && (!d || dp < d)) d = dp; }); }
+    if (orcCard[id] && (!d || orcCard[id] < d)) d = orcCard[id];   // 1.2.2: card sem proposta na régua → data da proposta do ASI (atrasada não conta no mês novo)
     { const fx = Object.keys(DATA_VENDA_FIXA).find(nu => DATA_VENDA_FIXA[nu].card === id || ((reguaIdx_().card[id] || {}).usa || []).some(p => p.nu === nu)); if (fx) d = dataVendaFixa_(fx); }
     if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
     const v = nomeV(f[4]); if (!V[v]) return;
@@ -9590,7 +9594,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 323;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 324;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
