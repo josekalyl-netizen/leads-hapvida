@@ -1,4 +1,4 @@
-# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.18)
+# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.19)
 
 Leia este arquivo primeiro. O histórico completo de cada mudança está no `CONTEXTO.md`; instalação e configuração, no `LEIA-ME.md`.
 
@@ -20,7 +20,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
 9. Respostas ao Kalyl: português, curtas, numeradas.
 
 ## 3. Versão (formato novo, pedido do Kalyl)
-- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **320 = 1.1.18**.
+- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **321 = 1.1.19**.
 - O que aparece para as pessoas sai de `versaoTxt_(n)`: A.B.C — C de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. (322 = 1.1.20 · 323 = 1.2.1 · 383 = 2.1.1)
 - A cada versão: `VERSAO_CODIGO` +1 e trocar a linha `* VERSÃO A.B.C (data) — …` do cabeçalho.
 - Não pôr mais histórico "vNNN" nos comentários do código (limpeza de 04/12): o histórico vai só no `CONTEXTO.md`.
@@ -49,6 +49,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
   - Fora do projeto: card no PipeRun em Em contrato / Implantado / ganho → conta na TV (pela data da etapa ou do ganho). Pasta e MoviMenta ficam com o adm humano.
   - Implantado conta pela data em que foi implantado (Processado no ASI / implantada no Planium), não pela vigência.
   - Proposta PF parada há mais de 7 dias sai das contas; **PME nunca sai por isso**.
+  - (1.1.16–1.1.19) PF em "Aguardando confirmação do cliente" entra no fluxo (pasta → MoviMenta) se for de 05/12 em diante; 7 dias sem aceite → sai das contas e tarefa CANCELAR no MoviMenta (se não subiu, não sobe). Antigas de novembro em cód. 6: fora, não sobem. Kelly 4841963 = entrada em 05/12 (`DATA_VENDA_FIXA`).
   - (1.1.14) Contrato + Impl. conta no mês da PROPOSTA (cadastro no MoviMenta / data da proposta), não no dia em que o card andou: o que contou em novembro não conta de novo em dezembro.
   - MoviMenta em dezembro é só conferência (exportação na pasta → diferença por equipe no `_status`).
 

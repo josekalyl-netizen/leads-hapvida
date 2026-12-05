@@ -667,3 +667,9 @@ Correção v273 (commit neste branch):
 ## 1.1.18 (320) — 05/12: trava da 1.1.16 (só de 05/12 em diante)
 - Conferência "tem mais alguma venda que não subiu?": no `_orc_hist` há ~25 propostas PF de out–nov ainda em "Aguardando confirmação do cliente" (cliente nunca assinou) e 15 "Sem status" de 02/12 (R$ 240,86 cada, uma série de orçamentos). A 1.1.16 levaria as de cód. 6 para a aba MoviMenta → pasta → cadastro com data de NOVEMBRO (fechamento já passou).
 - Correção: cód. 6 só entra na aba MoviMenta se o orçamento é de 05/12 em diante, ou se está em `DATA_VENDA_FIXA` (4841963). Assinado / Aguardando pagamento / Processado / Autorizado seguem como antes.
+
+## 1.1.19 (321) — 05/12: 7 dias sem aceite do cliente → fora das contas + cancelar no MoviMenta
+- Kalyl: "daqui em diante tudo que entrar no sistema entra pra contagem e fluxo… se ficar mais de 7 dias sem ser dado aceite pelo cliente você vai tirar do cálculo, e mandar cancelar no MoviMenta… de forma retroativa não daria certo". As ~25 antigas de novembro em cód. 6 ficam de fora (não contam, não sobem). Kelly (4841963) conta como entrada em 05/12 (1.1.17).
+- `reguaIdx_`: proposta PF em "Aguardando confirmação do cliente" com início (máx. entre quando a situação foi vista e a Data da proposta) ≥ 05/12 (`MM_REGRA_ACEITE_DESDE`) e há mais de 7 dias → `parado` (sai da TV/painéis, mesmo se o card andou) e `R.semAceite[nu]`.
+- Aba MoviMenta: já no MoviMenta → "🔁 Falta marcar Cancelada" com o motivo (ou cola o link e a automação cancela); ainda não subiu → nova situação "⛔ Não sobe — 7 dias sem aceite do cliente" (sem tarefa; não vai à API). Se o cliente aceitar (a situação muda), volta sozinha para o fluxo.
+- `mmBaseCiclo_` (extras): ignora "sem aceite".
