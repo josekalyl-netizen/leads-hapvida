@@ -690,3 +690,8 @@ Correção v273 (commit neste branch):
 - Brecha achada: card SEM proposta na régua (ex.: as ~25 antigas em cód. 6 que não entram na aba) contava pela data em que o card entrou em Em contrato — se a vendedora mover agora, contaria em dezembro.
 - `painelDadosCalc_` (`fat`): novo `orcCard` (card → nº válido em `_orcamentos` → data mais antiga do orçamento em `_orc_hist`, ou cadastro no MoviMenta). A data da venda é a menor entre card, régua e `orcCard`; depois a exceção `DATA_VENDA_FIXA` (Kelly 4844911 = 05/12). `MM_SUBSTITUIDA` ignorada.
 - "Implantados no mês" continua pela data de implantação (regra combinada).
+
+## Conferência 05/12 16:48 + 1.2.3 (325)
+- 1.2.2 aplicada às 16:29 (TVs na versão 158 ✅; o PUT da implantação pela conta da vez deu 403, mas outra conta atualizou o link).
+- Aba MoviMenta: 4841963 saiu; 4844911 (Kelly, Consolação/Vitor) entrou com Data da proposta 05/12, "Falta cadastrar", já com pasta (sem pendência) → a API cadastra na próxima leva com dataAssinatura 05/12.
+- Pastas rodando (16:40). O "ERRO: Acesso negado: DriveApp." do _status era antigo e não saía porque só `valoresDoOrcamento_` apagava `IMPL_ERRO`. 1.2.3: `implantacoesAsi_` apaga `IMPL_ERRO` ao terminar bem.

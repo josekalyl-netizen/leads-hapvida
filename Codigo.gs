@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.2 (05/12/2026) — TV: proposta atrasada (emitida antes de 05/12) não conta em dezembro, mesmo se o card andar agora; só a da Kelly (4844911) vale em 05/12.
+ * VERSÃO 1.2.3 (05/12/2026) — Pastas: rodada que termina bem apaga o erro antigo ("Acesso negado" que ficava preso no _status).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2630,6 +2630,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     feitos++;
   });
   props.setProperty('IMPL_RESUMO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${feitos} pasta(s) atualizada(s) · ${Object.keys(est).length} cliente(s) no total`);
+  props.deleteProperty('IMPL_ERRO');   // 1.2.3: rodada de pastas que terminou bem apaga o erro antigo
   return feitos;
 }
 
@@ -9594,7 +9595,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 324;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 325;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
