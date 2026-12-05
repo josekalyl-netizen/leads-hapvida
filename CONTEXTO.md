@@ -644,3 +644,9 @@ Correção v273 (commit neste branch):
   - Raul (Wanderleia, PME 1264886, R$ 188,08): emitida no Planium 04/12 15:33, já no MoviMenta (Em Análise) e com pasta → contou em novembro (depois da exportação).
 - Correção em `painelDadosCalc_` (bloco `fat`): para card com proposta na régua, a data vale a MENOR entre a do card e a da proposta — `_mm_base` "Cadastrada em" (prova de que contou em novembro) ou "Data da proposta" da aba MoviMenta (novo campo `dp` em `reguaIdx_`).
 - Venda de verdade de dezembro (proposta de 05/12 em diante) continua contando normal; "Implantados no mês" segue pela data de implantação.
+
+## 1.1.15 (317) — 05/12: pasta no Drive que não sai vira pendência; leitura do ASI com prioridade
+- Achado ao conferir o fluxo (Kalyl 05/12): "Pastas de implantação" e "Assistente de Vendas (valores)" parados desde 04/12 (07:39 / 11:15). `valoresDoOrcamento_` (lê o ASI e chama `implantacoesAsi_`, que cria as pastas) fica no fim da rodada com `t0 < 180 s` e não era alcançada; sem `ASI_ERRO` (não falhava, só não rodava).
+- `rodar`: se `ASI_ULTIMA` tem mais de 2 h, `valoresDoOrcamento_` roda logo no início (t0 < 40 s, só bloqueia com `cotaRecusada_`).
+- Aba MoviMenta (`movimentaFila_`): linha "Falta cadastrar" sem pasta mostra "⚠ PENDÊNCIA: a automação NÃO conseguiu criar a pasta no Drive (motivo · nº de tentativas) — sem pasta NÃO sobe no MoviMenta…" quando: `IMPL_PULOU` tem motivo, `IMPL_AUTO_TENT` ≥ 2 tentativas, ou a leitura do ASI está atrasada (> 2 h). Vale para PF e PME. Texto antigo "se for urgente cadastra antes" removido (desde 1.1.11 nunca sobe sem pasta).
+- Visto: proposta PF em "Aguardando Confirmação do Cliente" (cód. 6) não entra na aba MoviMenta (só a partir de Assinado/Aguardando pagamento/Processado); na TV conta pelo card em Em contrato. Perguntado ao Kalyl se deve entrar já no cód. 6.

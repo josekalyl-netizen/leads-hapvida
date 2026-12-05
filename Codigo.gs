@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.14 (05/12/2026) — TV de dezembro: venda conta no mês da proposta (cadastro no MoviMenta ou data da proposta), não no dia em que o card andou; o que já contou em novembro não conta de novo.
+ * VERSÃO 1.1.15 (05/12/2026) — Pastas no Drive: leitura do ASI atrasada vira a 1ª coisa da rodada; pasta que não sai vira PENDÊNCIA na aba MoviMenta (sem pasta não sobe).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -359,6 +359,8 @@ function rodar() {
     try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
+    try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
+    catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Implantação urgente: ' + e); }
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }
@@ -9582,7 +9584,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 316;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 317;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10083,6 +10085,12 @@ function movimentaFila_(props, forcar) {
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
   const MM_API_ERR = mmJson_(props, 'MM_API_ERR');
 
+  let pastaTent = {}, pastaPulou = {}; try { pastaTent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); pastaPulou = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {}
+  const pastasParadas = Date.now() - Number(props.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000;
+  const pastaPend = o => {   // 1.1.15 (Kalyl 05/12): se a pasta não sai, vira PENDÊNCIA visível nesta aba
+    if (o.pasta) return ''; const t = pastaTent[o.nu], m = pastaPulou[o.nu];
+    if (!m && !(t && t.n >= 2) && !pastasParadas) return '';
+    return ' ⚠ PENDÊNCIA: a automação NÃO conseguiu criar a pasta no Drive' + (m ? ' (' + String(m).replace(/^\d{2}\/\d{2} \d{2}:\d{2} /, '') + ')' : pastasParadas ? ' (a leitura do ASI está atrasada)' : '') + (t && t.n ? ` · ${t.n} tentativa(s)` : '') + ' — sem pasta NÃO sobe no MoviMenta. Conferir a proposta no ASI/Planium ou criar a pasta à mão; com a pasta, a automação cadastra sozinha.'; };
   const mmDestrava = (o, msg) => { const f = String(msg || '').replace(/^faltam dados:\s*/i, '').split(/\s*,\s*/).filter(Boolean), out = [];
     f.forEach(x => { if (/equipe|corretor/i.test(x)) out.push('sem equipe: DEFINIR QUAL É A EQUIPE — o Kalyl diz de quem é a venda (até lá não conta na TV nem nos painéis)');
       else if (/^(cpf|cnpj)$/i.test(x)) out.push(o.tipo === 'PME' ? 'sem CNPJ no Planium: conferir a proposta' : (o.pasta ? 'sem CPF na pasta do Drive: conferir a ficha' : 'sem pasta no Drive (sem CPF): cadastrar à mão no MoviMenta'));
@@ -10094,8 +10102,8 @@ function movimentaFila_(props, forcar) {
       else out.push('falta ' + x); });
     if (!f.length && msg) out.push('o envio automático deu erro (' + String(msg).slice(0, 60) + ') — cadastrar à mão ou esperar a próxima tentativa');
     if (o.tipo === 'PF' && !o.pasta) {
-      const eq = out.filter(x => /^sem equipe/.test(x));
-      return ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha. Se for urgente (Hapvida já processou ou a pasta demorar ~2h), cadastra antes e a pasta vira a 1ª prioridade.' + (eq.length ? ' ⚠ Única coisa que trava: ' + eq.join('') + '.' : ' Não precisa fazer nada.'); }
+      const eq = out.filter(x => /^sem equipe/.test(x)), pp = pastaPend(o);
+      return (pp || ' ⏳ SOBE SOZINHO: a automação cria a pasta no Drive (tenta a cada 30 min, sem limite) e com ela vêm e-mail, telefone, CPF, plano e vidas — depois cadastra no MoviMenta sozinha (nunca antes da pasta).') + (eq.length ? ' ⚠ Também trava: ' + eq.join('') + '.' : pp ? '' : ' Não precisa fazer nada.'); }
     return out.length ? ' ⚠ NÃO SOBE SOZINHO — ' + out.join(' · ') + '. Depois disso a automação cadastra sozinha (ou cadastre à mão e marque Feito ✔).' : ''; };
   const uniDeReg = reg => (CFG.UNIDADES || []).find(u => semAcento_(u.registro || u.nome) === semAcento_(reg) || semAcento_(u.nome) === semAcento_(reg)) || null;
   const vigTxt = (alvo, vig) => alvo === 'Implantada' ? ` (vigência ${vig && vig !== '(data do dia)' ? vig : 'data do dia'})` : '';
@@ -10134,7 +10142,7 @@ function movimentaFila_(props, forcar) {
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
-        + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : o.tipo === 'PF' && !o.pasta ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ''),
+        + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : !o.pasta ? (pastaPend(o) || (o.tipo === 'PF' ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ' · ⏳ aguardando a pasta no Drive (a automação cria) — depois cadastra sozinha.')) : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
       [MM_SIT.cancelar]: MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),

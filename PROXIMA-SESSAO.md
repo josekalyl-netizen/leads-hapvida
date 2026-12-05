@@ -1,4 +1,4 @@
-# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.14)
+# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.15)
 
 Leia este arquivo primeiro. O histórico completo de cada mudança está no `CONTEXTO.md`; instalação e configuração, no `LEIA-ME.md`.
 
@@ -20,7 +20,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
 9. Respostas ao Kalyl: português, curtas, numeradas.
 
 ## 3. Versão (formato novo, pedido do Kalyl)
-- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **316 = 1.1.14**.
+- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **317 = 1.1.15**.
 - O que aparece para as pessoas sai de `versaoTxt_(n)`: A.B.C — C de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. (322 = 1.1.20 · 323 = 1.2.1 · 383 = 2.1.1)
 - A cada versão: `VERSAO_CODIGO` +1 e trocar a linha `* VERSÃO A.B.C (data) — …` do cabeçalho.
 - Não pôr mais histórico "vNNN" nos comentários do código (limpeza de 04/12): o histórico vai só no `CONTEXTO.md`.
@@ -53,7 +53,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
   - MoviMenta em dezembro é só conferência (exportação na pasta → diferença por equipe no `_status`).
 
 ### MoviMenta (travas da 1.1.11 — "isso não pode acontecer de jeito nenhum")
-- Nunca sobe sem pasta no Drive (nem urgente). Nunca o mesmo nº 2x (`MM_POSTADOS` + base exportada). Nome = nome completo da pasta (≥ 2 palavras).
+- Nunca sobe sem pasta no Drive (nem urgente). Pasta que não sai (motivo, 2+ tentativas ou ASI atrasado > 2 h) → "⚠ PENDÊNCIA" na coluna O que fazer da aba MoviMenta (1.1.15). Nunca o mesmo nº 2x (`MM_POSTADOS` + base exportada). Nome = nome completo da pasta (≥ 2 palavras).
 - Outra promotoria que entrar → tarefa "🗑️ EXCLUIR do MoviMenta" no topo da aba MoviMenta; sai da TV; pasta vai para "NÃO CADASTRAR — outra promotoria".
 - Duplicada → tarefa "🗑️ EXCLUIR a DUPLICADA do MoviMenta" (diz qual registro excluir e qual manter).
 
