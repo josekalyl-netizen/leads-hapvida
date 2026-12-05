@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.13 (04/12/2026) — Plantão: lead que chegou desde o início do plantão e está parado em Novo lead com outra vendedora passa para os plantonistas (rodízio, nota no card).
+ * VERSÃO 1.1.14 (05/12/2026) — TV de dezembro: venda conta no mês da proposta (cadastro no MoviMenta ou data da proposta), não no dia em que o card andou; o que já contou em novembro não conta de novo.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2769,7 +2769,7 @@ function reguaIdx_() {
     const nu = String(o['Nº proposta'] || '').trim(); if (!nu || MM_CANCELADA_INFORMADA[nu] || /repetida|mesmo cliente j|outra promotoria/i.test(String(o['SITUAÇÃO'] || ''))) return;
     const sitHap = String(o['Situação na Hapvida'] || '').trim(), et = reguaEtHap_(sitHap); if (!et) return;
     const X = cardIdx_(), card = cardNu[nu] || (X.porOrc[nu] || {}).card || cardDoCliente_(nu, o['Telefone'], o['Cliente']).card;
-    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), parado: false };
+    const p = { nu, tipo: String(o['Tipo'] || ''), sitHap, et, pag: reguaPag_(sitHap), val: num(o['Valor mensal']), vid: Math.max(0, Math.round(num(o['Vidas']))), vig: reguaData_(o['Vigência / implantação']), data: criada[nu] || reguaData_(plCriada[nu]) || (String(o['Tipo'] || '') === 'PME' ? reguaData_(o['Data da proposta']) : null), dp: reguaData_(o['Data da proposta']), parado: false };
     if (et === 'Em contrato') {
       const ant = acao[nu]; let ts = ant && ant[0] === sitHap ? ant[1] : agora;
       if (!ant) { const dp = reguaData_(o['Data da proposta']); ts = dp ? dp.getTime() : agora; }
@@ -2908,10 +2908,13 @@ function painelDadosCalc_(agora, mes) {
 
   const entrouEI = {};
   lerMovimentos_().forEach(m => { const k = etapaChave_(m[4]); if (k !== 'Em contrato' && k !== 'Implantado' && !/pos.?venda|pago/.test(semAcento_(m[4]))) return; const d = dataMov(m[0]), id = String(m[1]); if (d && !isNaN(d) && (!entrouEI[id] || d < entrouEI[id])) entrouEI[id] = d; });
+  const mmCad = {}; try { const ab = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE); if (ab && ab.getLastRow() > 1) ab.getRange(2, 1, ab.getLastRow() - 1, 2).getValues().forEach(r => { const nu = String(r[0]).replace(/\.0+$/, '').trim(), d = r[1] instanceof Date ? r[1] : null; if (nu && d && (!mmCad[nu] || d < mmCad[nu])) mmCad[nu] = d; }); } catch (e) {}
   foto.forEach(f => {
     const id = String(f[0]); if (/perdid/i.test(String(f[6] || ''))) return;
     const ef = etR(f); if (ef !== 'Em contrato' && ef !== 'Implantado') return;
-    const d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]); if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
+    let d = entrouEI[id] || HAPD[id] || PLD[id] || dataMov(f[8]);
+    { const xr = reguaIdx_().card[id]; (xr && xr.usa || []).forEach(p => { const dp = mmCad[p.nu] || p.dp; if (dp && !isNaN(dp) && (!d || dp < d)) d = dp; }); }
+    if (!d || isNaN(d) || cicloImpl_(d).chave !== cicloAgora.chave) return;
     const v = nomeV(f[4]); if (!V[v]) return;
     const val = reguaVal_(f), vid = reguaVid_(f[0]);
     V[v].fat[0]++; V[v].fat[1] += val; V[v].fat[2] += vid;
@@ -9579,7 +9582,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 315;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 316;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

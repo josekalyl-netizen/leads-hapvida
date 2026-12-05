@@ -1,4 +1,4 @@
-# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.13)
+# Passagem para a próxima sessão — Leads GNDI (atualizado em 04/12/2026, versão 1.1.14)
 
 Leia este arquivo primeiro. O histórico completo de cada mudança está no `CONTEXTO.md`; instalação e configuração, no `LEIA-ME.md`.
 
@@ -20,7 +20,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
 9. Respostas ao Kalyl: português, curtas, numeradas.
 
 ## 3. Versão (formato novo, pedido do Kalyl)
-- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **315 = 1.1.13**.
+- `VERSAO_CODIGO` é inteiro e só cresce (a atualização automática compara números). Hoje: **316 = 1.1.14**.
 - O que aparece para as pessoas sai de `versaoTxt_(n)`: A.B.C — C de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. (322 = 1.1.20 · 323 = 1.2.1 · 383 = 2.1.1)
 - A cada versão: `VERSAO_CODIGO` +1 e trocar a linha `* VERSÃO A.B.C (data) — …` do cabeçalho.
 - Não pôr mais histórico "vNNN" nos comentários do código (limpeza de 04/12): o histórico vai só no `CONTEXTO.md`.
@@ -49,6 +49,7 @@ Leia este arquivo primeiro. O histórico completo de cada mudança está no `CON
   - Fora do projeto: card no PipeRun em Em contrato / Implantado / ganho → conta na TV (pela data da etapa ou do ganho). Pasta e MoviMenta ficam com o adm humano.
   - Implantado conta pela data em que foi implantado (Processado no ASI / implantada no Planium), não pela vigência.
   - Proposta PF parada há mais de 7 dias sai das contas; **PME nunca sai por isso**.
+  - (1.1.14) Contrato + Impl. conta no mês da PROPOSTA (cadastro no MoviMenta / data da proposta), não no dia em que o card andou: o que contou em novembro não conta de novo em dezembro.
   - MoviMenta em dezembro é só conferência (exportação na pasta → diferença por equipe no `_status`).
 
 ### MoviMenta (travas da 1.1.11 — "isso não pode acontecer de jeito nenhum")

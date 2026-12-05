@@ -636,3 +636,11 @@ Correção v273 (commit neste branch):
 - `_status` "Plantão": 0 movido(s) — não havia lead parado em Novo lead com outra vendedora.
 - Victor: 337 de 337 redistribuídos, 0 na fila, 11 implantados ficam com ele.
 - Base MoviMenta (18:50): Consolação R$ 47.689,35 · Mogi R$ 51.635,01 · Gileade R$ 2.071,21.
+
+## 1.1.14 (316) — 05/12: TV de dezembro sem contar de novo o que foi de novembro
+- Kalyl (foto da TV 05/12 15:22): Vitor H. com 1 proposta R$ 269,83 e Wanderleia com 1 na TV de dezembro.
+- Causa: o "Contrato + Impl." do mês usava a data em que o card ENTROU em Em contrato/Implantado. A régua (`reguaPipeRun_`) levou hoje para Em contrato cards de propostas de novembro:
+  - Leidiane (Vitor, 4833912, R$ 269,83): cadastrada no MoviMenta 03/12 17:08 → já contou em novembro.
+  - Raul (Wanderleia, PME 1264886, R$ 188,08): emitida no Planium 04/12 15:33, já no MoviMenta (Em Análise) e com pasta → contou em novembro (depois da exportação).
+- Correção em `painelDadosCalc_` (bloco `fat`): para card com proposta na régua, a data vale a MENOR entre a do card e a da proposta — `_mm_base` "Cadastrada em" (prova de que contou em novembro) ou "Data da proposta" da aba MoviMenta (novo campo `dp` em `reguaIdx_`).
+- Venda de verdade de dezembro (proposta de 05/12 em diante) continua contando normal; "Implantados no mês" segue pela data de implantação.
