@@ -663,3 +663,7 @@ Correção v273 (commit neste branch):
   - régua (`dp`) e TV (`fat` em `painelDadosCalc_`): a data do card 66162296 / da proposta é forçada para 05/12 (não usa a menor data).
 - Drive: a pasta não leva data no nome; sai pela leitura do ASI (cód. 6 já está em `IMPLANTACAO.statusAsi`; 1.1.16 põe na aba).
 - Só essa venda; o resto segue a regra da 1.1.14.
+
+## 1.1.18 (320) — 05/12: trava da 1.1.16 (só de 05/12 em diante)
+- Conferência "tem mais alguma venda que não subiu?": no `_orc_hist` há ~25 propostas PF de out–nov ainda em "Aguardando confirmação do cliente" (cliente nunca assinou) e 15 "Sem status" de 02/12 (R$ 240,86 cada, uma série de orçamentos). A 1.1.16 levaria as de cód. 6 para a aba MoviMenta → pasta → cadastro com data de NOVEMBRO (fechamento já passou).
+- Correção: cód. 6 só entra na aba MoviMenta se o orçamento é de 05/12 em diante, ou se está em `DATA_VENDA_FIXA` (4841963). Assinado / Aguardando pagamento / Processado / Autorizado seguem como antes.

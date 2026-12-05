@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.1.17 (05/12/2026) — Venda 4841963 (Kelly, Vitor H.) conta como entrada em 05/12: TV de dezembro, Drive e MoviMenta (data da proposta 05/12). Só ela.
+ * VERSÃO 1.1.18 (05/12/2026) — "Aguardando confirmação do cliente" só entra na aba MoviMenta de 05/12 em diante (+ a 4841963); as antigas de novembro não vão ao MoviMenta.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9585,7 +9585,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 319;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 320;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10204,6 +10204,7 @@ function movimentaFila_(props, forcar) {
     const telCard = {}; Object.keys(foto).forEach(id => { String(foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 10 && x.length <= 13).forEach(x => { telCard[x.slice(-8)] = id; }); });
     ler(ABA_ORC_HIST, 9).forEach(r => { const nu = txt(r[7]), st = txt(r[5]), stS = semAcento_(st); if (!/^\d{6,}$/.test(nu) || jaH[nu] || !/aguardando confirma|aguardando pagamento|assinado|processad|autorizad/.test(stS)) return;   // 1.1.16: + Aguardando confirmação do cliente (Kalyl 05/12) jaH[nu] = 1;
       const d0 = retrabData_(r[1]); if (d0 && Date.now() - d0.getTime() > 60 * 86400000) return;
+      if (/aguardando confirma/.test(stS) && !DATA_VENDA_FIXA[nu] && !(d0 && d0.getTime() >= new Date('2026-12-05T00:00:00-03:00').getTime())) { delete jaH[nu]; return; }   // 1.1.18: cód. 6 só de 05/12 em diante (as antigas de novembro NÃO vão ao MoviMenta)
       const card = cardDoCliente_(nu, r[3] || r[2], r[8]).card || telCard[txt(r[2]).replace(/\D/g, '').slice(-8)] || '', f = foto[card], u = f ? unidadeDe_(String(f[4] || '')) : null;
       monta({ nu, tipo: 'PF', cli: txt(r[8]) || (f ? String(f[1] || '').split('|')[0].trim() : ''), equipe: u ? u.nome : '', vend: f ? primeiroNome_(nomeVendedora_(String(f[4] || '')) || String(f[4] || '')) : '(sem card)', sitHap: st,
         alvo: /processad|autorizad/.test(stS) ? 'Implantada' : 'Em Análise', vig: '', plano: '', valor: Number(r[6]) || '', vidas: card ? vid(card) || '' : '', pasta: '', outra: !!outra[nu], data: d0, obs: 'No ASI · a pasta no Drive é criada sozinha' }); }); }
