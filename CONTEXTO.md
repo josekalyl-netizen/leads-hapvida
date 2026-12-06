@@ -709,3 +709,4 @@ Correção v273 (commit neste branch):
 - Kalyl: reunião só da Consolação; a Mogi terá a mesma apresentação com os resultados dela. O arquivo virou FECHAMENTO-NOVEMBRO-CONSOLACAO.md e foi criado FECHAMENTO-NOVEMBRO-MOGI.md. Meta 2027 = R$ 100 mil por mês. Dezembro Consolação: Gabrielly, Vitor Henrique, Karoline e Samia (13 vidas para Karoline e Gabrielly). Mogi: mesma meta, a confirmar.
 - Kalyl: o Victor saiu da equipe. Conta no resultado de novembro (tela 2, total R$ 19.374,46 e 47 vidas), mas não na meta de dezembro. Sem frase individual na tela 3.
 - Kalyl: tela 3 (parabéns) fica geral, sem frases individuais, nas duas equipes.
+- Kalyl: meta de dezembro igual para todos, número fechado: R$ 7.500 e 15 vidas por vendedor (R$ 30.000 e 60 vidas por equipe; 120 vidas nas duas equipes). Substitui a divisão 13/13/12/12.

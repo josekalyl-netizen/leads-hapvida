@@ -39,9 +39,6 @@ Fechamento de novembro · Planejamento de dezembro
 
 O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra na meta de dezembro (tela 5).
 
-Pontos em aberto:
-- Gabrielly e Samia empataram em vidas (8). O 13 ficou com a Gabrielly por ter o maior total em R$.
-
 ## Tela 2 — produção (SisWeb)
 Aguardando o relatório.
 
@@ -63,17 +60,17 @@ Não é um número solto. Temos um plano para chegar lá:
 Frase de apoio: *A meta é grande, mas o caminho está traçado, e ninguém caminha sozinho.*
 
 ## Tela 5 — Meta de dezembro
-**Equipe: R$ 30.000 em produção e 50 vidas implantadas no Projeto Hapvida.**
+**Equipe: R$ 30.000 em produção e 60 vidas implantadas no Projeto Hapvida.**
 
 | Vendedor | Produção | Vidas no projeto |
 |---|---|---|
-| Karoline | R$ 7.500 | 13 |
-| Gabrielly | R$ 7.500 | 13 |
-| Vitor Henrique | R$ 7.500 | 12 |
-| Samia | R$ 7.500 | 12 |
-| **Total** | **R$ 30.000** | **50** |
+| Karoline | R$ 7.500 | 15 |
+| Gabrielly | R$ 7.500 | 15 |
+| Vitor Henrique | R$ 7.500 | 15 |
+| Samia | R$ 7.500 | 15 |
+| **Total** | **R$ 30.000** | **60** |
 
-50 vidas não divide igual por 4: ficam dois com 13 e dois com 12. Os 13 foram para quem mais implantou vidas no projeto em novembro.
+Meta igual para todos: R$ 7.500 e 15 vidas por vendedor.
 
 ## Tela 6 — Campanha de dezembro: Meta Dupla
 **Bateu a meta de produção e a meta de vidas? Você escolhe o seu prêmio.**
