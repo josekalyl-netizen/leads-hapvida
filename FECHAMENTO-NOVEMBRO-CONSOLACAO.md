@@ -45,14 +45,14 @@ O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra n
 | Gabrielly | 6.519,64 (13) | 19 | 3.770,34 (2) | 10.289,98 |
 | Vitor H. | 6.129,46 (13) | 20 | 2.865,25 (1) | 8.994,71 |
 | Karoline | 7.364,00 (14) | 23 | — | 7.364,00 |
-| Samia | 4.598,74 (12) | 16 | — | 4.598,74 |
+| Samia | 4.279,04 (11) | 15 | — | 4.279,04 |
 | Victor | 4.088,96 (10) | 11 | — | 4.088,96 |
 | **FALTANDO: sem vendedor (5 PME)** | — | — | 17.938,48 (5) | 17.938,48 |
-| **Total Consolação** | **28.700,80 (62)** | **89** | **24.574,07 (8)** | **53.274,87** |
+| **Total Consolação** | **28.381,10 (61)** | **88** | **24.574,07 (8)** | **52.955,17** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
-Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo dono do lead (Kalyl: neste fechamento contam para o vendedor, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
-Cada venda está na equipe do vendedor: 2 da Elaine saíram do relatório da Consolação para a Mogi e 1 da Samia saiu do relatório da Mogi para a Consolação. Guilherme não entra na conta (3 propostas fora).
+Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
+Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (3 propostas fora).
 
 **FALTANDO:** 5 PME fora do projeto sem vendedor (87842421, 16201062, 88391671, 5353511, 414309 — R$ 17.938,48). Não estão na planilha do sistema (ela só copia o funil do Projeto Hapvida); precisa do Kalyl ou do funil da carteira no PipeRun.
 

@@ -42,15 +42,15 @@ Fechamento de novembro · Planejamento de dezembro
 ## Tela 2 — produção (SisWeb)
 | Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
 |---|---|---|---|---|
-| Wanderleia | 16.904,72 (34) | 47 | 5.980,90 (6) | 22.885,62 |
-| Kevelin | 10.372,12 (23) | 37 | 4.849,76 (4) | 15.221,88 |
+| Wanderleia | 17.224,42 (35) | 48 | 5.980,90 (6) | 23.205,32 |
+| Kevelin | 10.107,05 (22) | 36 | 4.849,76 (4) | 14.956,81 |
 | Elaine | 8.374,17 (24) | 26 | 1.079,51 (1) | 9.453,68 |
 | Isabela | 4.070,17 (11) | 13 | 1.489,45 (3) | 5.559,62 |
-| **Total Mogi** | **39.721,18 (92)** | **123** | **13.399,62 (14)** | **53.120,80** |
+| **Total Mogi** | **39.775,81 (92)** | **123** | **13.399,62 (14)** | **53.175,43** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
-Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo dono do lead (Kalyl: neste fechamento contam para o vendedor, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
-Cada venda está na equipe do vendedor: 2 da Elaine saíram do relatório da Consolação para a Mogi e 1 da Samia saiu do relatório da Mogi para a Consolação. Guilherme não entra na conta (3 propostas fora).
+Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
+Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (3 propostas fora).
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
