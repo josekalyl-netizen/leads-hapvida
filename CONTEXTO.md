@@ -715,3 +715,4 @@ Correção v273 (commit neste branch):
 - Status atualizado nos dois documentos: telas 1, 3–7 prontas; o que falta está marcado como FALTANDO (produção do SisWeb; na Mogi, também a diferença de R$ 283,00).
 - Tela 3: texto do Kalyl (projeto novo, adaptação, melhor mês do ano), só com correção de português. Igual nas duas equipes.
 - Tela 2 produção: relatório SisWeb (CSV do Kalyl, sem coluna de vendedor). Vendedor pelo nº da proposta (MoviMenta, Propostas MoviMenta, Implantações (Drive), _mm_base) e, sem isso, pelo cliente na planilha de novembro. Projeto = subproduto Hapvida "Condição Especial". Consolação R$ 54.432,59 (73 propostas; 6 sem vendedor; Guilherme 2 e Elaine 1 a confirmar). Mogi R$ 53.427,29 (106; 9 sem vendedor).
+- Kalyl: Guilherme não entra na conta. Saíram as 2 propostas dele da produção da Consolação → total R$ 53.335,89 (71 propostas).

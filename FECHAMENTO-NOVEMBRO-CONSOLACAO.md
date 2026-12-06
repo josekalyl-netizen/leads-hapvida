@@ -47,15 +47,15 @@ O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra n
 | Karoline | 7.364,00 (14) | 23 | — | 7.364,00 |
 | Samia | 4.279,04 (11) | 15 | — | 4.279,04 |
 | Victor | 4.088,96 (10) | 11 | — | 4.088,96 |
-| Guilherme (**FALTANDO: confirmar**) | 1.096,70 (2) | 5 | — | 1.096,70 |
 | Elaine (**FALTANDO: confirmar**) | 188,08 (1) | 2 | — | 188,08 |
 | **FALTANDO: sem vendedor (6 propostas)** | 192,64 (1) | 1 | 17.938,48 (5) | 18.131,12 |
-| **Total Consolação** | **29.858,52 (65)** | **96** | **24.574,07 (8)** | **54.432,59** |
+| **Total Consolação** | **28.761,82 (63)** | **91** | **24.574,07 (8)** | **53.335,89** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
 Vendedor de cada proposta: pelo nº da proposta nas abas do sistema (MoviMenta, Implantações) e, quando não tinha, pelo cliente na planilha de novembro.
 
-**FALTANDO:** 5 PME fora do projeto (Sulamérica 2, Amil, Bradesco, Unimed Guarulhos) e 1 Hapvida sem vendedor; Guilherme e Elaine aparecem na produção da Consolação — confirmar com o Kalyl.
+**FALTANDO:** 5 PME fora do projeto (Sulamérica 2, Amil, Bradesco, Unimed Guarulhos) e 1 Hapvida sem vendedor; Elaine aparece na produção da Consolação — confirmar com o Kalyl.
+O Guilherme não entra na conta (Kalyl): as 2 propostas dele (R$ 1.096,70, 5 vidas) ficaram fora da tabela e do total.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
