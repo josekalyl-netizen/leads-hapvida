@@ -34,9 +34,10 @@ Fechamento de novembro · Planejamento de dezembro
 | Vitor H. | 2.352,24 (6) | 7 | 2.865,25 (1) | 5.217,49 |
 | Karoline | 3.557,20 (10) | 18 | — | 3.557,20 |
 | Samia | 2.038,70 (6) | 8 | — | 2.038,70 |
-| **Total Consolação** | **10.477,88 (28)** | **41** | **6.328,93 (2)** | **16.806,81** |
+| Victor | 2.567,65 (6) | 6 | — | 2.567,65 |
+| **Total Consolação** | **13.045,53 (34)** | **47** | **6.328,93 (2)** | **19.374,46** |
 
-O total considera só os 4 vendedores que estão na equipe. O Victor saiu da equipe e não entra na apresentação.
+O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra na meta de dezembro (tela 5).
 
 Pontos em aberto:
 - Gabrielly e Samia empataram em vidas (8). O 13 ficou com a Gabrielly por ter o maior total em R$.
