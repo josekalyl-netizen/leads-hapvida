@@ -52,7 +52,7 @@ O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra n
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
 Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
-Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (3 propostas fora).
+Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (4 propostas fora).
 
 **FALTANDO:** 5 PME fora do projeto sem vendedor (87842421, 16201062, 88391671, 5353511, 414309 — R$ 17.938,48). Não estão na planilha do sistema (ela só copia o funil do Projeto Hapvida); precisa do Kalyl ou do funil da carteira no PipeRun.
 

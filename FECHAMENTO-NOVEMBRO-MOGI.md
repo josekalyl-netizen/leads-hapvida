@@ -50,7 +50,7 @@ Fechamento de novembro · Planejamento de dezembro
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
 Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
-Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (3 propostas fora).
+Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (4 propostas fora).
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
