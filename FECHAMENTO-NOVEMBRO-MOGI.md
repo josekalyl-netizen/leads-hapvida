@@ -46,53 +46,6 @@ Aguardando o relatório.
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
 
-Equipe: cada venda deste mês veio de esforço de verdade: lead atendido, proposta montada, cliente acompanhado até a implantação. O resultado é de todos.
+Equipe: cada venda deste mês veio de esforço de verdade: lead atendido, proposta montada, cliente acompanhado até a implantação. Ninguém fez sozinho, e é isso que torna o resultado ainda maior.
 
-Individual:
-- **Wanderleia** — liderou em vendas e em vidas. Referência de ritmo para todos.
-- **Kevelin** — volume forte no projeto e boas vendas fora dele.
-- **Elaine** — muitas vendas no projeto, sempre presente no dia a dia.
-- **Isabela** — somou no projeto e fora dele, crescendo a cada semana.
-
-## Tela 4 — O que esperamos para 2027
-**Objetivo: R$ 100 mil em vendas por mês, como equipe.**
-
-Não é um número solto. Temos um plano para chegar lá:
-1. **5 canais de aquisição de clientes.** Hoje temos 2 ativos: Projeto Hapvida e clientes de carteira. Vamos abrir mais 3.
-2. **Mínimo de R$ 10 mil por vendedor, todo mês.** É a base que sustenta a meta.
-3. **Gestão acompanhando de perto.** Cada canal, cada vendedor, cada mês.
-
-Frase de apoio: *A meta é grande, mas o caminho está traçado, e ninguém caminha sozinho.*
-
-## Tela 5 — Meta de dezembro
-**Equipe: R$ 30.000 em produção e 50 vidas implantadas no Projeto Hapvida.**
-
-| Vendedor | Produção | Vidas no projeto |
-|---|---|---|
-| Wanderleia | R$ 7.500 | 13 |
-| Kevelin | R$ 7.500 | 13 |
-| Elaine | R$ 7.500 | 12 |
-| Isabela | R$ 7.500 | 12 |
-| **Total** | **R$ 30.000** | **50** |
-
-50 vidas não divide igual por 4: ficam dois com 13 e dois com 12. Os 13 foram para quem mais implantou vidas no projeto em novembro.
-
-## Tela 6 — Campanha de dezembro: Meta Dupla
-**Bateu a meta de produção e a meta de vidas? Você escolhe o seu prêmio.**
-
-1. Kit completo Perdigão — [print]
-2. Vale-compras Riachuelo para o seu fim de ano
-3. Kit churrasco Swift — [print]
-
-Vale só com as **duas** metas batidas. O vendedor escolhe **um** dos três.
-(Sem valores na tela.)
-
-## Tela 7 — Encerramento
-**Obrigado.**
-
-Pelo mês, pelo melhor resultado da equipe no ano e pelo nosso primeiro mês juntos.
-
-Dezembro vai ser o mês de referência para os próximos.
-Em 2027, vamos construir algo muito bom, todos juntos.
-
-**Podem contar com a gente.**
+**Parabéns a todos. O resultado é da equipe.**
