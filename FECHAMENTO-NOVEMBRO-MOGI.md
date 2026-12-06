@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Consolação; só mudam o nome da equipe
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta (**FALTANDO: conferir diferença de R$ 283,00**); **FALTANDO: produção (relatório do SisWeb)** |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta (**FALTANDO: conferir diferença de R$ 283,00**); produção feita (**FALTANDO: vincular propostas sem vendedor**) |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -40,7 +40,19 @@ Fechamento de novembro · Planejamento de dezembro
 - O rodapé da planilha diz R$ 24.165,90 no projeto; a soma das linhas dá R$ 23.882,90. Diferença de R$ 283,00.
 
 ## Tela 2 — produção (SisWeb)
-**FALTANDO:** relatório do SisWeb. Por vendedor e total da equipe; projeto com valor e vidas, fora do projeto só valor.
+| Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
+|---|---|---|---|---|
+| Wanderleia | 16.171,02 (33) | 46 | 5.980,90 (6) | 22.151,92 |
+| Kevelin | 8.900,30 (19) | 32 | 4.849,76 (4) | 13.750,06 |
+| Elaine | 7.115,68 (20) | 21 | 1.079,51 (1) | 8.195,19 |
+| Isabela | 4.070,17 (11) | 13 | 1.489,45 (3) | 5.559,62 |
+| **FALTANDO: sem vendedor (9 propostas)** | 3.770,50 (9) | 10 | — | 3.770,50 |
+| **Total Mogi** | **40.027,67 (92)** | **122** | **13.399,62 (14)** | **53.427,29** |
+
+Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
+Vendedor de cada proposta: pelo nº da proposta nas abas do sistema (MoviMenta, Implantações) e, quando não tinha, pelo cliente na planilha de novembro.
+
+**FALTANDO:** 9 propostas Hapvida (projeto) sem vendedor — confirmar com o Kalyl.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**

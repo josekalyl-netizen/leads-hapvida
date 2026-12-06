@@ -714,3 +714,4 @@ Correção v273 (commit neste branch):
 - Tela 6: imagens em `fechamento-novembro/` (um cartão por prêmio, o vale Riachuelo sozinho e a tela 6 pronta em 1920x1080). Fotos dos kits recortadas dos prints do Kalyl, sem preço; vale Riachuelo desenhado, sem valor.
 - Status atualizado nos dois documentos: telas 1, 3–7 prontas; o que falta está marcado como FALTANDO (produção do SisWeb; na Mogi, também a diferença de R$ 283,00).
 - Tela 3: texto do Kalyl (projeto novo, adaptação, melhor mês do ano), só com correção de português. Igual nas duas equipes.
+- Tela 2 produção: relatório SisWeb (CSV do Kalyl, sem coluna de vendedor). Vendedor pelo nº da proposta (MoviMenta, Propostas MoviMenta, Implantações (Drive), _mm_base) e, sem isso, pelo cliente na planilha de novembro. Projeto = subproduto Hapvida "Condição Especial". Consolação R$ 54.432,59 (73 propostas; 6 sem vendedor; Guilherme 2 e Elaine 1 a confirmar). Mogi R$ 53.427,29 (106; 9 sem vendedor).

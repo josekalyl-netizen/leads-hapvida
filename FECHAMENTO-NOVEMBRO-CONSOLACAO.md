@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Mogi; só mudam o nome da equipe e os re
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta; **FALTANDO: produção (relatório do SisWeb)** |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção feita (**FALTANDO: vincular propostas sem vendedor**) |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -40,7 +40,22 @@ Fechamento de novembro · Planejamento de dezembro
 O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra na meta de dezembro (tela 5).
 
 ## Tela 2 — produção (SisWeb)
-**FALTANDO:** relatório do SisWeb. Por vendedor e total da equipe; projeto com valor e vidas, fora do projeto só valor.
+| Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
+|---|---|---|---|---|
+| Gabrielly | 6.519,64 (13) | 19 | 3.770,34 (2) | 10.289,98 |
+| Vitor H. | 6.129,46 (13) | 20 | 2.865,25 (1) | 8.994,71 |
+| Karoline | 7.364,00 (14) | 23 | — | 7.364,00 |
+| Samia | 4.279,04 (11) | 15 | — | 4.279,04 |
+| Victor | 4.088,96 (10) | 11 | — | 4.088,96 |
+| Guilherme (**FALTANDO: confirmar**) | 1.096,70 (2) | 5 | — | 1.096,70 |
+| Elaine (**FALTANDO: confirmar**) | 188,08 (1) | 2 | — | 188,08 |
+| **FALTANDO: sem vendedor (6 propostas)** | 192,64 (1) | 1 | 17.938,48 (5) | 18.131,12 |
+| **Total Consolação** | **29.858,52 (65)** | **96** | **24.574,07 (8)** | **54.432,59** |
+
+Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
+Vendedor de cada proposta: pelo nº da proposta nas abas do sistema (MoviMenta, Implantações) e, quando não tinha, pelo cliente na planilha de novembro.
+
+**FALTANDO:** 5 PME fora do projeto (Sulamérica 2, Amil, Bradesco, Unimed Guarulhos) e 1 Hapvida sem vendedor; Guilherme e Elaine aparecem na produção da Consolação — confirmar com o Kalyl.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
