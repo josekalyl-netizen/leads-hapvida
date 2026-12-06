@@ -720,3 +720,4 @@ Correção v273 (commit neste branch):
 - Kalyl: vale o vendedor que estava com o card quando a venda fechou (não o dono do lead). Pelo histórico do funil: 4789715 → Wanderleia (card dela de 28/10; o da Samia só entrou em 10/11); 4800424 → Guilherme (card dele de 31/10 a 03/11; o da Kevelin só em 10/11) → fora. Final: Consolação R$ 52.955,17; Mogi R$ 53.175,43.
 - Kalyl deu o vendedor de 4 PME da Consolação: Central Utilidades → Karoline; Rodrigo Meireles → Vitor H.; Camila Siqueira → Samia; Comércio S. Domingos → Vitor H. AM Buffet (R$ 8.121,86) → Karoline (confirmado). Produção da Consolação completa: R$ 52.955,17.
 - Kalyl: diferença de R$ 283,00 da Mogi — vale a soma das linhas (R$ 23.882,90). Apresentações das duas equipes finalizadas, sem FALTANDO.
+- `fechamento-novembro/BRIEFING-CLAUDE-DESIGN.md`: briefing completo das duas apresentações para o Claude Design (contexto, formato, paleta, regras, texto e números tela por tela, imagens, checklist).
