@@ -710,3 +710,4 @@ Correção v273 (commit neste branch):
 - Kalyl: o Victor saiu da equipe. Conta no resultado de novembro (tela 2, total R$ 19.374,46 e 47 vidas), mas não na meta de dezembro. Sem frase individual na tela 3.
 - Kalyl: tela 3 (parabéns) fica geral, sem frases individuais, nas duas equipes.
 - Kalyl: meta de dezembro igual para todos, número fechado: R$ 7.500 e 15 vidas por vendedor (R$ 30.000 e 60 vidas por equipe; 120 vidas nas duas equipes). Substitui a divisão 13/13/12/12.
+- Kalyl: tudo vale igual para Consolação e Mogi (meta, campanha, "melhor mês do ano", "primeiro mês juntos"). Só mudam os nomes e o resultado de novembro.

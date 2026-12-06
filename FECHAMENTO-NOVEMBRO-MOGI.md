@@ -38,7 +38,6 @@ Fechamento de novembro · Planejamento de dezembro
 
 Pontos em aberto:
 - O rodapé da planilha diz R$ 24.165,90 no projeto; a soma das linhas dá R$ 23.882,90. Diferença de R$ 283,00.
-- Confirmar com o Kalyl: meta, os 4 vendedores de dezembro, "melhor mês do ano" e "primeiro mês juntos" valem igual para a Mogi?
 
 ## Tela 2 — produção (SisWeb)
 Aguardando o relatório.
