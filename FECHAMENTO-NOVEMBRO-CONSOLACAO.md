@@ -75,12 +75,12 @@ Meta igual para todos: R$ 7.500 e 15 vidas por vendedor.
 ## Tela 6 — Campanha de dezembro: Meta Dupla
 **Bateu a meta de produção e a meta de vidas? Você escolhe o seu prêmio.**
 
-1. Kit completo Perdigão — [print]
-2. Vale-compras Riachuelo para o seu fim de ano
-3. Kit churrasco Swift — [print]
+1. Kit completo Perdigão — `fechamento-novembro/premio-1-kit-perdigao.png`
+2. Vale-compras Riachuelo para o seu fim de ano — `fechamento-novembro/premio-2-vale-riachuelo.png`
+3. Kit churrasco Swift — `fechamento-novembro/premio-3-kit-swift.png`
 
 Vale só com as **duas** metas batidas. O vendedor escolhe **um** dos três.
-(Sem valores na tela.)
+(Sem valores na tela.) Tela pronta: `fechamento-novembro/tela-6-meta-dupla.png`.
 
 ## Tela 7 — Encerramento
 **Obrigado.**

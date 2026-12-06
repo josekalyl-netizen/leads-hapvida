@@ -711,3 +711,4 @@ Correção v273 (commit neste branch):
 - Kalyl: tela 3 (parabéns) fica geral, sem frases individuais, nas duas equipes.
 - Kalyl: meta de dezembro igual para todos, número fechado: R$ 7.500 e 15 vidas por vendedor (R$ 30.000 e 60 vidas por equipe; 120 vidas nas duas equipes). Substitui a divisão 13/13/12/12.
 - Kalyl: tudo vale igual para Consolação e Mogi (meta, campanha, "melhor mês do ano", "primeiro mês juntos"). Só mudam os nomes e o resultado de novembro.
+- Tela 6: imagens em `fechamento-novembro/` (um cartão por prêmio, o vale Riachuelo sozinho e a tela 6 pronta em 1920x1080). Fotos dos kits recortadas dos prints do Kalyl, sem preço; vale Riachuelo desenhado, sem valor.
