@@ -705,3 +705,4 @@ Correção v273 (commit neste branch):
 - Tela 2: a implantação já está calculada, pelas planilhas de novembro da Mogi e da Verus (Consolação). A produção aguarda o relatório do SisWeb.
 - Sem mudança de código (continua 1.2.3 / 325).
 - Kalyl: fora do projeto mostra só valor, sem vidas. A tela 2 foi ajustada para isso.
+- Rascunho das telas 1 e 3 a 7, com o texto do Kalyl. Meta de dezembro: R$ 7.500 e 13/13/12/12 vidas por vendedor. Prêmios sem valores. Faltam os 4 nomes e os prints.
