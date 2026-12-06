@@ -695,3 +695,7 @@ Correção v273 (commit neste branch):
 - 1.2.2 aplicada às 16:29 (TVs na versão 158 ✅; o PUT da implantação pela conta da vez deu 403, mas outra conta atualizou o link).
 - Aba MoviMenta: 4841963 saiu; 4844911 (Kelly, Consolação/Vitor) entrou com Data da proposta 05/12, "Falta cadastrar", já com pasta (sem pendência) → a API cadastra na próxima leva com dataAssinatura 05/12.
 - Pastas rodando (16:40). O "ERRO: Acesso negado: DriveApp." do _status era antigo e não saía porque só `valoresDoOrcamento_` apagava `IMPL_ERRO`. 1.2.3: `implantacoesAsi_` apaga `IMPL_ERRO` ao terminar bem.
+
+## 06/12 — PROXIMA-SESSAO.md reescrito (passagem completa)
+- Reescrito do zero para outra sessão entender tudo: regras firmes, esquema de versão, tabela das mudanças desta sessão (304 → 325), o que o sistema faz hoje (rodada, fila/plantão, TV de novembro × dezembro, fluxo proposta → TV → pasta → MoviMenta, regra dos 7 dias sem aceite, exceção da Kelly 4844911, travas do MoviMenta, Victor), pendências e como conferir.
+- Sem mudança de código (continua 1.2.3 / 325).
