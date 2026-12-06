@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Mogi; só mudam o nome da equipe e os re
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção feita (**FALTANDO: vendedor de 5 PME**) |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção feita (**FALTANDO: vendedor da AM Buffet**) |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -43,18 +43,20 @@ O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra n
 | Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
 |---|---|---|---|---|
 | Gabrielly | 6.519,64 (13) | 19 | 3.770,34 (2) | 10.289,98 |
-| Vitor H. | 6.129,46 (13) | 20 | 2.865,25 (1) | 8.994,71 |
-| Karoline | 7.364,00 (14) | 23 | — | 7.364,00 |
-| Samia | 4.279,04 (11) | 15 | — | 4.279,04 |
+| Vitor H. | 6.129,46 (13) | 20 | 5.167,90 (3) | 11.297,36 |
+| Karoline | 7.364,00 (14) | 23 | 6.479,57 (1) | 13.843,57 |
+| Samia | 4.279,04 (11) | 15 | 1.034,40 (1) | 5.313,44 |
 | Victor | 4.088,96 (10) | 11 | — | 4.088,96 |
-| **FALTANDO: sem vendedor (5 PME)** | — | — | 17.938,48 (5) | 17.938,48 |
+| **FALTANDO: AM Buffet — confirmar vendedor** | — | — | 8.121,86 (1) | 8.121,86 |
 | **Total Consolação** | **28.381,10 (61)** | **88** | **24.574,07 (8)** | **52.955,17** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
 Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
 Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (4 propostas fora).
 
-**FALTANDO:** 5 PME fora do projeto sem vendedor (87842421, 16201062, 88391671, 5353511, 414309 — R$ 17.938,48). Não estão na planilha do sistema (ela só copia o funil do Projeto Hapvida); precisa do Kalyl ou do funil da carteira no PipeRun.
+PME fora do projeto, vendedor informado pelo Kalyl: Central Utilidades → Karoline; Rodrigo de Carvalho Meireles → Vitor H.; Camila Albregard Siqueira → Samia; Comércio Dep. Mat. Construção S. Domingos → Vitor H.
+
+**FALTANDO:** AM Buffet (16201062, Bradesco PME, R$ 8.121,86) — o Kalyl escreveu "am buffet" no lugar do vendedor; confirmar.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
