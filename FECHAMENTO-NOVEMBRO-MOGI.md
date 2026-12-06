@@ -45,9 +45,9 @@ Fechamento de novembro · Planejamento de dezembro
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
 
-Equipe: cada venda deste mês veio de esforço de verdade: lead atendido, proposta montada, cliente acompanhado até a implantação. Ninguém fez sozinho, e é isso que torna o resultado ainda maior.
+Começamos o mês na loucura de absorver um projeto novo, trabalhando com algo que nunca tínhamos trabalhado. Por isso, quero parabenizar todos vocês: mesmo com essa adaptação no meio do caminho, vocês fizeram o melhor mês do ano. Isso mostra o quanto esta equipe está disposta a fazer o que precisa ser feito.
 
-**Parabéns a todos. O resultado é da equipe.**
+**Estamos muito felizes com todos vocês!**
 
 ## Tela 4 — O que esperamos para 2027
 **Objetivo: R$ 100 mil em vendas por mês, como equipe.**

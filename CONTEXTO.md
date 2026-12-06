@@ -713,3 +713,4 @@ Correção v273 (commit neste branch):
 - Kalyl: tudo vale igual para Consolação e Mogi (meta, campanha, "melhor mês do ano", "primeiro mês juntos"). Só mudam os nomes e o resultado de novembro.
 - Tela 6: imagens em `fechamento-novembro/` (um cartão por prêmio, o vale Riachuelo sozinho e a tela 6 pronta em 1920x1080). Fotos dos kits recortadas dos prints do Kalyl, sem preço; vale Riachuelo desenhado, sem valor.
 - Status atualizado nos dois documentos: telas 1, 3–7 prontas; o que falta está marcado como FALTANDO (produção do SisWeb; na Mogi, também a diferença de R$ 283,00).
+- Tela 3: texto do Kalyl (projeto novo, adaptação, melhor mês do ano), só com correção de português. Igual nas duas equipes.
