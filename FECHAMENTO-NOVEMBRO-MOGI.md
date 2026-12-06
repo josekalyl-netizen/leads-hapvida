@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Consolação; só mudam o nome da equipe
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta (**FALTANDO: conferir diferença de R$ 283,00**); produção feita (**FALTANDO: vincular propostas sem vendedor**) |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta (**FALTANDO: conferir diferença de R$ 283,00**); produção pronta |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -42,17 +42,15 @@ Fechamento de novembro · Planejamento de dezembro
 ## Tela 2 — produção (SisWeb)
 | Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
 |---|---|---|---|---|
-| Wanderleia | 16.171,02 (33) | 46 | 5.980,90 (6) | 22.151,92 |
-| Kevelin | 8.900,30 (19) | 32 | 4.849,76 (4) | 13.750,06 |
-| Elaine | 7.115,68 (20) | 21 | 1.079,51 (1) | 8.195,19 |
+| Wanderleia | 16.904,72 (34) | 47 | 5.980,90 (6) | 22.885,62 |
+| Kevelin | 10.372,12 (23) | 37 | 4.849,76 (4) | 15.221,88 |
+| Elaine | 8.374,17 (24) | 26 | 1.079,51 (1) | 9.453,68 |
 | Isabela | 4.070,17 (11) | 13 | 1.489,45 (3) | 5.559,62 |
-| **FALTANDO: sem vendedor (9 propostas)** | 3.770,50 (9) | 10 | — | 3.770,50 |
-| **Total Mogi** | **40.027,67 (92)** | **122** | **13.399,62 (14)** | **53.427,29** |
+| **Total Mogi** | **39.721,18 (92)** | **123** | **13.399,62 (14)** | **53.120,80** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
-Vendedor de cada proposta: pelo nº da proposta nas abas do sistema (MoviMenta, Implantações) e, quando não tinha, pelo cliente na planilha de novembro.
-
-**FALTANDO:** 9 propostas Hapvida (projeto) sem vendedor — confirmar com o Kalyl.
+Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo dono do lead (Kalyl: neste fechamento contam para o vendedor, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
+Cada venda está na equipe do vendedor: 2 da Elaine saíram do relatório da Consolação para a Mogi e 1 da Samia saiu do relatório da Mogi para a Consolação. Guilherme não entra na conta (3 propostas fora).
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
