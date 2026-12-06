@@ -33,12 +33,12 @@ Fechamento de novembro · Planejamento de dezembro
 | Gabrielly | 2.529,74 (6) | 8 | 3.463,68 (1) | 5.993,42 |
 | Vitor H. | 2.352,24 (6) | 7 | 2.865,25 (1) | 5.217,49 |
 | Karoline | 3.557,20 (10) | 18 | — | 3.557,20 |
-| Victor Marino | 2.567,65 (6) | 6 | — | 2.567,65 |
 | Samia | 2.038,70 (6) | 8 | — | 2.038,70 |
-| **Total Consolação** | **13.045,53 (34)** | **47** | **6.328,93 (2)** | **19.374,46** |
+| **Total Consolação** | **10.477,88 (28)** | **41** | **6.328,93 (2)** | **16.806,81** |
+
+O total considera só os 4 vendedores que estão na equipe. O Victor saiu da equipe e não entra na apresentação.
 
 Pontos em aberto:
-- Confirmar se "Victor Marino" é o Victor Brito. Ele não está entre os 4 de dezembro; continua nas telas 2 e 3 porque vendeu em novembro.
 - Gabrielly e Samia empataram em vidas (8). O 13 ficou com a Gabrielly por ter o maior total em R$.
 
 ## Tela 2 — produção (SisWeb)
@@ -53,7 +53,6 @@ Individual:
 - **Gabrielly** — trouxe resultado no projeto e fora dele. Mostrou que sabe abrir porta onde ninguém está olhando.
 - **Vitor H.** — fez o projeto andar e ainda fechou fora dele. Constância que faz diferença.
 - **Karoline** — a força das vidas: o maior número de vidas da equipe no projeto.
-- **Victor** — vendas firmes no projeto, mês sólido de ponta a ponta.
 - **Samia** — presença em todo o mês, contribuindo vida a vida para o resultado do time.
 
 ## Tela 4 — O que esperamos para 2027
