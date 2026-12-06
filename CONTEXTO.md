@@ -699,3 +699,8 @@ Correção v273 (commit neste branch):
 ## 06/12 — PROXIMA-SESSAO.md reescrito (passagem completa)
 - Reescrito do zero para outra sessão entender tudo: regras firmes, esquema de versão, tabela das mudanças desta sessão (304 → 325), o que o sistema faz hoje (rodada, fila/plantão, TV de novembro × dezembro, fluxo proposta → TV → pasta → MoviMenta, regra dos 7 dias sem aceite, exceção da Kelly 4844911, travas do MoviMenta, Victor), pendências e como conferir.
 - Sem mudança de código (continua 1.2.3 / 325).
+
+## 06/12 — FECHAMENTO-NOVEMBRO.md (reunião de fechamento)
+- Guarda a estrutura da apresentação de 7 telas: entrada, números por vendedor, parabéns, 2027, meta do mês, campanha de dezembro, encerramento. O conteúdo será escrito com o Kalyl.
+- Tela 2: a implantação já está calculada, pelas planilhas de novembro da Mogi e da Verus (Consolação). A produção aguarda o relatório do SisWeb.
+- Sem mudança de código (continua 1.2.3 / 325).
