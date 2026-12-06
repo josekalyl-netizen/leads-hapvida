@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Mogi; só mudam o nome da equipe e os re
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção feita (**FALTANDO: vendedor da AM Buffet**) |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção pronta |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -44,19 +44,16 @@ O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra n
 |---|---|---|---|---|
 | Gabrielly | 6.519,64 (13) | 19 | 3.770,34 (2) | 10.289,98 |
 | Vitor H. | 6.129,46 (13) | 20 | 5.167,90 (3) | 11.297,36 |
-| Karoline | 7.364,00 (14) | 23 | 6.479,57 (1) | 13.843,57 |
+| Karoline | 7.364,00 (14) | 23 | 14.601,43 (2) | 21.965,43 |
 | Samia | 4.279,04 (11) | 15 | 1.034,40 (1) | 5.313,44 |
 | Victor | 4.088,96 (10) | 11 | — | 4.088,96 |
-| **FALTANDO: AM Buffet — confirmar vendedor** | — | — | 8.121,86 (1) | 8.121,86 |
 | **Total Consolação** | **28.381,10 (61)** | **88** | **24.574,07 (8)** | **52.955,17** |
 
 Fonte: relatório de produção do SisWeb (propostas inseridas em novembro). Projeto = Hapvida "Condição Especial"; o resto é fora do projeto (só valor). Entre parênteses, o número de propostas.
 Vendedor: pelo nº da proposta nas abas do sistema; sem isso, pelo cliente na planilha de novembro; as de outra promotoria, pelo vendedor que estava com o card quando a venda fechou (Kalyl: neste fechamento contam, porque entraram no SisWeb; a regra atual continua valendo daqui em diante).
 Cada venda está na equipe do vendedor: 2 da Elaine estavam no relatório da Consolação e foram para a Mogi. Guilherme não entra na conta (4 propostas fora).
 
-PME fora do projeto, vendedor informado pelo Kalyl: Central Utilidades → Karoline; Rodrigo de Carvalho Meireles → Vitor H.; Camila Albregard Siqueira → Samia; Comércio Dep. Mat. Construção S. Domingos → Vitor H.
-
-**FALTANDO:** AM Buffet (16201062, Bradesco PME, R$ 8.121,86) — o Kalyl escreveu "am buffet" no lugar do vendedor; confirmar.
+PME fora do projeto, vendedor informado pelo Kalyl: Central Utilidades → Karoline; AM Buffet → Karoline; Rodrigo de Carvalho Meireles → Vitor H.; Camila Albregard Siqueira → Samia; Comércio Dep. Mat. Construção S. Domingos → Vitor H.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
