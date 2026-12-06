@@ -704,3 +704,4 @@ Correção v273 (commit neste branch):
 - Guarda a estrutura da apresentação de 7 telas: entrada, números por vendedor, parabéns, 2027, meta do mês, campanha de dezembro, encerramento. O conteúdo será escrito com o Kalyl.
 - Tela 2: a implantação já está calculada, pelas planilhas de novembro da Mogi e da Verus (Consolação). A produção aguarda o relatório do SisWeb.
 - Sem mudança de código (continua 1.2.3 / 325).
+- Kalyl: fora do projeto mostra só valor, sem vidas. A tela 2 foi ajustada para isso.
