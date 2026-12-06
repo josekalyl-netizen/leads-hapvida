@@ -7,13 +7,13 @@ Existe um documento igual para a equipe Mogi; só mudam o nome da equipe e os re
 
 | Tela | Tema | Situação |
 |---|---|---|
-| 1 | Entrada | rascunho |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção aguardando o relatório do SisWeb |
-| 3 | Parabéns pelos resultados | rascunho |
-| 4 | O que esperamos para 2027 | rascunho |
-| 5 | Meta de dezembro | rascunho |
-| 6 | Campanha de dezembro | rascunho (faltam os prints) |
-| 7 | Encerramento | rascunho |
+| 1 | Entrada | pronta |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta; **FALTANDO: produção (relatório do SisWeb)** |
+| 3 | Parabéns pelos resultados | pronta |
+| 4 | O que esperamos para 2027 | pronta |
+| 5 | Meta de dezembro | pronta |
+| 6 | Campanha de dezembro | pronta (imagens feitas) |
+| 7 | Encerramento | pronta |
 
 ## Tela 1 — Entrada
 **Alinhamento Comercial**
@@ -40,7 +40,7 @@ Fechamento de novembro · Planejamento de dezembro
 O Victor conta no resultado de novembro. Ele saiu da equipe, então não entra na meta de dezembro (tela 5).
 
 ## Tela 2 — produção (SisWeb)
-Aguardando o relatório.
+**FALTANDO:** relatório do SisWeb. Por vendedor e total da equipe; projeto com valor e vidas, fora do projeto só valor.
 
 ## Tela 3 — Parabéns pelos resultados
 **Novembro: o melhor mês da equipe no ano.**
