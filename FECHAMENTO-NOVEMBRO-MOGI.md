@@ -8,7 +8,7 @@ Existe um documento igual para a equipe Consolação; só mudam o nome da equipe
 | Tela | Tema | Situação |
 |---|---|---|
 | 1 | Entrada | pronta |
-| 2 | Números por vendedor (implantação e produção) | implantação pronta (**FALTANDO: conferir diferença de R$ 283,00**); produção pronta |
+| 2 | Números por vendedor (implantação e produção) | implantação pronta; produção pronta |
 | 3 | Parabéns pelos resultados | pronta |
 | 4 | O que esperamos para 2027 | pronta |
 | 5 | Meta de dezembro | pronta |
@@ -36,8 +36,7 @@ Fechamento de novembro · Planejamento de dezembro
 | Isabela | 2.145,52 (6) | 9 | 1.187,87 (2) | 3.333,39 |
 | **Total Mogi** | **23.882,90 (52)** | **82** | **13.403,74 (14)** | **37.286,64** |
 
-**FALTANDO:** conferir com o Kalyl.
-- O rodapé da planilha diz R$ 24.165,90 no projeto; a soma das linhas dá R$ 23.882,90. Diferença de R$ 283,00.
+Rodapé da planilha (R$ 24.165,90 no projeto) diferente da soma das linhas (R$ 23.882,90): Kalyl decidiu usar a soma das linhas.
 
 ## Tela 2 — produção (SisWeb)
 | Vendedor | Projeto R$ | Projeto vidas | Fora R$ | Total |
