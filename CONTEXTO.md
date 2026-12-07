@@ -921,3 +921,7 @@ Correção v273 (commit neste branch):
 - Conta que leva "Acesso negado: DriveApp" fica 6 h sem tarefas do Drive (SEM_DRIVE<suf>); as outras contas fazem.
 - Aba MoviMenta no começo só até 40 s (antes 70 s); busca de leads com folga até 230 s (antes 270 s).
 - Planium "em digitação": `propostas=null` em todas as listas = nenhuma PME em digitação (não é mais erro).
+
+## 1.3.14 (356) — 07/12/2026 — proposta 4846513 ligada ao card
+- Kalyl mandou o telefone do cliente ("esse é o cliente certo"): é o lead da Kevelin (Mogi), card 66247377.
+- `MM_CARD_INFORMADO` (proposta → card) entra na busca única de card (`cardIdx_`), antes das outras fontes. Nada muda no PipeRun: só liga a proposta ao card que já existe.

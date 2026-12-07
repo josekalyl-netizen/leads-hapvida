@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.13 (07/12/2026) — Tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.14 (07/12/2026) — Proposta 4846513 ligada ao card do lead da Kevelin. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2630,6 +2630,7 @@ function cardIdx_() {
   try { const pl = leadsDaPlanilha_(); lerRegistros_(ss.getSheetByName(CFG.ABA_REG)).forEach(r => { const card = String(r[7] || '').trim(), L = pl[String(r[0])]; if (!card || !L) return;
       const c = X.contato[card] = X.contato[card] || {}; if (!c.email && /@/.test(String(L.email || ''))) c.email = String(L.email).trim(); const t = soNumeros_(L.tel || L.telFmt || r[2]); if (!c.tel && t.length >= 10) c.tel = t; }); } catch (e) {}
   Object.keys(X.foto).forEach(id => { const c = X.contato[id] = X.contato[id] || {}; if (!c.tel) { const d = String(X.foto[id][1] || '').split('|').map(x => x.replace(/\D/g, '')).find(x => x.length >= 10 && x.length <= 13); if (d) c.tel = d; } });
+  try { Object.keys(MM_CARD_INFORMADO).forEach(nu => { X.porOrc[nu] = { card: MM_CARD_INFORMADO[nu], fonte: 'informado pelo Kalyl' }; }); } catch (e) {}   // 1.3.14
   return (__CARD_IDX = X);
 }
 /** v278: e-mail e celular de uma proposta a partir do card (lead da planilha / título do card). */
@@ -2911,6 +2912,7 @@ function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenç
 
 var __REGUA = null, __PL_CRIADA = {};
 /** v291 (Kalyl 04/12): proposta achada no ASI/Planium mas SEM equipe identificada → a aba pede "definir qual é a equipe" e ela só conta quando o Kalyl disser de quem é. Nº → vendedora. */
+const MM_CARD_INFORMADO = { '4846513': '66247377' };   // 1.3.14 (Kalyl 07/12: "esse é o cliente certo" — telefone do lead da Kevelin): proposta → card
 const MM_VEND_INFORMADA = { '4846513': 'Kevelin Diniz' };   // 1.3.12 (Kalyl/Valdecir 07/12): proposta feita direto no ASI, sem card — cliente da Kevelin (Mogi)
 function reguaEtHap_(s) { const t = semAcento_(s); if (!t) return '';
   if (/cancel|recusad|desist|expirad|reprovad/.test(t)) return 'Cancelada';
@@ -9824,7 +9826,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 355;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 356;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
