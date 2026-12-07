@@ -891,3 +891,12 @@ Correção v273 (commit neste branch):
   - Evolution: fica como está. É passivo: só processa se o webhook mandar mensagem, e não faz chamada nem dá erro sozinho.
 - Planium: as leituras principais funcionam (propostas enviadas, datas de implantação, leads). Só a leitura extra "PME em digitação" falha: ela testa nomes de lista adivinhados (andamento, digitacao…) e o portal não devolve lista em nenhum.
   - Agora grava no status os nomes dos campos que o Planium devolveu (sem dado pessoal), para achar o nome certo da lista.
+
+## 1.3.9 (351) — 07/12/2026
+- 14:27: nenhuma rodada completa desde 13:24. Última incompleta parou em "pedidos / ordens" aos 193 s (kalyl0709).
+- `passo()` agora marca cada tarefa da fase pedidos/ordens: pedidos do menu, igualar Consolação, ordem do Kalyl, dono do PipeRun, motivo dos perdidos, mover perdidos, pastas (nome).
+- Tetos novos:
+  - dono do PipeRun: < 150 s
+  - motivo dos perdidos: < 160 s
+  - pastas (nome): < 170 s
+- A foto do funil em prioridade (1.3.7) só entrou às 14:24, junto com a 1.3.8.

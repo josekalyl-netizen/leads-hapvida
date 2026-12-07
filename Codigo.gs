@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.8 (07/12/2026) — Sem cobrança da base do MoviMenta; Kolmeya desligado (futuro); diagnóstico do Planium em digitação.
+ * VERSÃO 1.3.9 (07/12/2026) — Passo a passo e tetos de tempo também em pedidos/ordens (rodada morria aos 193 s ali).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -467,15 +467,22 @@ function rodar() {
     if (outraContaMelhor_(props0)) { passo('cedeu a vez'); Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { passo('cedeu a vez'); Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
     passo('pedidos / ordens');
+    passo('pedidos do menu');   // 1.3.9
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }
     try { if (Date.now() - t0 < 200000) igualarRedist_(props0, t0); } catch (e) { Logger.log('Igualar: ' + e); props0.setProperty('IGUALAR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.14
+    passo('igualar Consolação');   // 1.3.9
     try { if (Date.now() - t0 < 150000) consolIgualar_(props0, t0); } catch (e) { Logger.log('Consolação igualar: ' + e); props0.setProperty('CONSOL_IG_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.15
+    passo('ordem do Kalyl');   // 1.3.9
     try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }
-    try { if (Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }
+    passo('dono do PipeRun');   // 1.3.9
+    try { if (Date.now() - t0 < 150000 && Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }
 
-    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO')) perdidosMotivos_(props0, t0, 40); } catch (e) { Logger.log('Motivo dos perdidos: ' + e); }
+    passo('motivo dos perdidos');   // 1.3.9
+    try { if (Date.now() - t0 < 160000 && props0.getProperty('FUNIL_ULTIMA_FOTO')) perdidosMotivos_(props0, t0, 40); } catch (e) { Logger.log('Motivo dos perdidos: ' + e); }
+    passo('mover perdidos');   // 1.3.9
     try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
+    passo('pastas (nome)');   // 1.3.9
+    try { if (Date.now() - t0 < 170000 && CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
     try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && Date.now() - t0 < 150000 && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
     passo('sincronizar leads');
     /* 1.3.4 (Kalyl 07/12: rodadas morrendo — _status parado desde 11:14): o Google mata a execução aos 6 min (360 s) e a rodada nunca chegava
@@ -9790,7 +9797,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 350;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 351;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
