@@ -739,3 +739,12 @@ Correção v273 (commit neste branch):
 - Nova situação `MM_SIT.apagar` ("🗑️ APAGAR do MoviMenta (7 dias sem assinatura)"), quem faz: Kalyl, no topo da aba. Vale para PF da régua dos 7 dias (`reguaIdx_().semAceite`, proposta de 05/12 em diante) que JÁ está no MoviMenta. Se ainda não subiu: continua "Não sobe" (1.1.19).
 - Feito ✔ → Status no MoviMenta "Excluída (7 dias sem assinatura)" → linha vira OK e não conta em nada. A API não mexe nessa linha (não cancela sozinha).
 - Régua dos 7 dias: "Confirmação cliente" (texto do Planium) também conta como aguardando assinatura, além de "Aguardando confirmação".
+
+## 1.2.6 (328) — 07/12: TV = MoviMenta (de dezembro em diante)
+- Kalyl: "o número da TV tem que ser das propostas que foram para o MoviMenta; se eu cancelar uma proposta no MoviMenta ou apagar tem que sair da TV também; quando eu ticar na planilha você já entende que precisa remover".
+- `CFG.MM_MANDA_DESDE = '2026-12'`: em `mmBaseCiclo_`, ciclo ≥ dezembro → `manda` sempre (não depende da exportação estar em dia). Conta:
+  - aba MoviMenta: proposta com status no MoviMenta (subiu pela API ou ticada), Data da proposta no ciclo (exceção `DATA_VENDA_FIXA`);
+  - base exportada: cadastrada no ciclo (pega o cadastro à mão, ex.: fora do projeto — esse só aparece depois de exportar).
+- Sai da conta: "Falta cadastrar" (ainda não está no MoviMenta), tarefa APAGAR (7 dias sem assinatura), Status no MoviMenta cancelada/excluída (ticou Feito ✔ em "marcar Cancelada" ou "APAGAR"), proposta de mês anterior (mesmo se cadastrada agora — ex.: as 12 de out/nov e a Leidiane 4833912).
+- `R.soProd`: "Implantados no mês" continua pela data de implantação (PipeRun/ASI), não pela base.
+- Esperado 05–07/12: Consolação Vitor H. R$ 1.043,15 (Kelly) + Samia R$ 190,10 = R$ 1.233,25 · 2 vidas; Mogi Elaine R$ 185,53 + Wanderleia R$ 413,38 (PME Vanilda) = R$ 598,91 · 3 vidas.

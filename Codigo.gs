@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.5 (07/12/2026) — Aba MoviMenta: PF há mais de 7 dias aguardando assinatura vira tarefa do Kalyl "APAGAR do MoviMenta".
+ * VERSÃO 1.2.6 (07/12/2026) — TV = MoviMenta: o "Contrato + Impl." do mês sai das propostas que estão no MoviMenta (cancelou/apagou e ticou → sai).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2943,8 +2943,8 @@ function painelDadosCalc_(agora, mes) {
     if (c.chave === cicloAgora.chave) { V[v].impC[0]++; V[v].impC[1] += val; V[v].impC[2] += vid; }
   });
   if (!mes) try { const B = mmBaseCiclo_(agora); if (B.manda) {
-      Object.keys(V).forEach(v => { V[v].fat = [0, 0, 0]; V[v].impC = [0, 0, 0]; });
-      Object.keys(B.vend).forEach(v => { if (!V[v]) return; V[v].fat = B.vend[v].hap.slice(); V[v].impC = B.vend[v].hapImp.slice(); }); } } catch (e) { Logger.log('Base MoviMenta (painel): ' + e); }
+      Object.keys(V).forEach(v => { V[v].fat = [0, 0, 0]; if (!B.soProd) V[v].impC = [0, 0, 0]; });
+      Object.keys(B.vend).forEach(v => { if (!V[v]) return; V[v].fat = B.vend[v].hap.slice(); if (!B.soProd) V[v].impC = B.vend[v].hapImp.slice(); }); } } catch (e) { Logger.log('Base MoviMenta (painel): ' + e); }
   return { V, hoje, semIni, mesIni, ciclo: cicloAgora, histImpl: hist };
 }
 // ===================== v155: DATA DE IMPLANTAÇÃO = DATA DA HAPVIDA (ASI) =====================
@@ -7384,7 +7384,7 @@ function tvFormato_(u, P, FORA) {
   const D = tvDados_(u, P), T = D.T, FP = FORA || foraPorVendedor_();
   const foraT = D.vend.reduce((s, v) => { const f = FP[v.full] || {}; s.valor += f.valor || 0; s.qtd += f.qtd || 0; return s; }, { valor: 0, qtd: 0 });
   const extra = { valor: 0, qtd: 0, vidas: 0 }, hapX = [0, 0, 0];
-  let impMM = null; try { const B = mmBaseCiclo_(new Date()), E = B.manda && u ? B.equipe[u.nome] : null; if (E && E.imp) impMM = { qtd: E.imp[0], valor: Math.round(E.imp[1] * 100) / 100, vidas: E.imp[2] }; } catch (e) {}
+  let impMM = null; try { const B = mmBaseCiclo_(new Date()), E = B.manda && !B.soProd && u ? B.equipe[u.nome] : null; if (E && E.imp) impMM = { qtd: E.imp[0], valor: Math.round(E.imp[1] * 100) / 100, vidas: E.imp[2] }; } catch (e) {}
   try { const g = gestorForaPorUnidade_()[u ? u.nome : '']; if (g) { const h = g.hap || [0, 0, 0]; [0, 1, 2].forEach(i => { hapX[i] = h[i]; }); foraT.valor += g.valor - h[1]; foraT.qtd += g.qtd - h[0]; extra.valor = g.valor; extra.qtd = g.qtd; extra.vidas = g.vidas || 0; } } catch (e) {}
   const rotulo = { 'Negociação com estudo': 'Negociação c/ estudo', 'Aguardando documentação': 'Aguardando doc.' };
   return {
@@ -8652,6 +8652,10 @@ CFG.MM_CARTEIRAS = [{ re: /verus/i, equipe: 'Consolação' }, { re: /optas.*mogi
 CFG.MM_BASE_VALIDADE_H = 48;
 CFG.MM_OUTRA_CONTA_ATE = '2026-12-04';
 CFG.MM_BASE_MANDA = ['2026-11'];
+/* 1.2.6 (Kalyl 07/12: "o número da TV tem que ser das propostas que foram para o MoviMenta; se eu cancelar ou apagar no MoviMenta tem que sair da TV"):
+   de dezembro em diante o "Contrato + Impl." da TV = propostas do ciclo que estão no MoviMenta (aba MoviMenta + base exportada), sem depender
+   da exportação estar em dia. "Implantados no mês" continua pela data de implantação da Hapvida. */
+CFG.MM_MANDA_DESDE = '2026-12';
 const MM_OPS_HAP = /hapvida|gndi|notre/i;
 var __MMB = null;
 function mmBasePasta_(props) {
@@ -8762,7 +8766,16 @@ function mmBaseCiclo_(agora) {
   if (__MMB) return __MMB;
   const props = PropertiesService.getScriptProperties(), R = { ok: false, motivo: '', vend: {}, equipe: {}, extra: [] }, a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE);
   const ts = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), C = cicloImpl_(agora || new Date());
-  if (!a || a.getLastRow() < 2 || !ts) { R.motivo = 'sem arquivo do MoviMenta na pasta'; return (__MMB = R); }
+  const pos = C.chave >= (CFG.MM_MANDA_DESDE || '9999');   // 1.2.6: de dezembro em diante a TV = MoviMenta sempre
+  const semBase = !a || a.getLastRow() < 2 || !ts;
+  if (semBase && !pos) { R.motivo = 'sem arquivo do MoviMenta na pasta'; return (__MMB = R); }
+  let linhasTab = []; try { linhasTab = movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)); } catch (e) {}
+  /* 1.2.6: cancelada/apagada no MoviMenta e ticada (Feito ✔) na aba → sai da conta, mesmo que a base exportada ainda tenha a proposta. */
+  const tirouTab = {}; linhasTab.forEach(o => { const nu = String(o['Nº proposta'] || '').replace(/\.0+$/, '').trim(), mm = semAcento_(o['Status no MoviMenta (hoje)'] || '');
+    if (nu && (/cancel|exclu/.test(mm) || MM_CANCELADA_INFORMADA[nu])) tirouTab[nu] = 1;
+    /* 1.2.6: proposta de mês anterior não conta no mês novo, mesmo cadastrada agora (só DATA_VENDA_FIXA) */
+    const dpT = o['Data da proposta'] instanceof Date ? o['Data da proposta'] : retrabData_(o['Data da proposta']);
+    if (nu && pos && dpT && !isNaN(dpT) && !DATA_VENDA_FIXA[nu] && cicloImpl_(dpT).chave !== C.chave) tirouTab[nu] = 1; });
   const z = () => [0, 0, 0], add = (x, val, vid) => { x[0]++; x[1] = Math.round((x[1] + val) * 100) / 100; x[2] += vid; };
   const soma = (e, v, hap, imp, val, vid) => {
     const E = R.equipe[e] = R.equipe[e] || { prod: z(), semVend: z(), semVendHap: z(), imp: z() }; add(E.prod, val, vid); if (imp) add(E.imp, val, vid);
@@ -8772,26 +8785,30 @@ function mmBaseCiclo_(agora) {
   };
   const toks = t => semAcento_(t).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x.length > 2);
   const noBase = {}, nomesB = []; let noCiclo = 0, maxCad = 0;
-  a.getRange(2, 1, a.getLastRow() - 1, MM_BASE_COLS.length).getValues().forEach(r => {
+  if (!semBase) a.getRange(2, 1, a.getLastRow() - 1, MM_BASE_COLS.length).getValues().forEach(r => {
     if (r[0] === '' && r[9] === '') return; const d = r[1] instanceof Date ? r[1] : new Date(r[1]);
-    if (r[0] !== '') noBase[String(r[0]).replace(/\.0+$/, '').trim()] = 1; if (r[9] !== '') nomesB.push(toks(r[9])); if (d && !isNaN(d) && d.getTime() > maxCad) maxCad = d.getTime();
-    if (!d || isNaN(d) || cicloImpl_(d).chave !== C.chave) return;
+    const noCicloD = d && !isNaN(d) && cicloImpl_(d).chave === C.chave;
+    if (r[0] !== '') noBase[String(r[0]).replace(/\.0+$/, '').trim()] = 1; if (r[9] !== '' && (!pos || noCicloD)) nomesB.push(toks(r[9])); if (d && !isNaN(d) && d.getTime() > maxCad) maxCad = d.getTime();
+    if (!noCicloD) return;
     noCiclo++; const st = String(r[6]); if (st === 'CANCELADA' || /^OUTRA PROMOTORIA/.test(String(r[11]))) return;
+    if (pos && tirouTab[String(r[0]).replace(/\.0+$/, '').trim()]) return;
     soma(String(r[3]), String(r[10] || ''), r[5] === 'sim', st === 'IMPLANTADA' || st === 'EM_IMPLANTACAO', Number(r[8]) || 0, Number(r[7]) || 0);
   });
 
   try {
     const dia = x => Utilities.formatDate(new Date(x), CFG.TZ, 'yyyy-MM-dd'), maxDia = maxCad ? dia(maxCad) : '', ano = new Date().getFullYear();
     const num = x => { const n = typeof x === 'number' ? x : Number(String(x == null ? '' : x).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
-    movimentaLerPorCab_(SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA)).forEach(o => {
+    linhasTab.forEach(o => {
       const nu = String(o['Nº proposta'] || '').replace(/\.0+$/, '').trim(); if (!/^\d+$/.test(nu) || noBase[nu] || MM_CANCELADA_INFORMADA[nu]) return;
       const sit = String(o['SITUAÇÃO'] || ''), mm = semAcento_(o['Status no MoviMenta (hoje)'] || '');
       if (/repetida|outra promotoria|segurada|cancelad|sem aceite/i.test(sit) || /cancel|exclu/.test(mm) || /cancel/i.test(String(o['Lançar como'] || ''))) return;
       const falta = sit === MM_SIT.falta; if (!falta && !mm) return;
       const dp = o['Data da proposta'] instanceof Date ? o['Data da proposta'] : retrabData_(o['Data da proposta']);
+      /* 1.2.6: só o que JÁ está no MoviMenta; 7 dias sem assinatura (tarefa APAGAR) fora; proposta de mês anterior não conta (só DATA_VENDA_FIXA). */
+      if (pos && (falta || sit === MM_SIT.apagar || (dp && !DATA_VENDA_FIXA[nu] && cicloImpl_(dp).chave !== C.chave))) return;
       const mA = String(o['Observação'] || '').match(/API MoviMenta (\d{2})\/(\d{2}) (\d{2}):(\d{2}): (cadastrada|MoviMenta respondeu 20)/);
       const dApi = mA ? new Date(`${ano}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null;
-      const novo = (dApi && dApi.getTime() > maxCad) || (dp && maxDia && dia(dp) >= maxDia) || (falta && dp && maxDia && dia(dp) >= maxDia);
+      const novo = pos || (dApi && dApi.getTime() > maxCad) || (dp && maxDia && dia(dp) >= maxDia) || (falta && dp && maxDia && dia(dp) >= maxDia);
       if (!novo) return;
       const d = dApi || (falta ? new Date() : dp); if (!d || cicloImpl_(d).chave !== C.chave) return;
       const t = toks(o['Cliente']); if (t.length >= 2 && nomesB.some(n => t.filter(x => n.indexOf(x) >= 0).length >= Math.min(3, t.length))) return;
@@ -8801,10 +8818,13 @@ function mmBaseCiclo_(agora) {
       R.extra.push(`${e}: ${nu} ${primeiroNome_(String(o['Cliente'] || ''))} (${falta ? 'na fila para subir' : 'subiu depois da exportação'}, ${brl_(val)})`);
     });
   } catch (e) { Logger.log('Base MoviMenta (depois da exportação): ' + e); }
-  if (Date.now() - ts > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000) R.motivo = 'arquivo com mais de ' + (CFG.MM_BASE_VALIDADE_H || 48) + ' h — exporte de novo';
-  else if (!noCiclo) R.motivo = 'o arquivo não tem propostas do ciclo atual (' + C.rotulo + ') — exporte de novo';
+  if (semBase) R.motivo = 'sem arquivo do MoviMenta na pasta';
+  else if (Date.now() - ts > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000) R.motivo = 'arquivo com mais de ' + (CFG.MM_BASE_VALIDADE_H || 48) + ' h — exporte de novo';
+  else if (!noCiclo && !pos) R.motivo = 'o arquivo não tem propostas do ciclo atual (' + C.rotulo + ') — exporte de novo';
   else R.ok = true;
-  R.manda = R.ok && (CFG.MM_BASE_MANDA || []).indexOf(C.chave) >= 0; R.ciclo = C;
+  if (pos) R.ok = true;   // 1.2.6: a aba MoviMenta já tem tudo que a automação subiu; a exportação só completa (fora do projeto à mão)
+  R.soProd = pos;         // 1.2.6: de dezembro em diante, "Implantados no mês" segue pela data de implantação (PipeRun/ASI)
+  R.manda = R.ok && ((CFG.MM_BASE_MANDA || []).indexOf(C.chave) >= 0 || pos); R.ciclo = C;
   return (__MMB = R);
 }
 
@@ -9595,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 327;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 328;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
