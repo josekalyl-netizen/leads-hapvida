@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.3 (05/12/2026) — Pastas: rodada que termina bem apaga o erro antigo ("Acesso negado" que ficava preso no _status).
+ * VERSÃO 1.2.4 (07/12/2026) — MoviMenta: proposta de mês anterior não sobe mais (senão o MoviMenta conta no mês novo e não bate com a TV).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9595,7 +9595,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 325;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 326;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10423,6 +10423,13 @@ function movimentaEnviar_(props, so) {
       /* 1.1.11 (Kalyl 04/12: "isso não pode acontecer de jeito nenhum"): NUNCA sobe sem pasta no Drive, NUNCA sobe o mesmo nº 2 vezes
          (nem se já está na base exportada do MoviMenta) e o nome tem que ser o COMPLETO da pasta. */
       if (!txt(o['Pasta no Drive'])) { if (so) res.msgs.push(`${nu}: aguardando a pasta no Drive (só sobe depois dela)`); continue; }
+      /* 1.2.4 (Kalyl 07/12: "os números do MoviMenta não batem com a TV… precisa sempre bater"): proposta de MÊS ANTERIOR (Data da proposta antes
+         do ciclo atual) NÃO sobe — o MoviMenta conta pela data do cadastro (entraria no mês novo) e na TV proposta atrasada não conta (1.2.2).
+         Foi o que aconteceu em 06–07/12 (11 propostas de out/nov sem aceite do cliente subiram pela fila automática). Única exceção: DATA_VENDA_FIXA (ordem do Kalyl). */
+      { const dpv = reguaData_(o['Data da proposta']);
+        if (dpv && !DATA_VENDA_FIXA[nu] && cicloImpl_(dpv).chave !== cicloImpl_(new Date()).chave) {
+          if (!/mês anterior/.test(txt(o['Observação']))) anota(i, '', 'proposta de mês anterior: NÃO sobe (no MoviMenta contaria no mês novo e não bateria com a TV) — só com ordem do Kalyl');
+          if (so) res.msgs.push(`${nu}: proposta de mês anterior — não sobe`); continue; } }
       if (postados[nu] || mmBaseNus_()[nu]) { st[nu] = st[nu] || 'Já estava no MoviMenta'; anota(i, 'Já estava no MoviMenta', 'já existe no MoviMenta — a automação não cadastra de novo'); continue; }
       if (o['Tipo'] === 'PME' && !pme) pme = mmPME_();
       const m = mmCorpo_(props, o, o['Tipo'] === 'PME' ? null : mmDadosPF_(nu, o['Pasta no Drive']), pme && pme[nu]);

@@ -725,3 +725,11 @@ Correção v273 (commit neste branch):
 ## 07/12 — Regra: "quantas vendas fizemos"
 - Kalyl: quando ele pergunta quantas vendas foram feitas, vale **proposta inserida no sistema** (produção), na data em que foi inserida. Não vale card movido no funil.
 - Fim de semana 05–06/12: 4 propostas inseridas (Consolação 2: Vitor R$ 1.043,15 e Samia R$ 190,10; Mogi 2: Wanderleia PME R$ 413,38 com 2 vidas e Elaine R$ 185,53), total R$ 1.832,16 e 5 vidas. Fonte: aba MoviMenta e `_status` ("subiu depois da exportação").
+
+## 1.2.4 (326) — 07/12: MoviMenta × TV não batiam no fim de semana
+- Kalyl (prints 07/12, período 05–07/12): Hub Consolação R$ 2.109,63 (5 contratos) × TV R$ 1.503,08; Hub Mogi R$ 4.695,72 (10 contratos, 12 vidas) × TV R$ 185,53.
+- Causa 1 (MoviMenta a mais): a fila automática (`mmUrgenteEnviar_` → `movimentaEnviar_`) cadastrou em 05–07/12 **12 propostas de out/nov** que estavam em "Falta cadastrar" e ganharam pasta no fim de semana (11 sem aceite do cliente + 4831066 Maria, R$ 246,80). O MoviMenta conta pela data do cadastro → entraram em dezembro. A trava da 1.1.18 só barrava a ENTRADA na aba, não o envio de linha antiga. Consolação: 4806704, 4817978, 4819553. Mogi: 4819947, 4799769, 4804383, 4809774, 4811317, 4814309, 4814412 (mesmo cliente da 4814309), 4831066. Gileade: 4808873.
+- Causa 2 (TV a mais): Vitor H. com a Leidiane (4833912, R$ 269,83), cadastrada 03/12 → já contou em novembro (a 1.1.14 não pegou mais o vínculo card ↔ proposta).
+- Causa 3 (TV a menos): Wanderleia PME 1244926 (R$ 413,38, 2 vidas, 05/12) não está no "Contrato + Impl." de Mogi.
+- 1.2.4: `movimentaEnviar_` não envia proposta cuja Data da proposta é de ciclo anterior (só `DATA_VENDA_FIXA`). Anota na Observação.
+- Pendente (decisão do Kalyl): o que fazer com as 12 já cadastradas; TV contar direto pelo MoviMenta em todo mês (hoje só em novembro, `CFG.MM_BASE_MANDA`).
