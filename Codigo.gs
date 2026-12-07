@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.12 (07/12/2026) — Proposta 4846513 (sem card) é da Kevelin (Mogi): sobe no MoviMenta e conta para ela.
+ * VERSÃO 1.3.13 (07/12/2026) — Tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -434,6 +434,21 @@ function rodar() {
         props0.setProperty('FUNIL_FOTO_TENT', String(Date.now())); passo('foto do funil (prioridade)');
         try { monitorarFunil_(); } catch (e) { props0.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Foto do funil (prioridade): ' + e); }
         try { gravarStatus_(); } catch (e) {} passo('cedeu a vez'); return; } } catch (e) { Logger.log('Foto do funil (prioridade): ' + e); }
+    /* 1.3.13 (Kalyl 07/12: "preciso do sistema inteiro de pé"): Jornada no ASI, vendas de outra promotoria e pastas de implantação ficam no FIM
+       da rodada, que fecha antes (250 s) — paradas há 19 h / 9 h / 2 h. Agora: a mais atrasada delas ganha UMA rodada inteira no começo
+       (no máx. 1 a cada 20 min), como a foto do funil. As outras rodadas seguem normais. */
+    try { if (!cotaEsgotada_(props0) && Date.now() - Number(props0.getProperty('PARADA_TENT') || 0) > 20 * 60000) {
+        const atr = [
+          { k: 'jornada', ts: 'JORNADA_ULTIMA', lim: 4 * 60, ok: props0.getProperty('JORNADA_PAUSADA') !== '1' && jornadaGasto_(props0) < CFG.JORNADA_FETCH_MAX },
+          { k: 'outra', ts: 'OUTRA_ULTIMA', lim: 6 * 60, ok: !!(props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('ASI_EMAIL')) },
+          { k: 'pastas', ts: 'IMPL_ULTIMA', lim: 90, ok: !!(CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) && !semDrive_(props0) }
+        ].filter(x => x.ok).map(x => ({ k: x.k, atraso: (Date.now() - Number(props0.getProperty(x.ts) || 0)) / 60000 - x.lim })).filter(x => x.atraso > 0).sort((a, b) => b.atraso - a.atraso)[0];
+        if (atr) { props0.setProperty('PARADA_TENT', String(Date.now())); passo('parada (prioridade): ' + atr.k);
+          try { if (atr.k === 'jornada') jornadaClientes_(120, 200);
+            else if (atr.k === 'outra') outraVarredura_(props0, Date.now() + 60000, true, 40);
+            else { implantacoesDaJornada_(props0); props0.deleteProperty('IMPL_ERRO'); props0.setProperty('IMPL_ULTIMA', String(Date.now())); } }
+          catch (e) { if (atr.k === 'pastas') { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); marcarSemDrive_(props0, e); } else if (atr.k === 'jornada') props0.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Parada (' + atr.k + '): ' + e); marcarCota_(props0, e); }
+          passo('fim'); props0.setProperty('ULTIMA_RODADA_OK', String(Date.now())); try { gravarStatus_(); } catch (e) {} return; } } } catch (e) { Logger.log('Tarefa parada (prioridade): ' + e); }
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
        (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
     passo('valor mínimo (início)');   // 1.3.6
@@ -442,13 +457,13 @@ function rodar() {
     try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
     catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
     passo('implantação urgente');   // 1.3.6
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação urgente: ' + e); }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props0) && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); marcarSemDrive_(props0, e); Logger.log('Implantação urgente: ' + e); }
     passo('propostas do Planium');   // 1.3.6
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }
     passo('contrato PME');   // 1.3.6
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }
     passo('aba MoviMenta');   // 1.3.6
-    try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }
+    try { if (Date.now() - t0 < 40000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }   // 1.3.13: 70 → 40 s (levou 102 s e a rodada morreu)
     passo('MoviMenta urgente');   // 1.3.6
     try { if (Date.now() - t0 < 120000) mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
     passo('fora do projeto (forçado)');   // 1.3.6
@@ -485,13 +500,13 @@ function rodar() {
     passo('mover perdidos');   // 1.3.9
     try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }
     passo('pastas (nome)');   // 1.3.9
-    try { if (Date.now() - t0 < 170000 && CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
+    try { if (Date.now() - t0 < 170000 && CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props0) && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
     try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && Date.now() - t0 < 150000 && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
     passo('sincronizar leads');
     /* 1.3.4 (Kalyl 07/12: rodadas morrendo — _status parado desde 11:14): o Google mata a execução aos 6 min (360 s) e a rodada nunca chegava
        ao fim (status, ULTIMA_RODADA_OK). A busca de leads tinha 240 s FIXOS mesmo começando aos 200 s → 440 s. Agora o tempo da busca e do
        envio ao PipeRun é o que SOBRA até 300 s (mínimo 25 s para lead novo nunca ficar parado), e a rodada termina antes dos 6 min. */
-    CFG.TEMPO_MAX_BUSCA_SEG = Math.max(25, Math.min(240, 270 - (Date.now() - t0) / 1000));
+    CFG.TEMPO_MAX_BUSCA_SEG = Math.max(25, Math.min(240, 230 - (Date.now() - t0) / 1000));   // 1.3.13: 270 → 230 (morria em "sincronizar leads")
     try { sincronizar_(true); } catch (e) { erro = e; }
     if (!erro) try { recuperarForaDoFluxo_(); } catch (e) { Logger.log('Recuperar leads fora do fluxo: ' + e); }
     try { verificarRelatorio_(); } catch (e) { erro = erro || e; }
@@ -558,8 +573,8 @@ function rodar() {
     try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 200000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
     passo('implantação (Drive)');   // 1.3.5
-    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
-    catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
+    try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props) && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
+    catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); marcarSemDrive_(props, e); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
     passo('valor mínimo (fim)');   // 1.3.5
     try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { if (Date.now() - t0 < 270000) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
@@ -2834,6 +2849,9 @@ function implAutoTentou_(props) {
 }
 /** v266: motivo de uma proposta ter ficado sem pasta (aparece no _status, sem dado pessoal). */
 /** 1.1.20: erro das pastas com a conta que tentou (o "Acesso negado: DriveApp" é de uma conta do revezamento sem autorização do Drive). */
+/** 1.3.13: conta do revezamento que levou "Acesso negado: DriveApp" fica 6 h sem as tarefas do Drive (as outras contas fazem). */
+function marcarSemDrive_(props, e) { try { if (/negado: DriveApp|denied: DriveApp/i.test(String((e && e.message) || e))) props.setProperty('SEM_DRIVE' + sufConta_(), String(Date.now())); } catch (x) {} }
+function semDrive_(props) { try { return Date.now() - Number(props.getProperty('SEM_DRIVE' + sufConta_()) || 0) < 6 * 3600000; } catch (e) { return false; } }
 function implErroTxt_(e) { let c = ''; try { c = Session.getEffectiveUser().getEmail() || ''; } catch (x) {} return (Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + (c ? ' (conta ' + c + ')' : '') + ': ' + String((e && e.message) || e)).slice(0, 220); }
 function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
@@ -3224,7 +3242,7 @@ function planiumAndamento_(props, finalizadas) {
       /* 1.3.11: o diagnóstico mostrou que o Planium devolve o campo "propostas" mas NÃO como lista — se vier como objeto (mapa id → proposta), usa os valores. */
       if (r && r.propostas && !Array.isArray(r.propostas) && typeof r.propostas === 'object') r.propostas = Object.keys(r.propostas).map(x => r.propostas[x]).filter(x => x && typeof x === 'object');
       if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; }
-      else if (Array.isArray(r.propostas)) vazias.push(cand[k]);
+      else if (Array.isArray(r.propostas) || (r && typeof r === 'object' && 'propostas' in r && r.propostas === null)) vazias.push(cand[k]);   // 1.3.13: propostas=null em todas = nenhuma em digitação
       else forma.push(cand[k] + ':' + (r && typeof r === 'object' ? Object.keys(r).slice(0, 6).join('/') + '=' + (r.propostas === null ? 'null' : typeof r.propostas) || 'vazio' : typeof r)); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
   }
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
@@ -9806,7 +9824,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 354;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 355;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

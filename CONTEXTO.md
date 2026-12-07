@@ -914,3 +914,10 @@ Correção v273 (commit neste branch):
 ## 1.3.12 (354) — 07/12/2026
 - Proposta 4846513: feita direto no ASI, sem card no PipeRun. O telefone com que o cliente entrou também não está no _registros. O Kalyl informou (via Valdecir) que é cliente da Kevelin.
 - Entrou em `MM_VEND_INFORMADA` como Kevelin Diniz. Com isso a equipe vira Mogi, a API do MoviMenta cadastra e conta para ela na TV e nos painéis. Sem dado pessoal no código.
+
+## 1.3.13 (355) — 07/12/2026 — tarefas paradas voltam a rodar
+- Status 15:43: rodada morrendo em "sincronizar leads" (aba MoviMenta 102 s no começo); Jornada parada 19 h, outra promotoria 9 h, pastas 2 h ("Acesso negado: DriveApp" na kalyl0709); PME em digitação com `propostas=null`.
+- Prioridade no começo da rodada: a mais atrasada entre Jornada (4 h), outra promotoria (6 h) e pastas (90 min) ganha uma rodada só para ela (no máx. 1 a cada 20 min, PARADA_TENT), como a foto do funil.
+- Conta que leva "Acesso negado: DriveApp" fica 6 h sem tarefas do Drive (SEM_DRIVE<suf>); as outras contas fazem.
+- Aba MoviMenta no começo só até 40 s (antes 70 s); busca de leads com folga até 230 s (antes 270 s).
+- Planium "em digitação": `propostas=null` em todas as listas = nenhuma PME em digitação (não é mais erro).
