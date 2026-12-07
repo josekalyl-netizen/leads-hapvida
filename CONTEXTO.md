@@ -910,3 +910,7 @@ Correção v273 (commit neste branch):
 
 ## 1.3.11 (353) — 07/12/2026
 - Planium "em digitação": o diagnóstico mostrou que o portal devolve o campo `propostas`, mas não como lista. Se vier como objeto (mapa), passa a usar os valores. O status agora mostra também o tipo do campo (null/string/object), caso ainda não dê.
+
+## 1.3.12 (354) — 07/12/2026
+- Proposta 4846513: feita direto no ASI, sem card no PipeRun. O telefone com que o cliente entrou também não está no _registros. O Kalyl informou (via Valdecir) que é cliente da Kevelin.
+- Entrou em `MM_VEND_INFORMADA` como Kevelin Diniz. Com isso a equipe vira Mogi, a API do MoviMenta cadastra e conta para ela na TV e nos painéis. Sem dado pessoal no código.

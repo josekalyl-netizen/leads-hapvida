@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.11 (07/12/2026) — Planium em digitação: aceita a lista quando vem como objeto; rodada atrasada fecha depois dos leads.
+ * VERSÃO 1.3.12 (07/12/2026) — Proposta 4846513 (sem card) é da Kevelin (Mogi): sobe no MoviMenta e conta para ela.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2893,7 +2893,7 @@ function painelEtapa_(nome) { if (ehPontoAtencao_(nome)) return 'Ponto de atenç
 
 var __REGUA = null, __PL_CRIADA = {};
 /** v291 (Kalyl 04/12): proposta achada no ASI/Planium mas SEM equipe identificada → a aba pede "definir qual é a equipe" e ela só conta quando o Kalyl disser de quem é. Nº → vendedora. */
-const MM_VEND_INFORMADA = {};
+const MM_VEND_INFORMADA = { '4846513': 'Kevelin Diniz' };   // 1.3.12 (Kalyl/Valdecir 07/12): proposta feita direto no ASI, sem card — cliente da Kevelin (Mogi)
 function reguaEtHap_(s) { const t = semAcento_(s); if (!t) return '';
   if (/cancel|recusad|desist|expirad|reprovad/.test(t)) return 'Cancelada';
   if (/processad|autorizad|implantad/.test(t)) return 'Implantado';
@@ -9806,7 +9806,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 353;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 354;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
