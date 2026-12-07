@@ -767,3 +767,11 @@ Correção v273 (commit neste branch):
 - Achado 2: a Observação de repetida que também está no MoviMenta (ex.: 4790542) acumulava um "⚠" a cada rodada. `limpa` agora tira o "⚠" junto e os que sobraram.
 - Conferido e OK: 12 tarefas APAGAR (Kalyl), nenhum Feito ✔ marcado ainda, tarefa de exportar a base no topo. 4790542/4803331/4818696 como OK é de propósito (MM_MANTER_ANALISE).
 - VERSAO_CODIGO 331.
+
+## 1.2.10 (07/12/2026) — motivo claro em CANCELAR e APAGAR
+- Kalyl: "quando você mandar cancelar uma proposta preciso do motivo claro… e quando apagar o motivo também (ex.: foi cadastrada mas nem evoluiu)".
+- "O que fazer" agora sempre traz **MOTIVO:** com a situação na Hapvida entre aspas:
+  - APAGAR (mês anterior): proposta de dd/MM (há N dias), cadastrada por engano em dd/MM; se não evoluiu, "e nem evoluiu: na Hapvida continua ...".
+  - APAGAR (7 dias): "foi cadastrada mas não evoluiu — o cliente não assinou: na Hapvida está ... desde dd/MM".
+  - CANCELAR: "na Hapvida ela está ..." (+ "o cliente recusou" / "o cliente não pagou"); 7 dias sem assinatura e cancelada informada também com MOTIVO.
+- Só texto; regras e contas iguais. VERSAO_CODIGO 332.

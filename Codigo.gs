@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.9 (07/12/2026) — Aba MoviMenta: repetida volta a aparecer como "Repetida" (não "mês anterior"); Observação não acumula mais "⚠".
+ * VERSÃO 1.2.10 (07/12/2026) — Aba MoviMenta: toda tarefa de CANCELAR ou APAGAR diz o MOTIVO (situação na Hapvida, desde quando, se evoluiu).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9615,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 331;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 332;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10191,14 +10191,17 @@ function movimentaFila_(props, forcar) {
     const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? (antiga ? MM_SIT.antiga : MM_SIT.falta) : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
+    /* 1.2.10 (Kalyl 07/12: "preciso do motivo claro"): toda tarefa de CANCELAR/APAGAR diz o MOTIVO (situação na Hapvida, desde quando, se evoluiu) */
+    const sitH = txt(o.sitHap).split(' · ')[0] || 'sem situação', dRefP = retrabData_(a['Data da proposta']) || retrabData_(o.data);
+    const diasP = dRefP && !isNaN(dRefP) ? Math.floor((Date.now() - dRefP.getTime()) / 864e5) : null, evoluiu = /processad|autorizad|implantad|assinad|aguardando pagamento|auditoria/.test(semAcento_(sitH));
     const fazer = {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
         + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : !o.pasta ? (pastaPend(o) || (o.tipo === 'PF' ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ' · ⏳ aguardando a pasta no Drive (a automação cria) — depois cadastra sozinha.')) : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
-      [MM_SIT.apagar]: apagarAnt ? `APAGAR no painel do MoviMenta a proposta ${o.nu}: é de mês anterior (proposta de ${apagarAnt.prop}) e subiu em ${apagarAnt.subiu} — não conta neste mês nem na TV. Depois marcar Feito ✔.` : `APAGAR no painel do MoviMenta a proposta ${o.nu}: está há mais de 7 dias aguardando a assinatura do cliente (desde ${o.semAceite || ''}) — regra do Kalyl; já está fora da TV. Depois marcar Feito ✔.`,
+      [MM_SIT.apagar]: apagarAnt ? `APAGAR no painel do MoviMenta a proposta ${o.nu}. MOTIVO: é do mês passado (proposta de ${apagarAnt.prop}${diasP != null ? `, há ${diasP} dias` : ''}) e foi cadastrada no MoviMenta por engano em ${apagarAnt.subiu}${evoluiu ? '' : ` — e nem evoluiu: na Hapvida continua "${sitH}"`}. Proposta do mês passado não conta neste mês nem na TV. Depois marcar Feito ✔.` : `APAGAR no painel do MoviMenta a proposta ${o.nu}. MOTIVO: foi cadastrada mas não evoluiu — o cliente não assinou: na Hapvida está "${sitH}" desde ${o.semAceite || ''} (mais de 7 dias; regra do Kalyl). Já está fora da TV. Depois marcar Feito ✔.`,
       [MM_SIT.antiga]: '— (proposta de mês anterior: não sobe no MoviMenta e não conta neste mês — regra do Kalyl 05/12 e 07/12)',
       [MM_SIT.semAceite]: `— (não cadastrar: 7 dias sem aceite do cliente desde ${o.semAceite || ''}; fora das contas. Se o cliente aceitar, volta sozinha para o fluxo.)`,
-      [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta: 7 dias sem aceite do cliente (desde ${o.semAceite}) — regra do Kalyl 05/12; já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
+      [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: o cliente não assinou — na Hapvida está "${sitH}" desde ${o.semAceite} (mais de 7 dias; regra do Kalyl 05/12); já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu}. MOTIVO: ${MM_CANCELADA_INFORMADA[o.nu].motivo}. Depois marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: na Hapvida ela está "${sitH}"${/recusad/.test(semAcento_(sitH)) ? ' (o cliente recusou)' : /falta (de )?pagamento/.test(semAcento_(sitH)) ? ' (o cliente não pagou)' : ''} — não vai virar venda. Depois marcar Feito ✔` + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
