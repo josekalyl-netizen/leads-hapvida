@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.17 (07/12/2026) — Tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.18 (07/12/2026) — Proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9881,7 +9881,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 359;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 360;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10374,8 +10374,15 @@ function movimentaFila_(props, forcar) {
   /* 1.2.18: memória da Data da proposta (MM_DATA_PROP). Uma vez conhecida, NUNCA muda — em 07/12 a célula apareceu vazia e a data caiu para "hoje"
      (propostas de 03–05/12 viraram 07/12 e iriam contar no mês errado). */
   let memoData = {}; try { memoData = JSON.parse(props.getProperty('MM_DATA_PROP') || '{}'); } catch (e) {}
-  const memoD = nu => { const v = memoData[nu]; return v ? new Date(v + 'T12:00:00-03:00') : null; };
   const orc = {}, orcData = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) { orc[txt(r[7])] = Number(r[6]) || 0; const d = retrabData_(r[1]); if (d && (!orcData[txt(r[7])] || d < orcData[txt(r[7])])) orcData[txt(r[7])] = d; } });
+  /* 1.3.18 (07/12: 4814684 — proposta de novembro, sem linha no histórico do ASI — virou "Falta cadastrar" com data 07/12 (data de quando entrou na aba,
+     memorizada pela 1.2.18), furando a regra "mês anterior não sobe"). O nº do ASI é sequencial: sem data real, usa a do nº anterior mais próximo
+     do histórico (até 3.000 nºs de distância). A estimada só substitui a memória quando a memória é 7+ dias MAIS NOVA (era a data de entrada na aba); sem memória, usa a estimada. */
+  const seqOrc = Object.keys(orcData).filter(k => /^4\d{6}$/.test(k)).map(k => [Number(k), orcData[k]]).sort((x, y) => x[0] - y[0]);
+  const estData = nu => { if (!/^4\d{6}$/.test(nu) || orcData[nu]) return orcData[nu] || null; const n = Number(nu); let best = null; for (let i = 0; i < seqOrc.length && seqOrc[i][0] < n; i++) best = seqOrc[i]; return best && n - best[0] <= 3000 ? best[1] : null; };
+  const memoD = nu => { nu = String(nu); if (orcData[nu]) return orcData[nu]; const v = memoData[nu], m = v ? new Date(v + 'T12:00:00-03:00') : null, e = estData(nu);
+    if (m && e && m.getTime() - e.getTime() > 7 * 864e5) return e;   // memória com data de entrada (não da proposta): só corrige diferença de +7 dias (não mexe em virada de mês por 1-2 dias)
+    return m || e; };
   const dImpl = {}, procASI = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4];
     if (txt(r[0]) && txt(r[2]) && /processad|autorizad/i.test(txt(r[3]))) procASI[txt(r[2])] = { card: txt(r[0]), st: txt(r[3]), data: r[4] }; });
   const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });

@@ -942,3 +942,7 @@ Correção v273 (commit neste branch):
   - PF: ao montar a pasta, procura no contrato do ASI um PDF da proposta (que não seja documento do cliente) → `00 - Proposta emitida (ASI).pdf`; se não houver → `00 - Proposta emitida (espelho do sistema).pdf` (dados da proposta, sem CPF).
   - PME: o `01 - Contrato (proposta) Planium.pdf` já é o oficial; sem ele → espelho.
   - Pastas que já existem: `propEmitidaPastas_` (passo "pastas (nome)", só conta principal, 20 pastas por vez) cria o espelho onde falta. Memória PROP_EMIT_OK; resumo no _status (linha das pastas).
+
+## 1.3.18 (360) — 07/12/2026 — proposta sem data real (4814684)
+- Conferência 19:13: 4814684 (PF, nº de meados de novembro, vendedor Victor — desligado) apareceu como "⏳ Falta cadastrar" com Data da proposta 07/12. Não está no histórico do ASI; a data era a de entrada na aba, memorizada pela 1.2.18 → furava "mês anterior não sobe".
+- O nº do ASI é sequencial: sem data real, usa a data do nº anterior mais próximo no `_orc_hist` (até 3.000 nºs). Só substitui a memória quando ela é 7+ dias mais nova que a estimada (não mexe em virada de mês por 1–2 dias). Histórico do ASI vale antes da memória.
