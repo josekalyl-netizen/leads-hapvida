@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.14 (07/12/2026) — Redistribuição sempre em partes IGUAIS; os 55 leads do Vitor Henrique igualados entre Samia, Karoline e Gabrielly.
+ * VERSÃO 1.2.15 (07/12/2026) — Novo lead da Consolação: o que é da Samia/Karoline/Gabrielly fica; o resto vai para quem tem menos até igualar.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -379,6 +379,7 @@ function rodar() {
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }
     try { if (Date.now() - t0 < 200000) igualarRedist_(props0, t0); } catch (e) { Logger.log('Igualar: ' + e); props0.setProperty('IGUALAR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.14
+    try { if (Date.now() - t0 < 150000) consolIgualar_(props0, t0); } catch (e) { Logger.log('Consolação igualar: ' + e); props0.setProperty('CONSOL_IG_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.15
     try { ordemKalyl_(props0, t0); } catch (e) { Logger.log('Ordem do Kalyl: ' + e); props0.setProperty('ORDEM_RES', String(props0.getProperty('ORDEM_RES') || '') + ' · ⚠️ ' + String(e.message || e).slice(0, 120)); }
     try { if (Date.now() - Number(props0.getProperty('DONO_PR_TS') || 0) > 10 * 60000) { props0.setProperty('DONO_PR_TS', String(Date.now())); donoDoPipeRun_(props0, false, 40); } } catch (e) { Logger.log('Dono do PipeRun → planilha: ' + e); }
 
@@ -597,7 +598,7 @@ function gravarStatus_() {
     ['Vendas fora do projeto (outros cards)', foraManualResumo_()],
     ['Base do MoviMenta (TV = MoviMenta no fechamento de novembro · conferência depois)', (props.getProperty('MM_BASE_RES') || 'ainda não leu') + (props.getProperty('MM_CONF_RES') ? ' · CONFERÊNCIA ' + props.getProperty('MM_CONF_RES') : '')],
     ['Plantão: Novo lead desde o início → plantonistas', props.getProperty('PLANTAO_RES') || 'aguardando a 1ª rodada'],   // 1.1.13
-    ['Leads do Vitor Henrique igualados (Samia · Karoline · Gabrielly)', props.getProperty('IGUALAR_RES') || 'aguardando a 1ª rodada'],
+    ['Novo lead da Consolação igualado (Samia · Karoline · Gabrielly)', props.getProperty('CONSOL_IG_RES') || 'aguardando a 1ª rodada'],
     ['Leads do Victor (desligado) → Consolação', props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada'],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
@@ -9618,7 +9619,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 336;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 337;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10566,7 +10567,8 @@ const ORDEM_KALYL = { id: '2026-12-07-vitor-henrique-fecha', abrir: [], fechar: 
 /* 1.2.14 (Kalyl 07/12: "iguala os cards entre as três"): os cards do Vitor Henrique passados às 09:40 ficaram Samia 40 · Karoline 11 · Gabrielly 4.
    Acha esses cards (abertos em Novo lead, com a nota "fila do Vitor fechada") e iguala entre as três (diferença máxima de 1). Só troca o dono
    entre elas — mesmo funil, mesma etapa; nota no card; Vendedora atualizada só na aba do mês (_registros não muda). */
-const IGUALAR_REDIST = { id: '2026-12-07-vitor-igualar', marca: /fila do Vitor fechada/i, entre: ['Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Gabrielly de Jesus Santos'] };
+const IGUALAR_REDIST_OFF = { id: '2026-12-07-vitor-igualar', marca: /fila do Vitor fechada/i, entre: ['Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Gabrielly de Jesus Santos'] };
+const IGUALAR_REDIST = null;   // 1.2.15: substituída pela ordem abaixo (Kalyl: "se tiver com ela permanece com ela") — não rodou
 function igualarRedist_(props, t0) {
   const O = IGUALAR_REDIST; if (!O || props.getProperty('IGUALAR_FEITO') === O.id || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
   if (props.getProperty('IGUALAR_ID') !== O.id) { ['IGUALAR_ACHADOS', 'IGUALAR_VISTOS', 'IGUALAR_MOV'].forEach(k => props.deleteProperty(k)); props.setProperty('IGUALAR_ID', O.id); }
@@ -10613,6 +10615,40 @@ function igualarRedist_(props, t0) {
   const ok = O.entre.every(v => por[v].length <= meta[v]);
   props.setProperty('IGUALAR_RES', `${quando()}: ${ids.length} card(s) do Vitor · antes ${O.entre.map(v => primeiroNome_(v) + ' ' + antes[v]).join(', ')} · agora ${O.entre.map(v => primeiroNome_(v) + ' ' + por[v].length).join(', ')}` + (ok ? ' · ✅ IGUALADO' : ' · continua na próxima rodada'));
   if (ok) props.setProperty('IGUALAR_FEITO', O.id);
+}
+/* 1.2.15 (Kalyl 07/12: "faça com que esses 176 [Novo lead do funil OPTAS CONSOLAÇÃO] fiquem justo entre as 3 que estão trabalhando hoje,
+   e se tiver com ela permanece com ela, só distribua o que não tiver com elas e faça igualar para as 3"):
+   cards ABERTOS em Novo lead do funil da Consolação. O que já é da Samia/Karoline/Gabrielly FICA. Só os de outros donos são passados, um a um,
+   para quem das três está com MENOS naquele momento (chega o mais perto possível de igual). Nota no card; Vendedora só na aba do mês. */
+const CONSOL_IGUALAR = { id: '2026-12-07-consolacao-176', entre: ['Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Gabrielly de Jesus Santos'] };
+function consolIgualar_(props, t0) {
+  const O = CONSOL_IGUALAR; if (!O || props.getProperty('CONSOL_IG_FEITO') === O.id || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
+  let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
+  const entre = O.entre.filter(v => mapaV[v] && mapaV[v].id); if (entre.length !== O.entre.length) throw new Error('vendedora sem usuário no PipeRun');
+  const fu = funilUnidade_(props, unidadeDe_(O.entre[0])); if (!fu.proprio && !fu.pipeline) throw new Error('funil da Consolação não achado');
+  const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm'), idDe = {}; entre.forEach(v => { idDe[String(mapaV[v].id)] = v; });
+  const cards = [], visto = {};
+  for (let pg = 1; pg <= 10; pg++) { const l = prLista_(pr_('get', `/deals?show=200&page=${pg}&status=0&pipeline_id=${fu.pipeline}&stage_id=${fu.stage}`));
+    l.forEach(d => { if (!visto[d.id] && Number(d.stage_id) === Number(fu.stage) && Number(d.status || 0) === 0) { visto[d.id] = 1; cards.push({ id: String(d.id), dono: String(d.owner_id || ''), desde: new Date(String(d.created_at || '').replace(' ', 'T') + '-03:00').getTime() || 0 }); } });
+    if (l.length < 200) break; }
+  const cont = {}; entre.forEach(v => { cont[v] = 0; }); cards.forEach(c => { if (idDe[c.dono]) cont[idDe[c.dono]]++; });
+  const antes = Object.assign({}, cont), outros = cards.filter(c => !idDe[c.dono]).sort((a, b) => a.desde - b.desde);
+  const ss = SpreadsheetApp.getActive(), reg = ss.getSheetByName(CFG.ABA_REG), linhaDeal = {}; (reg ? lerRegistros_(reg) : []).forEach(r => { if (r[7]) linhaDeal[String(r[7])] = String(r[0]); });
+  const ondeId = {}; abasMes_().forEach(aba => { const m = mapaColunas_(aba), nn = aba.getLastRow(); if (nn < 2 || !m['ID'] || !m['Vendedora']) return;
+    aba.getRange(2, m['ID'], nn - 1, 1).getValues().forEach((x, k) => { if (x[0] !== '' && !ondeId[String(x[0])]) ondeId[String(x[0])] = { aba, linha: k + 2, col: m['Vendedora'] }; }); });
+  let usu = null; const nomeDe = id => { try { usu = usu || usuariosPR_(props); return usu[id] || 'outro'; } catch (e) { return 'outro'; } };
+  let feitos = 0, erros = 0, faltou = 0; const recebeu = {};
+  for (const c of outros) {
+    if (Date.now() - t0 > 210000 || erros >= 3) { faltou++; continue; }
+    const v = entre.slice().sort((x, y) => cont[x] - cont[y] || entre.indexOf(x) - entre.indexOf(y))[0];
+    try { pr_('put', '/deals/' + c.id, { owner_id: Number(mapaV[v].id) });
+      try { pr_('post', '/notes', { deal_id: Number(c.id), text: `🔁 <b>Redistribuído</b> de ${esc_(primeiroNome_(nomeDe(c.dono)))} para ${esc_(primeiroNome_(v))} — Novo lead da Consolação igualado entre Samia, Karoline e Gabrielly (pedido do Kalyl, 07/12).` }); } catch (e) {}
+      const pl = ondeId[linhaDeal[c.id]]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v);
+      cont[v]++; recebeu[v] = (recebeu[v] || 0) + 1; feitos++;
+    } catch (e) { erros++; marcarCota_(props, e); Logger.log('Consolação igualar ' + c.id + ': ' + e); } }
+  const fim = !faltou && !erros;
+  props.setProperty('CONSOL_IG_RES', `${quando}: ${cards.length} card(s) em Novo lead na Consolação · ${outros.length} de outros donos passados (${entre.map(v => primeiroNome_(v) + ' +' + (recebeu[v] || 0)).join(', ')}) · antes ${entre.map(v => primeiroNome_(v) + ' ' + antes[v]).join(', ')} · agora ${entre.map(v => primeiroNome_(v) + ' ' + cont[v]).join(', ')}` + (fim ? ' · ✅ CONCLUÍDO' : ' · continua na próxima rodada'));
+  if (fim) props.setProperty('CONSOL_IG_FEITO', O.id);
 }
 function ordemKalyl_(props, t0) {
   const O = ORDEM_KALYL; if (!O || props.getProperty('ORDEM_FEITA') === O.id) return null;

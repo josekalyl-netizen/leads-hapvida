@@ -792,3 +792,9 @@ Correção v273 (commit neste branch):
 - A 1.2.11 passou os 55 Novo lead do Vitor Henrique "para quem tinha menos" → Samia 40 · Karoline 11 · Gabrielly 4. Kalyl: "iguala os cards entre as três · você nunca pode distribuir colocando mais para um ou para outro, sempre deve ser igual e justo, isso é algo que nunca pode acontecer".
 - REGRA FIXA: passar os cards de alguém (fila fechada, desligado etc.) = partes IGUAIS entre quem recebe (rodízio, diferença máxima de 1), sem olhar quantos cada um já tinha. `igualarNovoLeadTodos_` com `so` agora sempre faz assim.
 - `igualarRedist_` (IGUALAR_REDIST, id `2026-12-07-vitor-igualar`): acha os cards abertos em Novo lead da Samia/Karoline/Gabrielly com a nota "fila do Vitor fechada" e iguala (19/18/18 se continuarem 55). Só troca o dono entre as três; nota no card; Vendedora só na aba do mês (_registros não muda). Linha nova no _status: "Leads do Vitor Henrique igualados". VERSAO_CODIGO 336.
+
+## 1.2.15 (07/12/2026) — Novo lead da Consolação igualado entre as 3
+- Kalyl (print: funil OPTAS CONSOLAÇÃO | SAÚDE, Novo lead 176): "faça com que esses 176 fiquem justo entre as 3 que estão trabalhando hoje, e se tiver com ela permanece com ela, só distribua o que não tiver com elas e faça igualar para as 3".
+- `consolIgualar_` (CONSOL_IGUALAR, id `2026-12-07-consolacao-176`): cards ABERTOS em Novo lead do funil da Consolação. O que é da Samia/Karoline/Gabrielly fica com ela; só os de outros donos são passados, um a um, para quem das três tem MENOS no momento. Nota no card; Vendedora só na aba do mês (_registros não muda). Linha no _status: "Novo lead da Consolação igualado".
+- A igualação da 1.2.14 (mexer nos 55 do Vitor entre as três) foi DESLIGADA antes de rodar (IGUALAR_REDIST = null) — contrariava "se tiver com ela permanece com ela".
+- Se os cards de outros donos não bastarem para igualar, fica o mais perto possível e o _status mostra antes/agora. VERSAO_CODIGO 337.
