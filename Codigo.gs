@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.17 (07/12/2026) — Rodada não morre no meio (trava de tempo) e grava onde parou; valor nos cards é prioridade; supervisor vigia a conta principal.
+ * VERSÃO 1.2.18 (07/12/2026) — Aba MoviMenta: a Data da proposta fica guardada e nunca muda sozinha.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9667,7 +9667,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 339;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 340;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10157,6 +10157,10 @@ function movimentaFila_(props, forcar) {
   }); });
   const dPF = {}; ler(ABA_MM_DADOS, 6).forEach(r => { if (txt(r[0])) dPF[txt(r[0])] = r; });
   const ctrl = {}; ler(ABA_IMPL_CTRL, IMPL_CTRL_CAB.length).forEach(r => { if (txt(r[1])) ctrl[txt(r[1])] = r; });
+  /* 1.2.18: memória da Data da proposta (MM_DATA_PROP). Uma vez conhecida, NUNCA muda — em 07/12 a célula apareceu vazia e a data caiu para "hoje"
+     (propostas de 03–05/12 viraram 07/12 e iriam contar no mês errado). */
+  let memoData = {}; try { memoData = JSON.parse(props.getProperty('MM_DATA_PROP') || '{}'); } catch (e) {}
+  const memoD = nu => { const v = memoData[nu]; return v ? new Date(v + 'T12:00:00-03:00') : null; };
   const orc = {}, orcData = {}; ler(ABA_ORC_HIST, 8).forEach(r => { if (txt(r[7])) { orc[txt(r[7])] = Number(r[6]) || 0; const d = retrabData_(r[1]); if (d && (!orcData[txt(r[7])] || d < orcData[txt(r[7])])) orcData[txt(r[7])] = d; } });
   const dImpl = {}, procASI = {}; ler(ABA_IMPL_DATAS, IMPL_DATAS_COLS.length).forEach(r => { if (txt(r[0]) && r[4]) dImpl[txt(r[0])] = r[4];
     if (txt(r[0]) && txt(r[2]) && /processad|autorizad/i.test(txt(r[3]))) procASI[txt(r[2])] = { card: txt(r[0]), st: txt(r[3]), data: r[4] }; });
@@ -10234,7 +10238,7 @@ function movimentaFila_(props, forcar) {
        (ex.: as 12 de out/nov de 06–07/12) → tarefa APAGAR. Não conta na TV (1.2.6); com Feito ✔ vira "Excluída". Só DATA_VENDA_FIXA fica. */
     let apagarAnt = null, antiga = false;
     try { const cH = cicloImpl_(new Date()).chave, mA = txt(a['Observação']).match(/API MoviMenta (\d{2})\/(\d{2}) (\d{2}):(\d{2}): (cadastrada|MoviMenta respondeu 20)/);
-      const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = dataVendaFixa_(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data);   // 1.2.13: não depende só da célula (apareceu vazia em 07/12)
+      const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = dataVendaFixa_(o.nu) || memoD(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data);   // 1.2.13: não depende só da célula (apareceu vazia em 07/12)
       if (mm && !/cancel|exclu/.test(sitMM) && !o.semAceite && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && dA && !isNaN(dA) && cicloImpl_(dA).chave === cH && dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH)
         apagarAnt = { prop: Utilities.formatDate(dpA, CFG.TZ, 'dd/MM'), subiu: mA[1] + '/' + mA[2] };
       /* 1.2.8 (Kalyl 07/12: "tudo que ficou para trás já foi resolvido"): proposta de mês anterior que ainda não está no MoviMenta não vira tarefa
@@ -10264,7 +10268,8 @@ function movimentaFila_(props, forcar) {
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
     const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite, MM_SIT.antiga].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
-    const dProp = dataVendaFixa_(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
+    const dProp = dataVendaFixa_(o.nu) || memoD(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
+    if (!memoData[o.nu] && dProp instanceof Date && !isNaN(dProp)) memoData[o.nu] = Utilities.formatDate(dProp, CFG.TZ, 'yyyy-MM-dd');   // 1.2.18
     const l = new Array(MM_COLS.length).fill('');
     const put = (c, v) => { l[MM_C[c]] = v == null ? '' : v; };
     put('SITUAÇÃO', sit); put('O que fazer', fazer); put('Quem faz', quem); put('Quando', quando); put('Feito? (✔)', acao ? false : ''); put('Nº proposta', o.nu); put('Data da proposta', dProp); put('Projeto Hapvida', 'sim'); put('Tipo', o.tipo || txt(s['Tipo']));
@@ -10325,6 +10330,7 @@ function movimentaFila_(props, forcar) {
       obs: 'sem pasta no sistema — conferir à mão' }); });
   Object.keys(mmB).forEach(nu => { if (ja[nu] || !outra[nu] || !/^\d+$/.test(nu)) return; ja[nu] = 1; const b = mmB[nu];
     monta({ nu, tipo: '', cli: b.cli, equipe: b.eq, vend: '', sitHap: '', alvo: 'Em Análise', vig: '', outra: true, obs: 'outra promotoria — está na base exportada do MoviMenta' }); });
+  try { props.setProperty('MM_DATA_PROP', JSON.stringify(memoData)); } catch (e) { Logger.log('Memória das datas: ' + e); }   // 1.2.18
   try { props.setProperty('MM_OUTRA_EXCLUIDA', JSON.stringify(mmExcl)); props.setProperty('MM_DUP_FEITO', JSON.stringify(mmDupFeito)); } catch (e) {}
 
   const iS = MM_C['SITUAÇÃO'], iN = MM_C['Nº proposta'], iCli = MM_C['Cliente'], iMM = MM_C['Status no MoviMenta (hoje)'], iObs = MM_C['Observação'], iF = MM_C['O que fazer'], iQ = MM_C['Quem faz'];
