@@ -880,3 +880,14 @@ Correção v273 (commit neste branch):
   - A chamada normal só começa abaixo de 60 s.
 - Bug corrigido: `runtimeHoje_` da principal (suf '') apagava as chaves RUNTIME_<conta>_<data> das contas de reforço. Por isso elas mostravam 0/75 min e o teto delas não valia. Agora só apaga RUNTIME<suf>_<8 dígitos> da própria conta.
 - Achado no _status: pastas de implantação com "Acesso negado: DriveApp" na kalylsoarescorporativo, que precisa rodar o 🔓 LIBERAR.
+
+## 1.3.8 (350) — 07/12/2026
+- Kalyl: "não precisa ficar pegando a base do MoviMenta, só quando eu precisar".
+  - MM_BASE_VALIDADE_H = 10 anos: o arquivo não "vence" mais.
+  - Sai a tarefa "📥 exportar as propostas" da aba MoviMenta e o "exporte de novo" do status.
+  - A TV segue pela aba MoviMenta (pos), como antes.
+- Kalyl: "kolmeya e evolution é coisa futura".
+  - CFG.KOLMEYA_LIGADO = false: não chama mais a API (dava 403 a cada rodada). Status: "desligado (coisa futura)".
+  - Evolution já estava desligado (wppCfg_().ligado).
+- Planium: as leituras principais funcionam (propostas enviadas, datas de implantação, leads). Só a leitura extra "PME em digitação" falha: ela testa nomes de lista adivinhados (andamento, digitacao…) e o portal não devolve lista em nenhum.
+  - Agora grava no status os nomes dos campos que o Planium devolveu (sem dado pessoal), para achar o nome certo da lista.

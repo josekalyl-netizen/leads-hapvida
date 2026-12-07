@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.7 (07/12/2026) — Foto do funil atrasada roda sozinha no começo da rodada; corrige o tempo das contas de reforço.
+ * VERSÃO 1.3.8 (07/12/2026) — Sem cobrança da base do MoviMenta; Kolmeya desligado (futuro); diagnóstico do Planium em digitação.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -74,6 +74,7 @@ const CFG = {
   CONTA_EMAIL: 'kalylsoarescorporativo@gmail.com',
   EMAIL_RESERVA_MIN: 90,
   REFORCO_MAX_MIN: 75,
+  KOLMEYA_LIGADO: false,      // 1.3.8: Kolmeya e Evolution são coisa futura (Kalyl 07/12)
   REFORCO_SO_VALORES: false,  // 1.2.19 ligou (só valores nas Gmail); 1.2.20 desligou: Kalyl 07/12 — todas as contas revezam a automação inteira
   SINCRONIZAR_DONO: false,
 
@@ -3204,14 +3205,15 @@ function planiumPropostasAtualizar_(props, forcar, maxTimeline) {
 function planiumAndamento_(props, finalizadas) {
   const fin = {}; (finalizadas || []).forEach(p => { fin[String(p.propostaID)] = 1; });
   const cand = [props.getProperty('PLANIUM_TIPO_ANDAMENTO')].concat(['andamento', 'emandamento', 'em_andamento', 'abertas', 'digitacao', 'rascunho', 'pendentes']).filter(Boolean);
-  let lista = null, tipo = '', vazias = [], erro = '';
+  let lista = null, tipo = '', vazias = [], erro = '', forma = [];   // 1.3.8: 'forma' = só os NOMES dos campos que o Planium devolveu (diagnóstico, sem dado)
   for (let k = 0; k < cand.length && !lista; k++) {
     try { const r = planiumPost_(props, PLANIUM_SVC + '/portalvenda/portal.api', { action: 'getpropostas', tipo: cand[k] }) || {};
       if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; }
-      else if (Array.isArray(r.propostas)) vazias.push(cand[k]); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
+      else if (Array.isArray(r.propostas)) vazias.push(cand[k]);
+      else forma.push(cand[k] + ':' + (r && typeof r === 'object' ? Object.keys(r).slice(0, 6).join('/') || 'vazio' : typeof r)); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
   }
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
-  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : ''))); return; }
+  if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : '') + (forma.length ? ' · o Planium respondeu sem lista: ' + forma.slice(0, 4).join(' | ') : ''))); props.setProperty('PLANIUM_ANDAMENTO_FORMA', JSON.stringify(forma.slice(0, 8))); return; }
   props.setProperty('PLANIUM_TIPO_ANDAMENTO', tipo);
   const lim = Date.now() - 20 * 86400000, out = [];
   lista.forEach(p => { const id = String(p.propostaID || ''); if (!id || fin[id]) return;
@@ -8820,7 +8822,7 @@ function victorRedistribuir_(props, t0) {
 const MM_BASE_PASTA_NOME = 'MoviMenta — base exportada (TV)', ABA_MM_BASE = '_mm_base';
 const MM_BASE_COLS = ['Nº proposta', 'Cadastrada em', 'Carteira', 'Equipe', 'Operadora', 'Projeto Hapvida?', 'Status MoviMenta', 'Vidas', 'Valor', 'Cliente', 'Vendedora', 'Como achou a vendedora'];
 CFG.MM_CARTEIRAS = [{ re: /verus/i, equipe: 'Consolação' }, { re: /optas.*mogi/i, equipe: 'Mogi' }, { re: /guilherme\s+kaique/i, equipe: 'Gileade' }];
-CFG.MM_BASE_VALIDADE_H = 48;
+CFG.MM_BASE_VALIDADE_H = 24 * 3650;   // 1.3.8 (Kalyl 07/12: "não precisa ficar pegando a base do MoviMenta, só quando eu precisar") — sem cobrança de exportar de novo
 CFG.MM_OUTRA_CONTA_ATE = '2026-12-04';
 CFG.MM_BASE_MANDA = ['2026-11'];
 /* 1.2.6 (Kalyl 07/12: "o número da TV tem que ser das propostas que foram para o MoviMenta; se eu cancelar ou apagar no MoviMenta tem que sair da TV"):
@@ -8991,7 +8993,7 @@ function mmBaseCiclo_(agora) {
   } catch (e) { Logger.log('Base MoviMenta (depois da exportação): ' + e); }
   if (semBase) R.motivo = 'sem arquivo do MoviMenta na pasta';
   else if (Date.now() - ts > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000) R.motivo = 'arquivo com mais de ' + (CFG.MM_BASE_VALIDADE_H || 48) + ' h — exporte de novo';
-  else if (!noCiclo && !pos) R.motivo = 'o arquivo não tem propostas do ciclo atual (' + C.rotulo + ') — exporte de novo';
+  else if (!noCiclo && !pos) R.motivo = 'o arquivo não tem propostas do ciclo atual (' + C.rotulo + ')';
   else R.ok = true;
   if (pos) R.ok = true;   // 1.2.6: a aba MoviMenta já tem tudo que a automação subiu; a exportação só completa (fora do projeto à mão)
   R.soProd = pos;         // 1.2.6: de dezembro em diante, "Implantados no mês" segue pela data de implantação (PipeRun/ASI)
@@ -9689,6 +9691,8 @@ function wppTextoPara_(inst) {
 const ABA_KOLMEYA = '_kolmeya', KOLMEYA_COLS = ['ID resposta', 'Recebido em', 'Telefone', 'Resposta', 'Job', 'Situação'];
 const KOLMEYA_INST = 'KOLMEYA (SMS)';
 function kolmeyaColher_(props, forcar) {
+  /* 1.3.8 (Kalyl 07/12: "kolmeya e evolution é coisa futura"): desligado até o Kalyl pedir — não chama a API (dava 403 toda rodada). */
+  if (CFG.KOLMEYA_LIGADO !== true) { const off = 'desligado (coisa futura — Kalyl 07/12)'; if (props.getProperty('KOLMEYA_RES') !== off) props.setProperty('KOLMEYA_RES', off); return null; }
   const tok = props.getProperty('KOLMEYA_TOKEN'); if (!tok) return null;
   if (!forcar && Date.now() - Number(props.getProperty('KOLMEYA_TS') || 0) < 5 * 60000) return null;
   props.setProperty('KOLMEYA_TS', String(Date.now()));
@@ -9786,7 +9790,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 349;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 350;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10492,7 +10496,7 @@ function movimentaFila_(props, forcar) {
     props.setProperty('MM_LAYOUT', '215');
   }
   /* 1.2.8: exportação do MoviMenta vencida também é tarefa do Kalyl (sem ela a TV não vê venda cadastrada à mão, ex.: fora do projeto) */
-  const tsB = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), exportar = !tsB || Date.now() - tsB > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000
+  const tsB = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), exportar = false && (!tsB || Date.now() - tsB > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000)   // 1.3.8: sem tarefa de exportar
     ? `📥 TAREFA DO KALYL: exportar as propostas do MoviMenta e salvar na pasta da base (último arquivo: ${tsB ? Utilities.formatDate(new Date(tsB), CFG.TZ, 'dd/MM HH:mm') : 'nenhum'}) — sem isso a TV não vê venda cadastrada à mão (fora do projeto)   ·   ` : '';
   const resumo = exportar + `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
     `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a automação confere: OK = linha ✅ sem caixa · falta algo = nova tarefa. Sem caixa = nada a fazer. Nunca duplica (1 linha por proposta, 1 cadastro por cliente).`;
