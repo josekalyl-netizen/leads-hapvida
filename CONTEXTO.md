@@ -838,3 +838,6 @@ Correção v273 (commit neste branch):
   - Zera o freio de cota dela e a registra no revezamento na hora.
   - Confere e mostra o que falta: editora da planilha, editora da pasta de implantação, e-mail, API do Apps Script.
 - Não troca a CONTA_DONA nem mexe em lead, card ou dado. O log não leva e-mail.
+
+## 1.2.22 (344) — 07/12/2026
+- `liberarEstaConta`: quem edita pelo link, grupo ou domínio não aparece em getEditors(). Por isso a planilha dava "NÃO é editora" mesmo com a conta rodando o menu. Agora também conta como editora se o compartilhamento do arquivo/pasta é "Editor" por link ou domínio.
