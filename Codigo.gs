@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.20 (07/12/2026) — Revezamento entre todas as contas (automação inteira); reforço gasta o tempo por igual; auditoria sem repetir.
+ * VERSÃO 1.2.21 (07/12/2026) — liberarEstaConta(): roda 1x na conta e ela fica liberada e ligada no revezamento.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -151,6 +151,7 @@ function onOpen() {
     .addItem('▶ MoviMenta: LIGAR / desligar o cadastro automático pela API', 'movimentaAutoMenu')
     .addItem('2. Testar conexão', 'testarConexaoMenu')
     .addItem('3. Instalar automação', 'instalarMenu')
+    .addItem('🔓 LIBERAR e ligar esta conta no revezamento (tudo de uma vez)', 'liberarEstaConta')
     .addItem('Ligar a automação nesta conta (troca de conta)', 'ativarNestaConta')
     .addItem('Qual conta está rodando a automação?', 'contaRodandoMenu')
     .addSeparator()
@@ -292,6 +293,41 @@ function testarConexao() {
   const n = j.data && j.data.meta ? j.data.meta.itemCount : 0;
   Logger.log('✅ Conexão OK. Leads recebidos no portal agora: ' + n);
   return n;
+}
+
+/** 1.2.20 (Kalyl 07/12: "uma função onde eu apenas rodo naquela conta e tudo é liberado e permitido rodar naquela conta de uma vez só").
+ *  Rodar 1x logado na conta (menu ⚙️ Leads GNDI ou no editor do Apps Script). O Google pede TODAS as permissões numa tela só
+ *  (as do appsscript.json). Depois: liga os agendamentos DESTA conta (sem mexer nos das outras), zera o freio de cota dela,
+ *  registra no revezamento e confere o que a conta alcança (planilha, pasta do Drive, e-mail, API do Apps Script).
+ *  Não troca a conta dona, não mexe em lead, card nem dado. */
+function liberarEstaConta() {
+  const props = PropertiesService.getScriptProperties(), eu = contaAtual_(), ok = [], falta = [];
+  // 1) agendamentos desta conta (só os dela; recria sem duplicar)
+  try { ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t)); criarGatilhos_(); ok.push('Agendamentos ligados: ' + ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()).join(', ')); }
+  catch (e) { falta.push('Agendamentos: ' + String(e.message || e).slice(0, 150)); }
+  // 2) freio de cota desta conta zerado + entra no revezamento já
+  try { const suf = sufConta_(); ['COTA_ESGOTADA_DIA', 'COTA_ESGOTADA_TS'].forEach(k => props.deleteProperty(k + suf));
+    const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}; if (eu) { m[eu] = { ts: Date.now(), suf }; props.setProperty('CONTAS_AUTOMACAO', JSON.stringify(m)); }
+    ok.push('Revezamento: ' + (suf === '' ? 'conta PRINCIPAL (sem teto de minutos)' : `conta de reforço (até ${CFG.REFORCO_MAX_MIN || 75} min/dia)`)); } catch (e) { falta.push('Revezamento: ' + String(e.message || e).slice(0, 150)); }
+  // 3) planilha: precisa ser editora
+  try { const ss = SpreadsheetApp.getActive(), ed = ss.getEditors().map(u => String(u.getEmail()).toLowerCase());
+    if (ed.indexOf(eu) >= 0) ok.push('Planilha: editora ✅'); else falta.push('Planilha: esta conta NÃO é editora — o dono precisa compartilhar a planilha como Editor'); } catch (e) { falta.push('Planilha: ' + String(e.message || e).slice(0, 150)); }
+  // 4) pasta de implantação no Drive
+  try { const f = DriveApp.getFolderById(CFG.IMPLANTACAO.raizId), ed = f.getEditors().map(u => String(u.getEmail()).toLowerCase()).concat([String(f.getOwner() && f.getOwner().getEmail() || '').toLowerCase()]);
+    if (ed.indexOf(eu) >= 0) ok.push('Pasta de implantação (Drive): editora ✅'); else falta.push('Pasta de implantação (Drive): só leitura — compartilhar a pasta "' + CFG.IMPLANTACAO.raiz + '" como Editor'); }
+  catch (e) { falta.push('Pasta de implantação (Drive): sem acesso — compartilhar a pasta "' + CFG.IMPLANTACAO.raiz + '" como Editor'); }
+  // 5) e-mail (só a conta de e-mail envia; as outras só conferem a permissão)
+  try { const q = MailApp.getRemainingDailyQuota(); ok.push('E-mail: permitido (' + q + ' restantes hoje' + (souContaEmail_() ? ' · esta é a conta que envia)' : ' · quem envia é a conta de e-mail)')); } catch (e) { falta.push('E-mail: ' + String(e.message || e).slice(0, 150)); }
+  // 6) API do Apps Script (usada pela atualização automática GitHub → Apps Script)
+  try { const r = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId(), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) ok.push('API do Apps Script: ligada ✅');
+    else falta.push('API do Apps Script desligada nesta conta (só a atualização automática usa) — ligar em script.google.com/home/usersettings'); }
+  catch (e) { falta.push('API do Apps Script: ' + String(e.message || e).slice(0, 120)); }
+  props.setProperty('CONTA_LIBERADA_TS' + sufConta_(), String(Date.now()));
+  Logger.log('Liberar esta conta: ' + ok.length + ' ok · ' + falta.length + ' pendente(s)');   // sem e-mail no log
+  const txt = `Conta: ${eu || '?'}\n\n✅ ${ok.join('\n✅ ')}` + (falta.length ? `\n\n⚠️ FALTA:\n⚠️ ${falta.join('\n⚠️ ')}` : '\n\nTudo liberado. A conta entra no revezamento na próxima rodada (até 5 min).');
+  try { SpreadsheetApp.getUi().alert('🔓 Conta liberada', txt, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(txt.replace(/^Conta: .*$/m, '')); }
+  return txt;
 }
 
 /** PASSO 2 — monta a planilha, importa o que já existe (sem e-mail) e liga o gatilho. Rodar 1 vez. */
@@ -9699,7 +9735,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 342;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 343;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

@@ -829,3 +829,12 @@ Correção v273 (commit neste branch):
 - `vezDeOutraConta_`: entre as contas de reforço, quem rodou 10+ min a mais hoje cede a vez para quem rodou menos (viva nos últimos 12 min e com cota). Assim o tempo é gasto por igual. A principal nunca cede por isso.
 - Auditoria: com várias contas, só a 1ª do horário roda. Diária: 1x por dia (AUDITORIA_DIARIA_DIA). Periódica: intervalo de 150 min (ULTIMA_AUDITORIA). Não há mais e-mail repetido.
 - Para ligar uma conta nova: ela precisa ser editora da planilha (e das pastas do Drive). Abrir a planilha com ela → menu "Ligar a automação nesta conta (troca de conta)" → autorizar.
+
+## 1.2.21 (343) — 07/12/2026
+- Kalyl: "uma função onde eu apenas rodo naquela conta e tudo é liberado e permitido rodar naquela conta de uma vez só".
+- Nova função `liberarEstaConta()`, também no menu ⚙️ Leads GNDI → "🔓 LIBERAR e ligar esta conta no revezamento". Roda 1x na conta:
+  - O Google pede todas as permissões numa tela só.
+  - Liga os agendamentos só dessa conta.
+  - Zera o freio de cota dela e a registra no revezamento na hora.
+  - Confere e mostra o que falta: editora da planilha, editora da pasta de implantação, e-mail, API do Apps Script.
+- Não troca a CONTA_DONA nem mexe em lead, card ou dado. O log não leva e-mail.
