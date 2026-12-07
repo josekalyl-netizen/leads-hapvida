@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.6 (07/12/2026) — TV = MoviMenta: o "Contrato + Impl." do mês sai das propostas que estão no MoviMenta (cancelou/apagou e ticou → sai).
+ * VERSÃO 1.2.7 (07/12/2026) — Aba MoviMenta: proposta de mês anterior que subiu no mês atual vira tarefa "APAGAR do MoviMenta".
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9615,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 328;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 329;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9736,7 +9736,7 @@ const dataVendaFixa_ = nu => DATA_VENDA_FIXA[nu] ? new Date(DATA_VENDA_FIXA[nu].
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
   excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)', duplicada: '🗑️ EXCLUIR a DUPLICADA do MoviMenta', semAceite: '⛔ Não sobe — 7 dias sem aceite do cliente',
-  apagar: '🗑️ APAGAR do MoviMenta (7 dias sem assinatura)' };   // 1.2.5
+  apagar: '🗑️ APAGAR do MoviMenta' };   // 1.2.5 / 1.2.7
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10167,7 +10167,7 @@ function movimentaFila_(props, forcar) {
       else if (sit0 === MM_SIT.cancelar) mm = 'Cancelada';
       else if (sit0 === MM_SIT.excluir && o.outra) mmExcl[o.nu] = Date.now();
       else if (sit0 === MM_SIT.duplicada) mmDupFeito[o.nu] = Date.now();   // 1.1.11: duplicada excluída à mão
-      else if (sit0 === MM_SIT.apagar) mm = 'Excluída (7 dias sem assinatura)';   // 1.2.5: o Kalyl apagou no MoviMenta
+      else if (sit0 === MM_SIT.apagar) mm = 'Excluída pelo Kalyl';   // 1.2.5 / 1.2.7: o Kalyl apagou no MoviMenta e ticou
       else if ([MM_SIT.falta, MM_SIT.mover, MM_SIT.humano].indexOf(sit0) >= 0) mm = alvo || 'Em Análise';
     }
     cad = cad.replace(/;?\s*sair de Valida[cç][aã]o SISWEB[^;]*/gi, '').trim();
@@ -10178,14 +10178,21 @@ function movimentaFila_(props, forcar) {
     const outraRef = o.outra && mm ? ((mmB[o.nu] || {}).d || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || null) : null;
     const outraExcluir = !!(o.outra && mm && !mmExcl[o.nu] && !/cancel|exclu/i.test(semAcento_(mm)) && !(outraRef && diaTxt(outraRef) <= ateOutra));
     const dupX = mmDup[o.nu] && !mmDupFeito[o.nu] ? mmDup[o.nu] : null;
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    /* 1.2.7 (Kalyl 07/12: "me fala na planilha se preciso apagar algo"): proposta de MÊS ANTERIOR que subiu no MoviMenta no mês atual
+       (ex.: as 12 de out/nov de 06–07/12) → tarefa APAGAR. Não conta na TV (1.2.6); com Feito ✔ vira "Excluída". Só DATA_VENDA_FIXA fica. */
+    let apagarAnt = null;
+    try { const cH = cicloImpl_(new Date()).chave, mA = txt(a['Observação']).match(/API MoviMenta (\d{2})\/(\d{2}) (\d{2}):(\d{2}): (cadastrada|MoviMenta respondeu 20)/);
+      const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = retrabData_(a['Data da proposta']);
+      if (mm && !/cancel|exclu/.test(sitMM) && !o.semAceite && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && dA && !isNaN(dA) && cicloImpl_(dA).chave === cH && dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH)
+        apagarAnt = { prop: Utilities.formatDate(dpA, CFG.TZ, 'dd/MM'), subiu: mA[1] + '/' + mA[2] }; } catch (e) {}
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
       [MM_SIT.falta]: (o.tipo === 'PME' ? 'Cadastrar PME' : 'Cadastrar') + ' como EM ANÁLISE + marcar Projeto Hapvida (CPF/CNPJ na pasta do Drive)' + (alvo === 'Implantada' ? ' → depois mover para IMPLANTADA' + vigTxt(alvo, vig) : '')
         + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : !o.pasta ? (pastaPend(o) || (o.tipo === 'PF' ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ' · ⏳ aguardando a pasta no Drive (a automação cria) — depois cadastra sozinha.')) : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
-      [MM_SIT.apagar]: `APAGAR no painel do MoviMenta a proposta ${o.nu}: está há mais de 7 dias aguardando a assinatura do cliente (desde ${o.semAceite || ''}) — regra do Kalyl; já está fora da TV. Depois marcar Feito ✔.`,
+      [MM_SIT.apagar]: apagarAnt ? `APAGAR no painel do MoviMenta a proposta ${o.nu}: é de mês anterior (proposta de ${apagarAnt.prop}) e subiu em ${apagarAnt.subiu} — não conta neste mês nem na TV. Depois marcar Feito ✔.` : `APAGAR no painel do MoviMenta a proposta ${o.nu}: está há mais de 7 dias aguardando a assinatura do cliente (desde ${o.semAceite || ''}) — regra do Kalyl; já está fora da TV. Depois marcar Feito ✔.`,
       [MM_SIT.semAceite]: `— (não cadastrar: 7 dias sem aceite do cliente desde ${o.semAceite || ''}; fora das contas. Se o cliente aceitar, volta sozinha para o fluxo.)`,
       [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta: 7 dias sem aceite do cliente (desde ${o.semAceite}) — regra do Kalyl 05/12; já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),

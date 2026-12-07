@@ -748,3 +748,9 @@ Correção v273 (commit neste branch):
 - Sai da conta: "Falta cadastrar" (ainda não está no MoviMenta), tarefa APAGAR (7 dias sem assinatura), Status no MoviMenta cancelada/excluída (ticou Feito ✔ em "marcar Cancelada" ou "APAGAR"), proposta de mês anterior (mesmo se cadastrada agora — ex.: as 12 de out/nov e a Leidiane 4833912).
 - `R.soProd`: "Implantados no mês" continua pela data de implantação (PipeRun/ASI), não pela base.
 - Esperado 05–07/12: Consolação Vitor H. R$ 1.043,15 (Kelly) + Samia R$ 190,10 = R$ 1.233,25 · 2 vidas; Mogi Elaine R$ 185,53 + Wanderleia R$ 413,38 (PME Vanilda) = R$ 598,91 · 3 vidas.
+
+## 1.2.7 (329) — 07/12: a aba MoviMenta avisa o que apagar
+- Kalyl: "me fala na planilha se preciso apagar algo ou cancelar".
+- Proposta de mês anterior que subiu no MoviMenta no mês atual (carimbo "API MoviMenta dd/MM … cadastrada/respondeu 200" no ciclo atual, Data da proposta de ciclo anterior, fora `DATA_VENDA_FIXA`) → tarefa "🗑️ APAGAR do MoviMenta" (quem: Kalyl), com o motivo no "O que fazer". Hoje: as 12 de out/nov que subiram em 05–07/12.
+- Rótulo da situação passou a ser só "🗑️ APAGAR do MoviMenta" (o motivo — 7 dias sem assinatura ou mês anterior — vai no "O que fazer"). Feito ✔ → "Excluída pelo Kalyl" → OK, fora das contas.
+- Ajuste da Leidiane e da Vanilda na TV: resolvido pela 1.2.6 (TV pelo MoviMenta, não pelo card). Card no PipeRun não foi mexido.
