@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.6 (07/12/2026) — Versão nova não força mais tudo de uma vez (rodadas morriam); passo a passo no começo da rodada.
+ * VERSÃO 1.3.7 (07/12/2026) — Foto do funil atrasada roda sozinha no começo da rodada; corrige o tempo das contas de reforço.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -423,6 +423,13 @@ function rodar() {
     /* 1.3.3: o _status só era gravado no FIM da rodada — se a rodada morre no meio (tempo de 6 min), o status congelava (07/12: parado desde 11:14)
        e ninguém via qual conta roda nem onde morre. Agora: status com mais de 10 min → grava já no começo (o supervisor mostra RODADA_MORREU). */
     try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
+    /* 1.3.7 (07/12): a foto do funil (PipeRun, ~4.700 cards, sem limite de tempo) começava no meio da rodada (até 200 s) e a rodada morria
+       aos 6 min — foto parada desde 06:31 e toda rodada morrendo em "foto do funil". Agora: foto atrasada 90+ min → é a ÚNICA coisa da rodada,
+       logo no começo (tempo inteiro para ela). Se falhar, só tenta de novo depois de 20 min (as outras rodadas seguem normais). */
+    try { if (props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('PIPERUN_PIPELINE') && !cotaEsgotada_(props0) && Date.now() - Number(props0.getProperty('FUNIL_ULTIMA_FOTO') || 0) > 90 * 60000 && Date.now() - Number(props0.getProperty('FUNIL_FOTO_TENT') || 0) > 20 * 60000) {
+        props0.setProperty('FUNIL_FOTO_TENT', String(Date.now())); passo('foto do funil (prioridade)');
+        try { monitorarFunil_(); } catch (e) { props0.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Foto do funil (prioridade): ' + e); }
+        try { gravarStatus_(); } catch (e) {} passo('cedeu a vez'); return; } } catch (e) { Logger.log('Foto do funil (prioridade): ' + e); }
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
        (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
     passo('valor mínimo (início)');   // 1.3.6
@@ -495,7 +502,7 @@ function rodar() {
     try { if (!cotaEsgotada_(props) && props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 240000) fecharPerdidos_(props, 60); } catch (e) { Logger.log('Fechar perdidos: ' + e); marcarCota_(props, e); }
     if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }
     passo('foto do funil');   // 1.3.5
-    try { if (!cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('FUNIL_ULTIMA_FOTO') || 0) >= (economia_(props) ? 15 : CFG.FUNIL_INTERVALO_MIN) * 60000 - 60000) monitorarFunil_(); } catch (e) { props.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('FUNIL_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
+    try { if (!cotaEsgotada_(props) && Date.now() - t0 < 60000 && Date.now() - Number(props.getProperty('FUNIL_ULTIMA_FOTO') || 0) >= (economia_(props) ? 15 : CFG.FUNIL_INTERVALO_MIN) * 60000 - 60000) monitorarFunil_(); } catch (e) { props.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('FUNIL_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
     try { if (Date.now() - t0 < 200000) outraVarredura_(props, t0); } catch (e) { Logger.log('Outra promotoria: ' + e); }
     try { if (Date.now() - t0 < 220000) standbyReabrir_(props, 40); } catch (e) { Logger.log('Standby reabrir: ' + e); }
     try { if (Date.now() - t0 < 225000) outraPerder_(props, 40); } catch (e) { Logger.log('Outra promotoria → perdido: ' + e); }
@@ -7053,10 +7060,11 @@ function drenarEmails_(soAntigos) {
   return n;
 }
 /** v112: minutos que esta conta já rodou hoje (conta de reforço tem teto). */
+/** 1.3.7: só apaga RUNTIME<suf>_<data> desta conta — antes a principal (suf '') apagava o tempo das contas de reforço. */
 function runtimeHoje_(props, somarMs) {
   const k = 'RUNTIME' + sufConta_() + '_' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd');
   let v = Number(props.getProperty(k) || 0);
-  if (somarMs) { v += somarMs; props.setProperty(k, String(v)); try { props.getKeys().filter(x => x.indexOf('RUNTIME' + sufConta_() + '_') === 0 && x !== k).forEach(x => props.deleteProperty(x)); } catch (e) {} }
+  if (somarMs) { v += somarMs; props.setProperty(k, String(v)); try { const re = new RegExp('^RUNTIME' + sufConta_() + '_\\d{8}$'); props.getKeys().filter(x => re.test(x) && x !== k).forEach(x => props.deleteProperty(x)); } catch (e) {} }
   return v / 60000;
 }
 function souContaEmail_() { return !CFG.CONTA_EMAIL || contaAtual_() === String(CFG.CONTA_EMAIL).toLowerCase(); }
@@ -9778,7 +9786,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 348;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 349;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

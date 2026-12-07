@@ -872,3 +872,11 @@ Correção v273 (commit neste branch):
   - ajuste de cards: < 150 s
   - MoviMenta urgente: < 120 s
 - Regra para mim: evitar várias versões seguidas no mesmo dia. Juntar as mudanças.
+
+## 1.3.7 (349) — 07/12/2026
+- A foto do funil (`monitorarFunil_`, ~4.700 cards sem limite de tempo) começava no meio da rodada (até 200 s) e matava a rodada aos 6 min. Resultado: foto parada desde 06:31 e o supervisor mostrando "parou em foto do funil".
+  - Agora, com a foto atrasada 90+ min, ela é a única tarefa da rodada, logo no começo, com o tempo inteiro.
+  - Se falhar, só tenta de novo após 20 min (FUNIL_FOTO_TENT).
+  - A chamada normal só começa abaixo de 60 s.
+- Bug corrigido: `runtimeHoje_` da principal (suf '') apagava as chaves RUNTIME_<conta>_<data> das contas de reforço. Por isso elas mostravam 0/75 min e o teto delas não valia. Agora só apaga RUNTIME<suf>_<8 dígitos> da própria conta.
+- Achado no _status: pastas de implantação com "Acesso negado: DriveApp" na kalylsoarescorporativo, que precisa rodar o 🔓 LIBERAR.
