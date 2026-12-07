@@ -733,3 +733,9 @@ Correção v273 (commit neste branch):
 - Causa 3 (TV a menos): Wanderleia PME 1244926 (R$ 413,38, 2 vidas, 05/12) não está no "Contrato + Impl." de Mogi.
 - 1.2.4: `movimentaEnviar_` não envia proposta cuja Data da proposta é de ciclo anterior (só `DATA_VENDA_FIXA`). Anota na Observação.
 - Pendente (decisão do Kalyl): o que fazer com as 12 já cadastradas; TV contar direto pelo MoviMenta em todo mês (hoje só em novembro, `CFG.MM_BASE_MANDA`).
+
+## 1.2.5 (327) — 07/12: PF parada aguardando assinatura → tarefa do Kalyl "APAGAR do MoviMenta"
+- Kalyl: "toda vez que uma proposta acontecer isso, você vai pôr na planilha do MoviMenta como uma ação para eu fazer: apagar proposta no MoviMenta pois está há mais de 7 dias aguardando assinatura". Daqui pra frente; o que ficou para trás ele já resolveu (apagou as 12 de out/nov à mão).
+- Nova situação `MM_SIT.apagar` ("🗑️ APAGAR do MoviMenta (7 dias sem assinatura)"), quem faz: Kalyl, no topo da aba. Vale para PF da régua dos 7 dias (`reguaIdx_().semAceite`, proposta de 05/12 em diante) que JÁ está no MoviMenta. Se ainda não subiu: continua "Não sobe" (1.1.19).
+- Feito ✔ → Status no MoviMenta "Excluída (7 dias sem assinatura)" → linha vira OK e não conta em nada. A API não mexe nessa linha (não cancela sozinha).
+- Régua dos 7 dias: "Confirmação cliente" (texto do Planium) também conta como aguardando assinatura, além de "Aguardando confirmação".
