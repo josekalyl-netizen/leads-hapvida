@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.15 (07/12/2026) — Pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.16 (07/12/2026) — Aba MoviMenta parada também ganha rodada própria. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -441,11 +441,13 @@ function rodar() {
         const atr = [
           { k: 'jornada', ts: 'JORNADA_ULTIMA', lim: 4 * 60, ok: props0.getProperty('JORNADA_PAUSADA') !== '1' && jornadaGasto_(props0) < CFG.JORNADA_FETCH_MAX },
           { k: 'outra', ts: 'OUTRA_ULTIMA', lim: 6 * 60, ok: !!(props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('ASI_EMAIL')) },
+          { k: 'movimenta', ts: 'MM_FILA_TS', lim: 45, ok: true },   // 1.3.16: aba MoviMenta parada 71 min (no começo só cabe até 40 s)
           { k: 'pastas', ts: 'IMPL_ULTIMA', lim: 90, ok: !!(CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) && !semDrive_(props0) }
         ].filter(x => x.ok).map(x => ({ k: x.k, atraso: (Date.now() - Number(props0.getProperty(x.ts) || 0)) / 60000 - x.lim })).filter(x => x.atraso > 0).sort((a, b) => b.atraso - a.atraso)[0];
         if (atr) { props0.setProperty('PARADA_TENT', String(Date.now())); passo('parada (prioridade): ' + atr.k);
           try { if (atr.k === 'jornada') jornadaClientes_(120, 200);
             else if (atr.k === 'outra') outraVarredura_(props0, Date.now() + 60000, true, 40);
+            else if (atr.k === 'movimenta') movimentaFila_(props0, true);
             else { implantacoesDaJornada_(props0); props0.deleteProperty('IMPL_ERRO'); props0.setProperty('IMPL_ULTIMA', String(Date.now())); } }
           catch (e) { if (atr.k === 'pastas') { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); marcarSemDrive_(props0, e); } else if (atr.k === 'jornada') props0.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Parada (' + atr.k + '): ' + e); marcarCota_(props0, e); }
           passo('fim'); props0.setProperty('ULTIMA_RODADA_OK', String(Date.now())); try { gravarStatus_(); } catch (e) {} return; } } } catch (e) { Logger.log('Tarefa parada (prioridade): ' + e); }
@@ -9828,7 +9830,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 357;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 358;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

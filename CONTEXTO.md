@@ -929,3 +929,7 @@ Correção v273 (commit neste branch):
 ## 1.3.15 (357) — 07/12/2026 — pastas de implantação só na conta principal
 - Pastas sem atualizar desde 00:48: "Acesso negado: DriveApp" na kalyl0709 e na kalylsoarescorporativo (a pasta é da organização; as Gmail não acessam pelo script). As contas de reforço chegavam primeiro, falhavam e ainda marcavam IMPL_ULTIMA, então a automacao@ esperava mais 30–90 min.
 - `semDrive_` = verdadeiro para toda conta que não é a principal. Pastas (urgente, nome/status, rotina e prioridade) só rodam na automacao@.
+
+## 1.3.16 (358) — 07/12/2026 — aba MoviMenta parada ganha rodada própria
+- 1.3.15 resolveu as pastas (18:12: 6 atualizadas, sem erro). Mas a aba MoviMenta ficou sem atualizar desde 16:58 (no começo da rodada só roda até 40 s; no fim a rodada não chega).
+- Entra na prioridade de tarefas paradas: MM_FILA_TS com mais de 45 min → uma rodada só para `movimentaFila_(props, true)`.
