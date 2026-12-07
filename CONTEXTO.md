@@ -900,3 +900,10 @@ Correção v273 (commit neste branch):
   - motivo dos perdidos: < 160 s
   - pastas (nome): < 170 s
 - A foto do funil em prioridade (1.3.7) só entrou às 14:24, junto com a 1.3.8.
+
+## 1.3.10 (352) — 07/12/2026
+- 14:54: ✅ a foto do funil voltou (14:54, 201 movimentações hoje), por causa da 1.3.7. Valores em 0 pendentes.
+- Ainda sem rodada completa desde 13:24. A última morreu em "sincronizar leads", que começou aos 305 s (corporativo).
+- Agora `passo()` mede a duração de cada passo (RODADA_TEMPOS). Quando a rodada morre, vai para RODADA_TEMPOS_MORREU e o supervisor mostra os 5 passos mais lentos.
+- Rodada atrasada: depois de buscar os leads e enviar ao PipeRun, se já passou de 250 s (e sem erro), ela fecha na hora (passo fim, ULTIMA_RODADA_OK, status). O resto fica para a próxima rodada.
+- Planium "em digitação": o diagnóstico da 1.3.8 mostrou que o portal responde só {propostas} sem lista para andamento/emandamento/em_andamento/abertas. Os nomes testados não existem. Fica para quando houver o nome certo da lista; não afeta a venda.

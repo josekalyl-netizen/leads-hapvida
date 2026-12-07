@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.9 (07/12/2026) — Passo a passo e tetos de tempo também em pedidos/ordens (rodada morria aos 193 s ali).
+ * VERSÃO 1.3.10 (07/12/2026) — Rodada atrasada fecha depois dos leads (não morre aos 6 min); supervisor mostra os passos mais lentos.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -398,8 +398,11 @@ function rodar() {
   let erro = null; const t0 = Date.now();
   const props0 = PropertiesService.getScriptProperties();
   /* 1.2.17: a rodada grava em que passo está (RODADA_PASSO). Se a anterior não chegou ao fim, guarda onde morreu (RODADA_MORREU) — o supervisor mostra. */
-  const passo = n => { try { props0.setProperty('RODADA_PASSO', JSON.stringify({ n, t: Date.now(), ini: t0, conta: contaAtual_() })); } catch (e) {} };
-  try { const pa = asiJson_(props0.getProperty('RODADA_PASSO') || 'null'); if (pa && pa.n !== 'fim' && pa.n !== 'cedeu a vez') props0.setProperty('RODADA_MORREU', JSON.stringify(pa)); } catch (e) {}
+  /* 1.3.10: além do passo, mede quanto tempo cada passo levou (RODADA_TEMPOS) — se a rodada morre, o supervisor mostra os mais lentos. */
+  const tempos = {}; let pAnt = null, tAnt = t0;
+  const passo = n => { try { const ag = Date.now(); if (pAnt) tempos[pAnt] = (tempos[pAnt] || 0) + Math.round((ag - tAnt) / 1000); pAnt = n; tAnt = ag;
+    props0.setProperties({ RODADA_PASSO: JSON.stringify({ n, t: ag, ini: t0, conta: contaAtual_() }), RODADA_TEMPOS: JSON.stringify(tempos) }); } catch (e) {} };
+  try { const pa = asiJson_(props0.getProperty('RODADA_PASSO') || 'null'); if (pa && pa.n !== 'fim' && pa.n !== 'cedeu a vez') { props0.setProperty('RODADA_MORREU', JSON.stringify(pa)); props0.setProperty('RODADA_TEMPOS_MORREU', props0.getProperty('RODADA_TEMPOS') || '{}'); } } catch (e) {}
   passo('início');
   try {
     contaRegistrar_(props0);
@@ -499,6 +502,9 @@ function rodar() {
     CFG.PIPERUN_TEMPO_MAX_SEG = Math.max(20, Math.min(120, 290 - (Date.now() - t0) / 1000));   // 1.3.4
     try { criados = sincronizarPipeRun_() || 0; props.deleteProperty('PIPERUN_ERRO'); }
     catch (e) { props.setProperty('PIPERUN_ERRO', String(e.message || e).slice(0, 400)); props.setProperty('PIPERUN_ERRO_TS', String(Date.now())); }
+    /* 1.3.10: rodada atrasada (leads já buscados e enviados ao PipeRun, mas já passou de 250 s) → fecha AGORA (status + rodada OK) em vez de
+       morrer aos 6 min no meio do resto. O resto (relatórios, régua, TVs…) fica para a próxima rodada, que começa em até 5 min. */
+    if (!erro && Date.now() - t0 > 250000) { passo('fim'); props.setProperty('ULTIMA_RODADA_OK', String(Date.now())); props.deleteProperty('FALHAS_SEGUIDAS'); try { gravarStatus_(); } catch (e) {} return; }
 
     try { if (criados && CFG.JORNADA_IMEDIATA !== false && props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaRecusada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < 240000) {
         const ult = props.getProperty('JORNADA_ULTIMA'); jornadaClientes_(criados + 1, 40); if (ult) props.setProperty('JORNADA_ULTIMA', ult); else props.deleteProperty('JORNADA_ULTIMA'); } }
@@ -4275,7 +4281,8 @@ function supervisor_(props) {
   try { const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}, pr = Object.keys(m).find(e => m[e].suf === ''), tp = pr ? m[pr].ts : 0, mm = Math.round((agora - tp) / 60000);
     if (tp && mm > 30) { atras.push(`conta PRINCIPAL (${pr}) sem rodar há ${mm >= 120 ? Math.round(mm / 60) + ' h' : mm + ' min'} — abrir o Apps Script com essa conta e ver Execuções/Acionadores`);
       if (mm > 60 && dia && (!av.principal || agora - av.principal > 6 * 3600000)) graves.push({ j: { nome: 'Conta principal da automação (' + pr + ')', min: 30, chave: 'principal' }, m: mm }); } } catch (e) {}
-  try { const mo = asiJson_(props.getProperty('RODADA_MORREU') || 'null'); if (mo && agora - mo.t < 3 * 3600000) atras.push(`última rodada incompleta parou em "${mo.n}" (${Utilities.formatDate(new Date(mo.t), CFG.TZ, 'HH:mm')}, ${Math.round((mo.t - mo.ini) / 1000)} s, ${mo.conta || ''})`); } catch (e) {}
+  try { const mo = asiJson_(props.getProperty('RODADA_MORREU') || 'null'); if (mo && agora - mo.t < 3 * 3600000) atras.push(`última rodada incompleta parou em "${mo.n}" (${Utilities.formatDate(new Date(mo.t), CFG.TZ, 'HH:mm')}, ${Math.round((mo.t - mo.ini) / 1000)} s, ${mo.conta || ''})`
+      + (() => { try { const tm = JSON.parse(props.getProperty('RODADA_TEMPOS_MORREU') || '{}'); const top = Object.keys(tm).sort((a, b) => tm[b] - tm[a]).slice(0, 5).filter(k => tm[k] >= 5); return top.length ? ' — mais lentos: ' + top.map(k => `${k} ${tm[k]} s`).join(', ') : ''; } catch (e) { return ''; } })()); } catch (e) {}
   props.setProperty('SUPERVISOR_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ` + (atras.length ? '⚠ ' + atras.join(' · ') : '✅ tudo rodando no prazo') + ` · confere ${SUPERVISOR.length} tarefas a cada rodada`);
   if (!graves.length || noite) return;
   try { const lin = graves.map(g => `<li><b>${esc_(g.j.nome)}</b>: última vez há ${g.m >= 120 ? Math.round(g.m / 60) + ' h' : g.m + ' min'} (o normal é até ${g.j.min} min)${g.j.forca ? ' — já forcei para rodar de novo' : ''}</li>`).join('');
@@ -9797,7 +9804,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 351;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 352;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
