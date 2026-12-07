@@ -761,3 +761,9 @@ Correção v273 (commit neste branch):
 - Novo: proposta de mês anterior que NÃO está no MoviMenta → "⛔ Não sobe — proposta de mês anterior" (cinza, sem tarefa). Era "Falta cadastrar" (4817998, 4836701), mas a 1.2.4 não deixa subir e o Kalyl disse que o passado está resolvido.
 - Novo: exportação do MoviMenta com mais de 48 h (ou sem arquivo) → "📥 TAREFA DO KALYL: exportar…" no começo da linha 1 da aba.
 - Conferência: sessão agendada para olhar a aba e o `_status` ao longo do dia e ajustar.
+
+## 1.2.9 (07/12/2026) — conferência das 9h13 da aba MoviMenta
+- Achado 1: a 1.2.8 fez as propostas **repetidas** de mês anterior (ex.: 4796980, 4800188, 4804200, 4808856, 4814380, 4837660) aparecerem como "⛔ Não sobe — proposta de mês anterior" em vez de "✅ Repetida — não vai ao MoviMenta". Correção: a regra de repetida também troca o rótulo "mês anterior". Só rótulo — nada sobe, nada conta, nenhuma tarefa nova.
+- Achado 2: a Observação de repetida que também está no MoviMenta (ex.: 4790542) acumulava um "⚠" a cada rodada. `limpa` agora tira o "⚠" junto e os que sobraram.
+- Conferido e OK: 12 tarefas APAGAR (Kalyl), nenhum Feito ✔ marcado ainda, tarefa de exportar a base no topo. 4790542/4803331/4818696 como OK é de propósito (MM_MANTER_ANALISE).
+- VERSAO_CODIGO 331.

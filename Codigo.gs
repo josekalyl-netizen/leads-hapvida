@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.8 (07/12/2026) — Aba MoviMenta: tudo que o Kalyl precisa fazer vira tarefa (inclusive exportar a base); proposta antiga sem cadastro fica sem tarefa.
+ * VERSÃO 1.2.9 (07/12/2026) — Aba MoviMenta: repetida volta a aparecer como "Repetida" (não "mês anterior"); Observação não acumula mais "⚠".
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9615,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 330;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 331;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10277,7 +10277,7 @@ function movimentaFila_(props, forcar) {
 
   const iV = MM_C['Valor mensal'], iSH = MM_C['Situação na Hapvida'], vNum = x => Math.round((Number(String(x == null ? '' : x).replace(',', '.')) || 0) * 100);
   const peso = l => (l[iMM] ? 100 : 0) + (/processad|autorizad|implantad/.test(semAcento_(String(l[iSH]))) ? 10 : /aguardando pagamento|assinad/.test(semAcento_(String(l[iSH]))) ? 5 : 0);
-  const limpa = t => String(t || '').replace(/\s*·?\s*(mesmo cliente das propostas|proposta repetida do mesmo cliente|2 contratos do mesmo cliente)[^·]*/g, '').replace(/^\s*·\s*/, '');
+  const limpa = t => String(t || '').replace(/\s*·?\s*⚠?\s*(mesmo cliente das propostas|proposta repetida do mesmo cliente|2 contratos do mesmo cliente)[^·]*/g, '').replace(/(\s*·\s*⚠)+(?=\s*(·|$))/g, '').replace(/^\s*·\s*/, '');   // 1.2.9: tira também o ⚠ que sobrava (acumulava a cada rodada)
   linhas.forEach(l => { l[iObs] = limpa(l[iObs]); });
   Object.keys(porCli).forEach(k => { const g = porCli[k]; if (g.length < 2) return;
     const porV = {}; g.forEach(l => { (porV[vNum(l[iV])] = porV[vNum(l[iV])] || []).push(l); });
@@ -10289,7 +10289,7 @@ function movimentaFila_(props, forcar) {
         if (gr.length > 1) {
           if (l === fica) l[iObs] = [l[iObs], `proposta repetida do mesmo cliente: ${gr.filter(x => x !== l).map(x => x[iN]).join(', ')} (mesmo valor) — no MoviMenta fica só ESTA`].filter(Boolean).join(' · ');
           else { l[iObs] = [l[iObs], l[iMM] ? `⚠ proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) mas TAMBÉM está no MoviMenta — conferir: no MoviMenta deve ficar só a ${fica[iN]}` : `proposta repetida do mesmo cliente (mesmo valor da ${fica[iN]}) — NÃO vai ao MoviMenta; lá fica só a ${fica[iN]}`].filter(Boolean).join(' · ');
-            if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo)) { l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
+            if (!l[iMM] && (l[iS] === MM_SIT.falta || l[iS] === MM_SIT.mesmo || l[iS] === MM_SIT.antiga)) {   /* 1.2.9: repetida continua "Repetida" (não "mês anterior") */ l[iS] = MM_SIT.mesmo; l[iF] = `— (repetida: no MoviMenta fica só a ${fica[iN]})`; l[iQ] = ''; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; } } }
         if (grupos.length > 1) { const outros = grupos.filter(x => x !== gr).map(x => x[0][iN]).join(', ');
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });
