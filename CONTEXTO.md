@@ -821,3 +821,11 @@ Correção v273 (commit neste branch):
 - As contas de reforço (as 2 Gmail) agora só fazem `valoresMinimos_` (até 200 s por rodada), depois o supervisor e o `_status`, e saem. Respeitam o teto do dia (REFORCO_MAX_MIN) e a cota.
 - Todo o resto (fila, TV, MoviMenta, igualar Consolação etc.) fica só com a conta principal.
 - Chave: `CFG.REFORCO_SO_VALORES` (true). Para voltar ao normal, basta pôr false.
+
+## 1.2.20 (342) — 07/12/2026
+- Kalyl: "posso ligar para rodar em todas e fazer com que toda a automação fique revezando".
+- `REFORCO_SO_VALORES` = false: todas as contas voltam a fazer a automação inteira. O valor nos cards continua como prioridade no começo de toda rodada.
+- Conta de reforço que já gastou o teto do dia (REFORCO_MAX_MIN 75) nem pega a trava. A conta de e-mail só drena e-mails.
+- `vezDeOutraConta_`: entre as contas de reforço, quem rodou 10+ min a mais hoje cede a vez para quem rodou menos (viva nos últimos 12 min e com cota). Assim o tempo é gasto por igual. A principal nunca cede por isso.
+- Auditoria: com várias contas, só a 1ª do horário roda. Diária: 1x por dia (AUDITORIA_DIARIA_DIA). Periódica: intervalo de 150 min (ULTIMA_AUDITORIA). Não há mais e-mail repetido.
+- Para ligar uma conta nova: ela precisa ser editora da planilha (e das pastas do Drive). Abrir a planilha com ela → menu "Ligar a automação nesta conta (troca de conta)" → autorizar.

@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.19 (07/12/2026) — Contas de reforço (as 2 Gmail) só preenchem valor nos cards; o resto fica com a conta principal.
+ * VERSÃO 1.2.20 (07/12/2026) — Revezamento entre todas as contas (automação inteira); reforço gasta o tempo por igual; auditoria sem repetir.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -74,7 +74,7 @@ const CFG = {
   CONTA_EMAIL: 'kalylsoarescorporativo@gmail.com',
   EMAIL_RESERVA_MIN: 90,
   REFORCO_MAX_MIN: 75,
-  REFORCO_SO_VALORES: true,   // 1.2.19: contas de reforço só preenchem valor nos cards (ordem do Kalyl 07/12)
+  REFORCO_SO_VALORES: false,  // 1.2.19 ligou (só valores nas Gmail); 1.2.20 desligou: Kalyl 07/12 — todas as contas revezam a automação inteira
   SINCRONIZAR_DONO: false,
 
   RETRABALHO: { trocaLigada: false, envioLigado: false, esperaMeses1: 4, esperaMesesDepois: 6, perdidosDesde: '2026-11-04', horaEnvio: 9, origemPipeRun: 'Abordagem ativa' },
@@ -349,6 +349,11 @@ function testarRelatorioMensal() { enviarRelatorioMensal_(addDias_(hojeStr_(), -
 /** Executada pelo gatilho a cada 5 min. */
 function rodar() {
   try { contaRegistrar_(PropertiesService.getScriptProperties()); } catch (e) {}
+  /* 1.2.20 (Kalyl 07/12: "posso ligar para rodar em todas e fazer com que toda a automação fique revezando"): revezamento entre TODAS as contas.
+     Conta de reforço sem minutos no dia (REFORCO_MAX_MIN) nem pega a trava (deixa para as outras). Entre as de reforço, a vez é de quem
+     rodou MENOS hoje (vezDeOutraConta_) — assim o tempo de todas é gasto por igual e ninguém esgota antes. */
+  try { const pv = PropertiesService.getScriptProperties();
+    if (!contaPrincipal_() && !souContaEmail_() && (runtimeHoje_(pv) >= (CFG.REFORCO_MAX_MIN || 75) || vezDeOutraConta_(pv))) return; } catch (e) {}
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   let erro = null; const t0 = Date.now();
@@ -359,6 +364,7 @@ function rodar() {
   passo('início');
   try {
     contaRegistrar_(props0);
+    if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { passo('cedeu a vez'); return; }   // 1.2.20: sem minutos hoje → só e-mails (no finally)
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
     /* 1.2.19 (Kalyl 07/12: "por enquanto roda somente nas duas a atualizações de valores apenas"): as contas de REFORÇO (as 2 Gmail)
@@ -789,6 +795,10 @@ function auditoriaDiaria(modo) {
   const props = PropertiesService.getScriptProperties();
   const problemas = [];
   const add = (titulo, detalhe, corrigido, acao) => problemas.push({ titulo, detalhe, corrigido: !!corrigido, acao: acao || '' });
+  /* 1.2.20: com várias contas ligadas, cada uma tem o seu agendamento de auditoria — só a 1ª do horário roda (sem e-mail repetido). */
+  if (!manual) { const hj = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
+    if (periodica ? Date.now() - Number(props.getProperty('ULTIMA_AUDITORIA') || 0) < 150 * 60000 : props.getProperty('AUDITORIA_DIARIA_DIA') === hj) return { problemas: [], corrigidos: 0 };
+    if (!periodica) props.setProperty('AUDITORIA_DIARIA_DIA', hj); else props.setProperty('ULTIMA_AUDITORIA', String(Date.now())); }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(120000)) {
     add('Auditoria não conseguiu rodar', 'A automação ficou ocupada por mais de 2 minutos.', false, 'Normalmente se resolve sozinho; se repetir amanhã, me avise.');
@@ -1110,6 +1120,16 @@ function outraContaMelhor_(props) {
     const cr = Number(props.getProperty('COTA_ESGOTADA_TS' + m[e].suf) || 0);
     const eu24 = uf24_(props);
     return (n < lim * 0.55 || n < eu24 - lim * 0.1) && n < lim * 0.75 && (m[e].suf === '' || rt < (CFG.REFORCO_MAX_MIN || 75) - 5) && !(cr && Date.now() - cr < 24 * 3600000) && (economia_(props) || n < eu24 - lim * 0.1); });
+}
+/** 1.2.20: revezamento justo entre as contas de REFORÇO — outra conta de reforço viva (rodou nos últimos 12 min), com cota e com
+ *  10+ min a MENOS de execução hoje → a vez é dela. A principal nunca cede por isto. */
+function vezDeOutraConta_(props) {
+  if (contaPrincipal_()) return false;
+  const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}, eu = contaAtual_(), dia = Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd'), teto = CFG.REFORCO_MAX_MIN || 75;
+  const meu = runtimeHoje_(props);
+  return Object.keys(m).some(e => { if (e === eu || m[e].suf === '' || Date.now() - (m[e].ts || 0) > 12 * 60000) return false;
+    const rt = Number(props.getProperty('RUNTIME' + m[e].suf + '_' + dia) || 0) / 60000, cr = Number(props.getProperty('COTA_ESGOTADA_TS' + m[e].suf) || 0);
+    return rt < teto - 5 && rt < meu - 10 && !(cr && Date.now() - cr < 24 * 3600000); });
 }
 function contasResumo_(props) {
   const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}, corte = Utilities.formatDate(new Date(Date.now() - 24 * 3600000), CFG.TZ, 'yyyy-MM-dd HH');
@@ -9679,7 +9699,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 341;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 342;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
