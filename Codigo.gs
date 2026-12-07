@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.16 (07/12/2026) — Supervisor (confere se cada tarefa do sistema está rodando); valor nos cards volta a rodar no começo da rodada.
+ * VERSÃO 1.2.17 (07/12/2026) — Rodada não morre no meio (trava de tempo) e grava onde parou; valor nos cards é prioridade; supervisor vigia a conta principal.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -352,6 +352,10 @@ function rodar() {
   if (!lock.tryLock(10000)) return;
   let erro = null; const t0 = Date.now();
   const props0 = PropertiesService.getScriptProperties();
+  /* 1.2.17: a rodada grava em que passo está (RODADA_PASSO). Se a anterior não chegou ao fim, guarda onde morreu (RODADA_MORREU) — o supervisor mostra. */
+  const passo = n => { try { props0.setProperty('RODADA_PASSO', JSON.stringify({ n, t: Date.now(), ini: t0, conta: contaAtual_() })); } catch (e) {} };
+  try { const pa = asiJson_(props0.getProperty('RODADA_PASSO') || 'null'); if (pa && pa.n !== 'fim' && pa.n !== 'cedeu a vez') props0.setProperty('RODADA_MORREU', JSON.stringify(pa)); } catch (e) {}
+  passo('início');
   try {
     contaRegistrar_(props0);
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
@@ -362,7 +366,7 @@ function rodar() {
     try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
        (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
-    try { if (CFG.VALOR_MINIMO_TODOS && props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO') && !cotaRecusada_(props0) && Date.now() - Number(props0.getProperty('VALOR_MIN_ULTIMA') || 0) > 30 * 60000) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, 45); } } catch (e) { Logger.log('Valor mínimo (início): ' + e); marcarCota_(props0, e); }
+    try { if (CFG.VALOR_MINIMO_TODOS && props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO') && !cotaRecusada_(props0) && (Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 || Date.now() - Number(props0.getProperty('VALOR_MIN_ULTIMA') || 0) > 30 * 60000)) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 90 : 45); } } catch (e) { Logger.log('Valor mínimo (início): ' + e); marcarCota_(props0, e); }   // 1.2.17: card sem valor = PRIORIDADE, toda rodada até zerar
     try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
     catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação urgente: ' + e); }
@@ -378,9 +382,11 @@ function rodar() {
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
 
+    passo('e-mails');
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }
-    if (outraContaMelhor_(props0)) { Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }
-    if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
+    if (outraContaMelhor_(props0)) { passo('cedeu a vez'); Logger.log('Revezamento: esta conta está em economia — a vez fica com a conta folgada.'); try { gravarStatus_(); } catch (e) {} return; }
+    if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { passo('cedeu a vez'); Logger.log('Reforço: teto de execução do dia atingido — só e-mails.'); return; }
+    passo('pedidos / ordens');
     try { menuPedidosProcessar_(props0, t0); } catch (e) { Logger.log('Pedidos do menu: ' + e); }
     try { if (Date.now() - t0 < 200000) igualarRedist_(props0, t0); } catch (e) { Logger.log('Igualar: ' + e); props0.setProperty('IGUALAR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.14
     try { if (Date.now() - t0 < 150000) consolIgualar_(props0, t0); } catch (e) { Logger.log('Consolação igualar: ' + e); props0.setProperty('CONSOL_IG_RES', 'erro: ' + String(e.message || e).slice(0, 150)); }   // 1.2.15
@@ -391,24 +397,26 @@ function rodar() {
     try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
     try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
+    passo('sincronizar leads');
     try { sincronizar_(true); } catch (e) { erro = e; }
     if (!erro) try { recuperarForaDoFluxo_(); } catch (e) { Logger.log('Recuperar leads fora do fluxo: ' + e); }
     try { verificarRelatorio_(); } catch (e) { erro = erro || e; }
-    try { relSemanalVerificar_(); } catch (e) { Logger.log('Relatório semanal Hapvida: ' + e); }
+    if (Date.now() - t0 < 285000) try { relSemanalVerificar_(); } catch (e) { Logger.log('Relatório semanal Hapvida: ' + e); }
     const props = PropertiesService.getScriptProperties();
     let criados = 0;
+    passo('enviar ao PipeRun');
     try { criados = sincronizarPipeRun_() || 0; props.deleteProperty('PIPERUN_ERRO'); }
     catch (e) { props.setProperty('PIPERUN_ERRO', String(e.message || e).slice(0, 400)); props.setProperty('PIPERUN_ERRO_TS', String(Date.now())); }
 
     try { if (criados && CFG.JORNADA_IMEDIATA !== false && props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaRecusada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < 240000) {
         const ult = props.getProperty('JORNADA_ULTIMA'); jornadaClientes_(criados + 1, 40); if (ult) props.setProperty('JORNADA_ULTIMA', ult); else props.deleteProperty('JORNADA_ULTIMA'); } }
     catch (e) { Logger.log('Jornada imediata: ' + e); marcarCota_(props, e); }
-    try { if (props.getProperty('PIPERUN_TOKEN')) repararDuplicados_(props); } catch (e) { Logger.log('Reparar duplicados: ' + e); }
-    try { if (props.getProperty('PIPERUN_TOKEN')) notaRepetidos_(props); } catch (e) { Logger.log('Repetidos: ' + e); }
-    try { if (props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO')) abordagemNovoLeadAgora_(props); } catch (e) { Logger.log('Abordagem inicial (retro): ' + e); }
+    if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN')) repararDuplicados_(props); } catch (e) { Logger.log('Reparar duplicados: ' + e); }
+    if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN')) notaRepetidos_(props); } catch (e) { Logger.log('Repetidos: ' + e); }
+    if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO')) abordagemNovoLeadAgora_(props); } catch (e) { Logger.log('Abordagem inicial (retro): ' + e); }
 
     try { if (!cotaEsgotada_(props) && props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 240000) fecharPerdidos_(props, 60); } catch (e) { Logger.log('Fechar perdidos: ' + e); marcarCota_(props, e); }
-    try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }
+    if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('FUNIL_ULTIMA_FOTO') || 0) >= (economia_(props) ? 15 : CFG.FUNIL_INTERVALO_MIN) * 60000 - 60000) monitorarFunil_(); } catch (e) { props.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('FUNIL_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
     try { if (Date.now() - t0 < 200000) outraVarredura_(props, t0); } catch (e) { Logger.log('Outra promotoria: ' + e); }
     try { if (Date.now() - t0 < 220000) standbyReabrir_(props, 40); } catch (e) { Logger.log('Standby reabrir: ' + e); }
@@ -419,20 +427,22 @@ function rodar() {
 
     try { if (Date.now() - t0 < 200000) trocaRenomear_(props, t0); } catch (e) { Logger.log('Renomear troca: ' + e); }
     try { if (Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('TROCA_DESFAZ_TS') || 0) > 10 * 60000) { props.setProperty('TROCA_DESFAZ_TS', String(Date.now())); trocaDesfazerFechados_(props, t0); } } catch (e) { Logger.log('Desfazer troca de lead fechado: ' + e); }
-    try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }
+    passo('Kolmeya / MoviMenta / régua / WhatsApp / retrabalho');
+    if (Date.now() - t0 < 285000) try { kolmeyaColher_(props); } catch (e) { Logger.log('Kolmeya: ' + e); }
     try { if (Date.now() - t0 < 190000) mmContratoPME_(props, t0); } catch (e) { Logger.log('Contrato PME: ' + e); }
     try { if (Date.now() - t0 < 230000) movimentaFila_(props); } catch (e) { Logger.log('Fila MoviMenta: ' + e); }
     try { if (Date.now() - t0 < 235000) reguaPipeRun_(props, t0); } catch (e) { props.setProperty('REGUA_PR_RES', 'erro: ' + String(e.message || e).slice(0, 150)); Logger.log('Régua PipeRun: ' + e); }
-    try { wppProcessar_(props, t0); } catch (e) { Logger.log('WhatsApp (Evolution): ' + e); }
-    try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }
-    try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
-    try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
+    if (Date.now() - t0 < 285000) try { wppProcessar_(props, t0); } catch (e) { Logger.log('WhatsApp (Evolution): ' + e); }
+    if (Date.now() - t0 < 285000) try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }
+    if (Date.now() - t0 < 285000) try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
+    passo('relatório do funil / TVs / ASI / implantação / valores');
+    if (Date.now() - t0 < 285000) try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 260000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000 && Date.now() - t0 < 200000) painelEquipes_(); } catch (e) { Logger.log('Painel por equipe: ' + e); }
     try { if (Date.now() - t0 < 215000) foraManualAtualizar_(props); } catch (e) { Logger.log('Fora do projeto (manual): ' + e); }
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 210000) ativaAtualizar_(props, 40); if (props.getProperty('RETRAB_PLANILHA') && Date.now() - Number(props.getProperty('PAINEL_NAOHAP_TS') || 0) >= 60 * 60000) { painelNaoHapvida_(); props.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } } catch (e) { Logger.log('Desempenho Não Hapvida: ' + e); }
 
-    try { const mesPassado = Utilities.formatDate(addDias_(meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01')), -1), CFG.TZ, 'yyyy-MM');
+    if (Date.now() - t0 < 285000) try { const mesPassado = Utilities.formatDate(addDias_(meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01')), -1), CFG.TZ, 'yyyy-MM');
       if (CFG.SALVAR_PAINEL_MES === true && props.getProperty('FUNIL_ULTIMA_FOTO') && props.getProperty('PAINEL_MES_SALVO') !== mesPassado && Date.now() - t0 < 220000) { salvarPainelMes_(mesPassado); props.setProperty('PAINEL_MES_SALVO', mesPassado); } }
     catch (e) { Logger.log('Desempenho do mês: ' + e); }
 
@@ -447,6 +457,7 @@ function rodar() {
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 210000 && !economia_(props) && Date.now() - Number(props.getProperty('PME_IDADES_ULTIMA') || 0) >= 120 * 60000 - 60000) { props.setProperty('PME_IDADES_ULTIMA', String(Date.now())); valoresPMEIdades_(props, 45); } }
     catch (e) { Logger.log('PME por idades: ' + e); marcarCota_(props, e); }
+    passo('fim');
     if (!erro) {
       props.setProperty('ULTIMA_RODADA_OK', String(Date.now()));
       props.deleteProperty('FALHAS_SEGUIDAS');
@@ -4134,12 +4145,16 @@ function supervisor_(props) {
   SUPERVISOR.forEach(j => { const t = Number(props.getProperty(j.ts) || 0); if (!t) return; const m = Math.round((agora - t) / 60000);
     if (m > j.min) { atras.push(`${j.nome} parada há ${m >= 120 ? Math.round(m / 60) + ' h' : m + ' min'}`); if (j.forca) try { j.forca(props); } catch (e) {}
       if (m > 2 * j.min && dia && (!av[j.nome] || agora - av[j.nome] > 6 * 3600000)) graves.push({ j, m }); } });
+  try { const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}, pr = Object.keys(m).find(e => m[e].suf === ''), tp = pr ? m[pr].ts : 0, mm = Math.round((agora - tp) / 60000);
+    if (tp && mm > 30) { atras.push(`conta PRINCIPAL (${pr}) sem rodar há ${mm >= 120 ? Math.round(mm / 60) + ' h' : mm + ' min'} — abrir o Apps Script com essa conta e ver Execuções/Acionadores`);
+      if (mm > 60 && dia && (!av.principal || agora - av.principal > 6 * 3600000)) graves.push({ j: { nome: 'Conta principal da automação (' + pr + ')', min: 30, chave: 'principal' }, m: mm }); } } catch (e) {}
+  try { const mo = asiJson_(props.getProperty('RODADA_MORREU') || 'null'); if (mo && agora - mo.t < 3 * 3600000) atras.push(`última rodada incompleta parou em "${mo.n}" (${Utilities.formatDate(new Date(mo.t), CFG.TZ, 'HH:mm')}, ${Math.round((mo.t - mo.ini) / 1000)} s, ${mo.conta || ''})`); } catch (e) {}
   props.setProperty('SUPERVISOR_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ` + (atras.length ? '⚠ ' + atras.join(' · ') : '✅ tudo rodando no prazo') + ` · confere ${SUPERVISOR.length} tarefas a cada rodada`);
   if (!graves.length || noite) return;
   try { const lin = graves.map(g => `<li><b>${esc_(g.j.nome)}</b>: última vez há ${g.m >= 120 ? Math.round(g.m / 60) + ' h' : g.m + ' min'} (o normal é até ${g.j.min} min)${g.j.forca ? ' — já forcei para rodar de novo' : ''}</li>`).join('');
     enviar_(destinatarios_('EMAIL_ERRO'), '🛡️ Supervisor: ' + graves.map(g => g.j.nome).join(', ') + ' parada', layout_({ rotulo: 'W3G · SUPERVISOR', titulo: 'Tarefa do sistema parada', subtitulo: 'O supervisor achou tarefa sem rodar no prazo',
       corpo: `<ul style="font-size:14px;color:#333;">${lin}</ul><p style="font-size:13px;color:#666;">Detalhes na aba _status, linha "🛡️ Supervisor".</p>`, rodape: 'Aviso automático · no máximo 1 por tarefa a cada 6 h · nunca entre 23h e 6h.' }));
-    graves.forEach(g => { av[g.j.nome] = agora; }); props.setProperty('SUPERVISOR_AVISO', JSON.stringify(av)); } catch (e) { Logger.log('Supervisor (e-mail): ' + e); }
+    graves.forEach(g => { av[g.j.chave || g.j.nome] = agora; }); props.setProperty('SUPERVISOR_AVISO', JSON.stringify(av)); } catch (e) { Logger.log('Supervisor (e-mail): ' + e); }
 }
 function valoresMinimos_(props, segMax) {
   if (!CFG.VALOR_MINIMO_TODOS) return 0;
@@ -9652,7 +9667,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 338;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 339;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
