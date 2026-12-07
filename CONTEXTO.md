@@ -841,3 +841,7 @@ Correção v273 (commit neste branch):
 
 ## 1.2.22 (344) — 07/12/2026
 - `liberarEstaConta`: quem edita pelo link, grupo ou domínio não aparece em getEditors(). Por isso a planilha dava "NÃO é editora" mesmo com a conta rodando o menu. Agora também conta como editora se o compartilhamento do arquivo/pasta é "Editor" por link ou domínio.
+
+## 1.2.23 (345) — 07/12/2026
+- O `_status` estava congelado desde 11:14 mesmo com o código sendo atualizado, sinal de que as rodadas começam e morrem antes do fim, onde o status era gravado.
+- Agora, se o status tem mais de 10 min (STATUS_GRAVADO_TS), ele é gravado logo no começo da rodada, depois do supervisor. Com isso dá para ver qual conta roda, onde a rodada anterior morreu (RODADA_MORREU) e os valores.

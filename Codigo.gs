@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.22 (07/12/2026) — liberarEstaConta: conta editora pelo link/grupo também vale.
+ * VERSÃO 1.2.23 (07/12/2026) — _status gravado também no começo da rodada quando está velho (não congela se a rodada morre).
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -420,6 +420,9 @@ function rodar() {
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
     try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
+    /* 1.2.23: o _status só era gravado no FIM da rodada — se a rodada morre no meio (tempo de 6 min), o status congelava (07/12: parado desde 11:14)
+       e ninguém via qual conta roda nem onde morre. Agora: status com mais de 10 min → grava já no começo (o supervisor mostra RODADA_MORREU). */
+    try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
        (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
     try { if (CFG.VALOR_MINIMO_TODOS && props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO') && !cotaRecusada_(props0) && (Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 || Date.now() - Number(props0.getProperty('VALOR_MIN_ULTIMA') || 0) > 30 * 60000)) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 90 : 45); } } catch (e) { Logger.log('Valor mínimo (início): ' + e); marcarCota_(props0, e); }   // 1.2.17: card sem valor = PRIORIDADE, toda rodada até zerar
@@ -617,6 +620,7 @@ function abordagemNovoLeadAgora_(props) {
 function gravarStatus_() {
   const ss = SpreadsheetApp.getActive();
   const props = PropertiesService.getScriptProperties();
+  try { props.setProperty('STATUS_GRAVADO_TS', String(Date.now())); } catch (e) {}   // 1.2.23
   try { ufFechar_(props); } catch (e) {}
   let st = ss.getSheetByName(CFG.ABA_STATUS);
   if (!st) { st = ss.insertSheet(CFG.ABA_STATUS, ss.getSheets().length); st.hideSheet(); }
@@ -9737,7 +9741,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 344;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 345;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
