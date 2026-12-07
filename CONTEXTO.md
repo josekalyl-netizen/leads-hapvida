@@ -859,3 +859,16 @@ Correção v273 (commit neste branch):
   - TV cache: começa só abaixo de 240 s.
   - valoresVinculados: só abaixo de 270 s.
   - Jornada nas contas de reforço: só abaixo de 200 s.
+
+## 1.3.6 (348) — 07/12/2026
+- Causa principal das rodadas morrendo hoje: `forcarTudo_` zerava todas as esperas (pastas, Planium, MoviMenta, painéis, TV, fora do projeto…) a cada versão nova. A rodada seguinte fazia tudo pesado de uma vez, passava dos 6 min e morria. Com ~10 versões hoje, viraram rodadas morrendo em série (corporativo e kalyl0709 com 0 min registrados, porque nunca chegavam ao `finally`).
+- Agora só força quando FORCAR_TUDO = '1' (pedido explícito).
+- `passo()` agora marca cada tarefa do começo da rodada também.
+- Tetos no começo da rodada:
+  - painéis: < 90 s
+  - fora forçado: < 60 s
+  - plantão: < 130 s
+  - Victor: < 140 s
+  - ajuste de cards: < 150 s
+  - MoviMenta urgente: < 120 s
+- Regra para mim: evitar várias versões seguidas no mesmo dia. Juntar as mudanças.

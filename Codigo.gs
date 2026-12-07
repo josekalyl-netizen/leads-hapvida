@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.5 (07/12/2026) — Passo a passo fino no fim da rodada (supervisor mostra onde morre) + tetos de tempo mais seguros.
+ * VERSÃO 1.3.6 (07/12/2026) — Versão nova não força mais tudo de uma vez (rodadas morriam); passo a passo no começo da rodada.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -425,21 +425,34 @@ function rodar() {
     try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
        (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
+    passo('valor mínimo (início)');   // 1.3.6
     try { if (CFG.VALOR_MINIMO_TODOS && props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO') && !cotaRecusada_(props0) && (Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 || Date.now() - Number(props0.getProperty('VALOR_MIN_ULTIMA') || 0) > 30 * 60000)) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, Number(props0.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 90 : 45); } } catch (e) { Logger.log('Valor mínimo (início): ' + e); marcarCota_(props0, e); }   // 1.2.17: card sem valor = PRIORIDADE, toda rodada até zerar
+    passo('leitura do ASI (início)');   // 1.3.6
     try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
     catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
+    passo('implantação urgente');   // 1.3.6
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação urgente: ' + e); }
+    passo('propostas do Planium');   // 1.3.6
     try { if (Date.now() - t0 < 45000 && Date.now() - Number(props0.getProperty('PLANIUM_PROP_ULTIMA') || 0) >= 15 * 60000) { planiumPropostasAtualizar_(props0, true, 5); props0.deleteProperty('PLANIUM_PROP_ERRO'); } } catch (e) { props0.setProperty('PLANIUM_PROP_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Planium propostas (início): ' + e); }
+    passo('contrato PME');   // 1.3.6
     try { if (Date.now() - t0 < 60000) mmContratoPME_(props0, t0); } catch (e) { Logger.log('Contrato PME (início): ' + e); }
+    passo('aba MoviMenta');   // 1.3.6
     try { if (Date.now() - t0 < 70000) movimentaFila_(props0); } catch (e) { Logger.log('Fila MoviMenta (início): ' + e); }
-    try { mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
-    try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 100000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }
+    passo('MoviMenta urgente');   // 1.3.6
+    try { if (Date.now() - t0 < 120000) mmUrgenteEnviar_(props0); } catch (e) { Logger.log('MoviMenta urgente: ' + e); }
+    passo('fora do projeto (forçado)');   // 1.3.6
+    try { if (props0.getProperty('FORA_FORCAR') === '1' && Date.now() - t0 < 60000) { props0.deleteProperty('FORA_FORCAR'); foraManualAtualizar_(props0, true); try { painelNaoHapvida_(); props0.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } catch (e) {} } } catch (e) { Logger.log('Fora do projeto (forçado): ' + e); }
+    passo('base do MoviMenta');   // 1.3.6
     try { if (Date.now() - t0 < 110000) mmBaseAtualizar_(props0); } catch (e) { props0.setProperty('MM_BASE_RES', 'erro: ' + String(e.message || e).slice(0, 200)); Logger.log('Base MoviMenta: ' + e); }
-    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 120000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }
-    try { if (Date.now() - t0 < 170000) plantaoNovoLead_(props0, Date.now()); } catch (e) { props0.setProperty('PLANTAO_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); }   // 1.1.13
-    try { if (Date.now() - t0 < 180000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }
+    passo('painéis (início)');   // 1.3.6
+    try { if (props0.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 90000 && Date.now() - Number(props0.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000) { painelEquipes_(); tvAtualizarCache_(); } } catch (e) { Logger.log('Painéis (início): ' + e); }
+    passo('plantão');   // 1.3.6
+    try { if (Date.now() - t0 < 130000) plantaoNovoLead_(props0, Date.now()); } catch (e) { props0.setProperty('PLANTAO_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); }   // 1.1.13
+    passo('leads do Victor');   // 1.3.6
+    try { if (Date.now() - t0 < 140000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
-    try { ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
+    passo('ajuste de cards');   // 1.3.6
+    try { if (Date.now() - t0 < 150000) ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
 
     passo('e-mails');
     try { drenarEmails_(!souContaEmail_()); } catch (e) { Logger.log('Fila de e-mails: ' + e); }
@@ -2597,7 +2610,9 @@ function cardDoCliente_(nu, tel, nome) {
  *  propriedade FORCAR_TUDO = 1) zera as esperas e tenta tudo de novo JÁ: login novo no ASI, Planium, pastas no Drive, cadastro no MoviMenta e a aba
  *  MoviMenta refeita. Não apaga linha nem status: o que já está no MoviMenta (MM_API_ST) não é enviado de novo (sem duplicidade). */
 function forcarTudo_(props) {
-  if (props.getProperty('FORCAR_TUDO_V') === String(VERSAO_CODIGO) && props.getProperty('FORCAR_TUDO') !== '1') return;
+  /* 1.3.6 (07/12): antes zerava TODAS as esperas a cada versão nova → a rodada seguinte fazia tudo pesado de uma vez, passava dos 6 min e
+     morria (hoje subiram ~10 versões = rodadas morrendo em série). Agora só quando pedido (FORCAR_TUDO = '1', menu/ordem). */
+  if (props.getProperty('FORCAR_TUDO') !== '1') { props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO)); return; }
   ['IMPL_AUTO_TENT', 'MM_AUTO_TENT', 'MM_API_ERR', 'IMPL_PULOU', 'PLANIUM_PROP_ULTIMA', 'IMPL_ULTIMA', 'MM_FILA_TS', 'ASI_COOKIE_TS', 'FORCAR_TUDO', 'PAINEL_EQ_TS', 'TV_CACHE_TS', 'REGUA_PR_ULTIMA', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS', 'IMPL_DATAS_ULTIMA', 'MM_BASE_TS', 'IMPL_PREFIXO_TS', 'OUTRA_PERDER_TS'].forEach(k => props.deleteProperty(k));
   props.setProperty('MM_FORCAR', '1'); props.setProperty('FORA_FORCAR', '1');     props.setProperty('FORCAR_TUDO_V', String(VERSAO_CODIGO));
   props.setProperty('FORCAR_TUDO_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + versaoTxt_(VERSAO_CODIGO) + ' — esperas zeradas; Planium, pastas, MoviMenta e aba refeitos nesta rodada');
@@ -9763,7 +9778,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 347;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 348;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
