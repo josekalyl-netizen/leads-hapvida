@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.12 (07/12/2026) — Fila do Vitor Henrique fechada; Novo lead dele → Consolação. Redistribuição não grava mais na _registros.
+ * VERSÃO 1.2.13 (07/12/2026) — Aba MoviMenta: data da proposta vazia não libera envio; regra "mês anterior" não depende só da célula.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -7473,8 +7473,9 @@ function retrabMaisMeses_(d, n) { const x = new Date(d.getTime()); const dia = x
 function retrabData_(v) {
   if (v instanceof Date) return isNaN(v) ? null : v;
   const s = String(v || '').trim(); if (!s) return null;
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if (m) return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`);
-  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); if (m) return new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`);
+  const ok = d => isNaN(d) ? null : d;   // 1.2.13: nunca devolve data inválida (virava célula vazia)
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if (m) return ok(new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`));
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); if (m) return ok(new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '12'}:${m[5] || '00'}:00-03:00`));
   const d = new Date(s); return isNaN(d) ? null : d;
 }
 /** Esgotado = todos os vendedores do pool já atenderam. */
@@ -9615,7 +9616,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 334;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 335;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10182,7 +10183,7 @@ function movimentaFila_(props, forcar) {
        (ex.: as 12 de out/nov de 06–07/12) → tarefa APAGAR. Não conta na TV (1.2.6); com Feito ✔ vira "Excluída". Só DATA_VENDA_FIXA fica. */
     let apagarAnt = null, antiga = false;
     try { const cH = cicloImpl_(new Date()).chave, mA = txt(a['Observação']).match(/API MoviMenta (\d{2})\/(\d{2}) (\d{2}):(\d{2}): (cadastrada|MoviMenta respondeu 20)/);
-      const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = retrabData_(a['Data da proposta']);
+      const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = dataVendaFixa_(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data);   // 1.2.13: não depende só da célula (apareceu vazia em 07/12)
       if (mm && !/cancel|exclu/.test(sitMM) && !o.semAceite && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && dA && !isNaN(dA) && cicloImpl_(dA).chave === cH && dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH)
         apagarAnt = { prop: Utilities.formatDate(dpA, CFG.TZ, 'dd/MM'), subiu: mA[1] + '/' + mA[2] };
       /* 1.2.8 (Kalyl 07/12: "tudo que ficou para trás já foi resolvido"): proposta de mês anterior que ainda não está no MoviMenta não vira tarefa
@@ -10466,6 +10467,7 @@ function movimentaEnviar_(props, so) {
       /* 1.2.4 (Kalyl 07/12: "os números do MoviMenta não batem com a TV… precisa sempre bater"): proposta de MÊS ANTERIOR (Data da proposta antes
          do ciclo atual) NÃO sobe — o MoviMenta conta pela data do cadastro (entraria no mês novo) e na TV proposta atrasada não conta (1.2.2).
          Foi o que aconteceu em 06–07/12 (11 propostas de out/nov sem aceite do cliente subiram pela fila automática). Única exceção: DATA_VENDA_FIXA (ordem do Kalyl). */
+      if (!reguaData_(o['Data da proposta']) && !DATA_VENDA_FIXA[nu]) { if (so) res.msgs.push(`${nu}: sem data da proposta na aba — não sobe até a data aparecer`); continue; }   // 1.2.13: sem data não dá para saber o mês → não sobe
       { const dpv = reguaData_(o['Data da proposta']);
         if (dpv && !DATA_VENDA_FIXA[nu] && cicloImpl_(dpv).chave !== cicloImpl_(new Date()).chave) {
           if (!/mês anterior/.test(txt(o['Observação']))) anota(i, '', 'proposta de mês anterior: NÃO sobe (no MoviMenta contaria no mês novo e não bateria com a TV) — só com ordem do Kalyl');

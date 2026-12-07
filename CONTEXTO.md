@@ -782,3 +782,8 @@ Correção v273 (commit neste branch):
 - `igualarNovoLeadTodos_` ganhou `paraEquipe` (destino só de uma equipe). Cada card movido ganha nota "Redistribuído" no PipeRun; na planilha só a aba do mês muda a Vendedora.
 - Fila reabre só com ordem do Kalyl (menu ▶ abrir fila). VERSAO_CODIGO 333.
 - 1.2.12 (334): a redistribuição gravava a Vendedora na `_registros` (coluna 9) — contra a regra "_registros: nunca editar". Tirado antes de rodar; só a aba do mês é atualizada.
+
+## 1.2.13 (07/12/2026) — APAGAR e DUPLICADA conferidos; trava para data vazia
+- Kalyl resolveu as 12 APAGAR e as 5 DUPLICADAS e rodou o menu às 10:38: as 12 ficaram "Excluída pelo Kalyl" e as 5 duplicadas OK. Kalyl confirmou: números do MoviMenta e da TV batem.
+- Achado: depois dessa rodada, várias linhas da aba ficaram com Data da proposta / Entrou em / Atualizado em VAZIAS (causa não identificada — as datas existiam na hora de ordenar). Risco: sem data, a regra "mês anterior" (1.2.4/1.2.8) não pegaria e proposta antiga poderia subir.
+- Correção: (1) `movimentaEnviar_` não sobe proposta sem Data da proposta na aba (exceto DATA_VENDA_FIXA); (2) "mês anterior"/APAGAR usam a data de várias fontes (seed, aba, orçamentos, cadastro), não só a célula; (3) `retrabData_` nunca devolve data inválida. VERSAO_CODIGO 335.
