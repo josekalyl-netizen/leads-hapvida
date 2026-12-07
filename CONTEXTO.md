@@ -798,3 +798,9 @@ Correção v273 (commit neste branch):
 - `consolIgualar_` (CONSOL_IGUALAR, id `2026-12-07-consolacao-176`): cards ABERTOS em Novo lead do funil da Consolação. O que é da Samia/Karoline/Gabrielly fica com ela; só os de outros donos são passados, um a um, para quem das três tem MENOS no momento. Nota no card; Vendedora só na aba do mês (_registros não muda). Linha no _status: "Novo lead da Consolação igualado".
 - A igualação da 1.2.14 (mexer nos 55 do Vitor entre as três) foi DESLIGADA antes de rodar (IGUALAR_REDIST = null) — contrariava "se tiver com ela permanece com ela".
 - Se os cards de outros donos não bastarem para igualar, fica o mais perto possível e o _status mostra antes/agora. VERSAO_CODIGO 337.
+
+## 1.2.16 (07/12/2026) — valor nos cards volta a rodar + SUPERVISOR
+- Kalyl: "o preenchimento de valores não está funcionando nos cards… essas coisas não podem ir parando de funcionar, quero um supervisor de olho se tudo que o sistema precisa fazer está sendo feito".
+- Causa: `valoresMinimos_` só rodava no FIM da rodada (`Date.now()-t0 < 240 s`); as rodadas de hoje não chegavam lá (última rodada completa 09:44) → última passada 02:22, 598 cards sem valor. Na passada das 02:22: 24 tentados, 0 gravados, 0 sem preço — os pulados não eram contados.
+- Correção: valor mínimo atrasado há 30+ min roda logo no COMEÇO da rodada (45 s). O resumo agora mostra "já tinham valor" e "erro ao gravar no PipeRun".
+- SUPERVISOR (`supervisor_`, lista `SUPERVISOR`): a cada rodada confere a última execução de: rodada completa (30 min), foto do funil (3 h), valor nos cards (45 min), aba MoviMenta (30 min), pastas de implantação (90 min), TVs/painel (60 min), autocorreções (8 h), jornada no ASI (4 h). Atrasada → linha "🛡️ Supervisor" no _status. Mais de 2x o limite → e-mail ao Kalyl (EMAIL_ERRO), no máximo 1 por tarefa a cada 6 h, só das 7h às 22h (nunca entre 23h e 6h). VERSAO_CODIGO 338.

@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.15 (07/12/2026) — Novo lead da Consolação: o que é da Samia/Karoline/Gabrielly fica; o resto vai para quem tem menos até igualar.
+ * VERSÃO 1.2.16 (07/12/2026) — Supervisor (confere se cada tarefa do sistema está rodando); valor nos cards volta a rodar no começo da rodada.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -359,6 +359,10 @@ function rodar() {
     try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
+    try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
+    /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
+       (Date.now()-t0 < 240 s) e as rodadas não chegavam lá — parou desde 02:22. Agora: atrasado há 30+ min → roda logo no começo (45 s). */
+    try { if (CFG.VALOR_MINIMO_TODOS && props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO') && !cotaRecusada_(props0) && Date.now() - Number(props0.getProperty('VALOR_MIN_ULTIMA') || 0) > 30 * 60000) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, 45); } } catch (e) { Logger.log('Valor mínimo (início): ' + e); marcarCota_(props0, e); }
     try { if (!cotaRecusada_(props0) && Date.now() - t0 < 40000 && Date.now() - Number(props0.getProperty('ASI_ULTIMA') || 0) > 2 * 3600000) valoresDoOrcamento_(); }   // 1.1.15: leitura do ASI + pastas no Drive atrasadas → 1ª coisa da rodada
     catch (e) { props0.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props0.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props0, e); }
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && implUrgentePendente_()) implantacoesDaJornada_(props0); } catch (e) { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação urgente: ' + e); }
@@ -555,6 +559,7 @@ function gravarStatus_() {
   const __L = [
     ['Atualizado em', new Date().toISOString()],
     ['Última rodada OK', iso('ULTIMA_RODADA_OK')],
+    ['🛡️ Supervisor (tudo que o sistema precisa fazer)', props.getProperty('SUPERVISOR_RES') || 'aguardando a 1ª rodada'],
     ['Último erro em', iso('ULTIMO_ERRO_TS')],
     ['Último erro', props.getProperty('ULTIMO_ERRO_MSG') || ''],
     ['Última auditoria interna', iso('ULTIMA_AUDITORIA')],
@@ -586,7 +591,7 @@ function gravarStatus_() {
     ['Motivo dos perdidos (relatório Hapvida)', props.getProperty('PERD_MOT_RESUMO') || 'aguardando a próxima rodada'],
     ['Pedidos do menu', ((asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length ? `${(asiJson_(props.getProperty('PEDIDOS_MENU') || '[]') || []).length} aguardando a próxima rodada · ` : '') + ((asiJson_(props.getProperty('PEDIDOS_RES') || '[]') || []).slice().reverse().join(' | ') || 'nenhum')],
     ['Responsável trocado no PipeRun → planilha', props.getProperty('DONO_PR_RES') || 'nenhuma diferença encontrada ainda (confere os Novo lead a cada 10 min; menu 🔄 confere todos os abertos)'],
-    ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
+    ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · já tinham valor: ${d.jaTinha || 0} · erro ao gravar no PipeRun: ${d.errPR || 0} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
     ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],
     ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],
     ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (() => { try { const x = mmFaltando_().noMM; return x.length ? ' · ⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): ' + x.join(', ') : ' · nenhuma proposta no MoviMenta sem pasta'; } catch (e) { return ''; } })() + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
@@ -4108,6 +4113,34 @@ function valoresVinculados_(props) {
   });
   return n;
 }
+/* 1.2.16 SUPERVISOR (Kalyl 07/12: "essas coisas não podem ir parando de funcionar, quero um supervisor de olho se tudo que o sistema precisa fazer
+   está sendo feito"). A cada rodada confere quando cada tarefa rodou pela última vez. Atrasada → aparece no _status (linha "🛡️ Supervisor")
+   e, se a tarefa sabe se recuperar, é forçada na próxima rodada. Atraso de verdade (2x o limite) → e-mail ao Kalyl, no máximo 1 por tarefa a cada
+   6 h e NUNCA entre 23h e 6h (fica para as 6h). */
+const SUPERVISOR = [
+  { nome: 'Rodada completa', ts: 'ULTIMA_RODADA_OK', min: 30 },
+  { nome: 'Foto do funil (PipeRun)', ts: 'FUNIL_ULTIMA_FOTO', min: 180 },
+  { nome: 'Valor nos cards (valor mínimo)', ts: 'VALOR_MIN_ULTIMA', min: 45 },   // atrasada 30+ min já roda no começo da rodada
+  { nome: 'Aba MoviMenta', ts: 'MM_FILA_TS', min: 30 },
+  { nome: 'Pastas de implantação (Drive)', ts: 'IMPL_ULTIMA', min: 90 },
+  { nome: 'TVs / painel das equipes', ts: 'PAINEL_EQ_TS', min: 60 },
+  { nome: 'Autocorreções', ts: 'AUTO_CORR_ULTIMA', min: 480 },
+  { nome: 'Jornada no ASI', ts: 'JORNADA_ULTIMA', min: 240 }
+];
+function supervisor_(props) {
+  const agora = Date.now(), hora = Number(Utilities.formatDate(new Date(), CFG.TZ, 'H')), noite = hora >= 23 || hora < 6, dia = hora >= 7 && hora < 22;
+  let av = {}; try { av = JSON.parse(props.getProperty('SUPERVISOR_AVISO') || '{}'); } catch (e) {}
+  const atras = [], graves = [];
+  SUPERVISOR.forEach(j => { const t = Number(props.getProperty(j.ts) || 0); if (!t) return; const m = Math.round((agora - t) / 60000);
+    if (m > j.min) { atras.push(`${j.nome} parada há ${m >= 120 ? Math.round(m / 60) + ' h' : m + ' min'}`); if (j.forca) try { j.forca(props); } catch (e) {}
+      if (m > 2 * j.min && dia && (!av[j.nome] || agora - av[j.nome] > 6 * 3600000)) graves.push({ j, m }); } });
+  props.setProperty('SUPERVISOR_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ` + (atras.length ? '⚠ ' + atras.join(' · ') : '✅ tudo rodando no prazo') + ` · confere ${SUPERVISOR.length} tarefas a cada rodada`);
+  if (!graves.length || noite) return;
+  try { const lin = graves.map(g => `<li><b>${esc_(g.j.nome)}</b>: última vez há ${g.m >= 120 ? Math.round(g.m / 60) + ' h' : g.m + ' min'} (o normal é até ${g.j.min} min)${g.j.forca ? ' — já forcei para rodar de novo' : ''}</li>`).join('');
+    enviar_(destinatarios_('EMAIL_ERRO'), '🛡️ Supervisor: ' + graves.map(g => g.j.nome).join(', ') + ' parada', layout_({ rotulo: 'W3G · SUPERVISOR', titulo: 'Tarefa do sistema parada', subtitulo: 'O supervisor achou tarefa sem rodar no prazo',
+      corpo: `<ul style="font-size:14px;color:#333;">${lin}</ul><p style="font-size:13px;color:#666;">Detalhes na aba _status, linha "🛡️ Supervisor".</p>`, rodape: 'Aviso automático · no máximo 1 por tarefa a cada 6 h · nunca entre 23h e 6h.' }));
+    graves.forEach(g => { av[g.j.nome] = agora; }); props.setProperty('SUPERVISOR_AVISO', JSON.stringify(av)); } catch (e) { Logger.log('Supervisor (e-mail): ' + e); }
+}
 function valoresMinimos_(props, segMax) {
   if (!CFG.VALOR_MINIMO_TODOS) return 0;
   const t0 = Date.now();
@@ -4126,7 +4159,7 @@ function valoresMinimos_(props, segMax) {
     && !(tentou[String(f[0])] && Date.now() - tentou[String(f[0])] < 6 * 3600000));
   const prio = f => { const e = painelEtapa_(f[3]); return /perdid/i.test(String(f[6] || '')) ? 3 : ['Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(e) >= 0 ? 0 : 1; };
   fila.sort((a, b) => prio(a) - prio(b));
-  let feitos = 0, semPreco = 0, ultErro = '', tentados = 0; const tLoop = Date.now();
+  let feitos = 0, semPreco = 0, ultErro = '', tentados = 0, jaTinha = 0, errPR = 0; const tLoop = Date.now();   // 1.2.16: conta também o que foi pulado
   for (const f of fila) {
     if ((Date.now() - tLoop) / 1000 > (segMax || 60)) break;
     tentados++;
@@ -4150,17 +4183,17 @@ function valoresMinimos_(props, segMax) {
     try {
       const dj = pr_('get', '/deals/' + deal), dd = (dj && dj.data) || dj || {};
       const a = autoVal[deal], atual = valorDeal_(dd);
-      if (a && a.pmeIdades) continue;
-      if (atual > 0 && !(p.pme && a && a.est && Math.abs(atual - a.v) < 0.01)) continue;
+      if (a && a.pmeIdades) { jaTinha++; continue; }
+      if (atual > 0 && !(p.pme && a && a.est && Math.abs(atual - a.v) < 0.01)) { jaTinha++; continue; }
       if (Math.abs(atual - p.total) >= 0.01) pr_('put', '/deals/' + deal, { value: p.total });
       marcarValorAuto_(deal, p.total, Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + '|est' + (p.pme ? '|pme' : ''));
       feitos++;
-    } catch (e) { Logger.log('Valor mínimo (PipeRun) ' + deal + ': ' + e); if (/muitas vezes|too many times/i.test(String(e))) { delete tentou[deal]; marcarCota_(props, e); break; } if (/429/.test(String(e))) break; }
+    } catch (e) { errPR++; ultErro = 'PipeRun: ' + String(e && e.message || e).slice(0, 140); Logger.log('Valor mínimo (PipeRun) ' + deal + ': ' + e); if (/muitas vezes|too many times/i.test(String(e))) { delete tentou[deal]; marcarCota_(props, e); break; } if (/429/.test(String(e))) break; }
   }
   Object.keys(tentou).forEach(k => { if (Date.now() - tentou[k] > 3 * 86400000) delete tentou[k]; });
   try { props.setProperty('VALOR_MIN_TENTOU', JSON.stringify(tentou)); } catch (e) {}
   props.setProperty('VALOR_MIN_PEND', String(Math.max(0, fila.length - feitos)));
-  props.setProperty('VALOR_MIN_DIAG', JSON.stringify({ ts: Date.now(), fila: fila.length, feitos, semPreco, tentados, preparo: Math.round((tLoop - t0) / 1000), erro: ultErro, positivosSemValor: fila.filter(f => prio(f) === 0).length }));
+  props.setProperty('VALOR_MIN_DIAG', JSON.stringify({ ts: Date.now(), fila: fila.length, feitos, semPreco, tentados, jaTinha, errPR, preparo: Math.round((tLoop - t0) / 1000), erro: ultErro, positivosSemValor: fila.filter(f => prio(f) === 0).length }));
   props.setProperty('VALOR_MIN_RESUMO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ${feitos} card(s) receberam o valor mínimo · ${Math.max(0, fila.length - feitos)} ainda sem valor${props.getProperty('PME_TABELA_RESUMO') ? ' · tabela PME: ' + props.getProperty('PME_TABELA_RESUMO') : ''}${props.getProperty('PME_TABELA_ERRO') ? ' · ⚠️ tabela PME: ' + props.getProperty('PME_TABELA_ERRO') : ''}`);
   return feitos;
 }
@@ -9619,7 +9652,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 337;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 338;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
