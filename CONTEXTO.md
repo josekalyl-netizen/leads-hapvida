@@ -933,3 +933,12 @@ Correção v273 (commit neste branch):
 ## 1.3.16 (358) — 07/12/2026 — aba MoviMenta parada ganha rodada própria
 - 1.3.15 resolveu as pastas (18:12: 6 atualizadas, sem erro). Mas a aba MoviMenta ficou sem atualizar desde 16:58 (no começo da rodada só roda até 40 s; no fim a rodada não chega).
 - Entra na prioridade de tarefas paradas: MM_FILA_TS com mais de 45 min → uma rodada só para `movimentaFila_(props, true)`.
+
+## 1.3.17 (359) — 07/12/2026 — anexar documentação + proposta emitida na pasta
+- Kalyl: "todas as propostas que estiverem sem documentos precisam ficar pendente de anexar a documentação" — critério escolhido: **sem anexo no MoviMenta** (coluna "Anexos no MoviMenta" ≠ "Com anexos"); quem faz: **Equipe do Kalyl**.
+  - Nova SITUAÇÃO `📎 Pendente anexar documentação` (MM_SIT.anexar): só para proposta que já está no MoviMenta, não cancelada/excluída, que seria ✅ OK. Outras tarefas (cadastrar, mover, cancelar…) vêm antes.
+  - Feito ✔ → coluna "Anexos no MoviMenta" = "Com anexos" (fica gravado) e a linha vira ✅ OK. Não muda contas/TV (a TV conta pelo status no MoviMenta).
+- Kalyl: "todas as propostas dentro do drive com um print do sistema da proposta emitida" — Apps Script não tira print; escolha do Kalyl: **os dois**.
+  - PF: ao montar a pasta, procura no contrato do ASI um PDF da proposta (que não seja documento do cliente) → `00 - Proposta emitida (ASI).pdf`; se não houver → `00 - Proposta emitida (espelho do sistema).pdf` (dados da proposta, sem CPF).
+  - PME: o `01 - Contrato (proposta) Planium.pdf` já é o oficial; sem ele → espelho.
+  - Pastas que já existem: `propEmitidaPastas_` (passo "pastas (nome)", só conta principal, 20 pastas por vez) cria o espelho onde falta. Memória PROP_EMIT_OK; resumo no _status (linha das pastas).

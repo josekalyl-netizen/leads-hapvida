@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.16 (07/12/2026) — Aba MoviMenta parada também ganha rodada própria. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.17 (07/12/2026) — Tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -502,7 +502,7 @@ function rodar() {
     passo('mover perdidos');   // 1.3.9
     try { if (Date.now() - t0 < 90000) perdidosMover_(props0, t0, 40); } catch (e) { Logger.log('Mover perdidos: ' + e); }
     passo('pastas (nome)');   // 1.3.9
-    try { if (Date.now() - t0 < 170000 && CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props0) && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
+    try { if (Date.now() - t0 < 170000 && CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props0) && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } try { propEmitidaPastas_(props0, 20); } catch (e) { Logger.log('Proposta emitida: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
     try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && Date.now() - t0 < 150000 && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
     passo('sincronizar leads');
     /* 1.3.4 (Kalyl 07/12: rodadas morrendo — _status parado desde 11:14): o Google mata a execução aos 6 min (360 s) e a rodada nunca chegava
@@ -732,7 +732,7 @@ function gravarStatus_() {
     ['Valor mínimo (cards sem valor)', (props.getProperty('VALOR_MIN_RESUMO') || 'aguardando a 1ª passada') + (() => { const d = asiJson_(props.getProperty('VALOR_MIN_DIAG') || 'null'); return d ? ` · ${d.positivosSemValor} positivo(s) sem valor · tentados ${d.tentados || 0} · sem preço no ASI: ${d.semPreco} · já tinham valor: ${d.jaTinha || 0} · erro ao gravar no PipeRun: ${d.errPR || 0} · preparo ${d.preparo || 0}s` + (d.erro ? ' · último erro: ' + d.erro : '') : ''; })() + (props.getProperty('PME_IDADES_RESUMO') ? ' · PME por idades: ' + props.getProperty('PME_IDADES_RESUMO') : '')],
     ['PME em digitação (Planium)', props.getProperty('PLANIUM_ANDAMENTO_RES') || 'ainda não rodou'],
     ['Datas de implantação (Hapvida)', 'ASI: ' + (props.getProperty('IMPL_DATAS_RES') || 'ainda não rodou') + ' · Planium: ' + (props.getProperty('PLANIUM_PROP_ERRO') ? 'ERRO: ' + props.getProperty('PLANIUM_PROP_ERRO') + ' (menu → Planium (propostas): configurar login)' : (props.getProperty('PLANIUM_PROP_RES') || 'ainda não rodou'))],
-    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (() => { try { const x = mmFaltando_().noMM; return x.length ? ' · ⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): ' + x.join(', ') : ' · nenhuma proposta no MoviMenta sem pasta'; } catch (e) { return ''; } })() + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
+    ['Pastas de implantação (Drive)', (props.getProperty('IMPL_RESUMO') || 'aguardando o 1º cliente em Aguardando pagamento/Processado') + (props.getProperty('PROP_EMIT_RES') ? ' · proposta emitida: ' + props.getProperty('PROP_EMIT_RES') : '') + (props.getProperty('IMPL_ERRO') ? ' · ERRO: ' + props.getProperty('IMPL_ERRO') : '') + (() => { try { const x = mmFaltando_().noMM; return x.length ? ' · ⚠ JÁ NO MOVIMENTA SEM PASTA (1ª prioridade): ' + x.join(', ') : ' · nenhuma proposta no MoviMenta sem pasta'; } catch (e) { return ''; } })() + (props.getProperty('IMPL_PULOU') && props.getProperty('IMPL_PULOU') !== '{}' ? ' · sem pasta (motivo): ' + props.getProperty('IMPL_PULOU') : '') + (props.getProperty('IMPL_RAIZ') ? ' · https://drive.google.com/drive/folders/' + props.getProperty('IMPL_RAIZ') : '') + (props.getProperty('PLANIUM_PDF_RES') ? ' · PDFs PME: ' + props.getProperty('PLANIUM_PDF_RES') : '')],
     ['E-mails (cota de envio)', (() => { try { return `restam ${MailApp.getRemainingDailyQuota()} destinatários hoje nesta conta · log de cada envio na aba oculta "_emails"`; } catch (e) { return 'erro: ' + e.message; } })()],
     ['Chamadas externas hoje (cota)', `${uf24_(props)} nas últimas 24h de ${ufLimite_(props)} (${ufHoje_(props)} desde 00h) · ${limitesAltos_(props) ? '✅ LIMITES DO WORKSPACE PAGO LIBERADOS desde ' + props.getProperty('LIMITES_ALTOS_DESDE') : 'conta ainda com limite de conta nova'}${freio_(props) ? ' · 🛑 FREIO (80%): só entrada de leads, fila e criação de card' : economia_(props) ? ' · 🐢 MODO ECONOMIA (funil 15 min, jornada 45 min, PME pausado)' : ' · velocidade normal'}` + (cotaRecusada_(props) ? ' · Google recusando chamadas agora: jornada/funil/ASI/Drive tentam de novo a cada 1h, entrada de leads segue' : '')],
     ['Abordagem ativa (retrabalho)', (retrabCfg_().envioLigado === true ? 'FILA ABERTA (carteira ativa)' : 'FILA FECHADA (carteira ativa)') + ' · ' + retrabResumo_()],
@@ -2748,6 +2748,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
     });
 
     const x = { c, cli, status: `${st.codigo} – ${st.nome}`, plano, vend, deal, registro };
+    try { propEmitidaPF_(pasta, ja, jar, c, docs, { nu, tipo: 'PF', cli, status: x.status, plano, valor: (c.currentBudget || {}).total, vidas: pes.filter(p => p.type !== 'R').length || pes.length, vend: vend ? nomeVendedora_(vend) || vend : '', registro }); } catch (err) { Logger.log('Proposta emitida ' + nu + ': ' + err); }   // 1.3.17
     const linhas = implLinhas_(x), pessoasDS = dsResumo_(c);
     const assin = sha256_(JSON.stringify([linhas, pessoasDS.map(p => p.itens), faltam])).slice(0, 24);
     const nFicha = `00 - Ficha completa - ${implNome_(cli)} - ${implNome_(registro)}.pdf`, nDados = `00 - Dados para cadastro - ${implNome_(cli)} - ${implNome_(registro)}`;
@@ -2852,6 +2853,56 @@ function implAutoTentou_(props) {
 }
 /** v266: motivo de uma proposta ter ficado sem pasta (aparece no _status, sem dado pessoal). */
 /** 1.1.20: erro das pastas com a conta que tentou (o "Acesso negado: DriveApp" é de uma conta do revezamento sem autorização do Drive). */
+/* ===== 1.3.17 (Kalyl 07/12: "todas as propostas dentro do drive tenham, além de toda a documentação, um print do sistema da proposta emitida") =====
+   O Apps Script não tira foto de tela. Regra escolhida pelo Kalyl ("os dois"): PDF OFICIAL do sistema quando existir
+   (PF: arquivo PDF da proposta/contrato que o ASI devolve no contrato · PME: "01 - Contrato (proposta) Planium.pdf", que já é baixado);
+   se não existir, um ESPELHO em PDF com os dados da proposta lidos do sistema: "00 - Proposta emitida (espelho do sistema).pdf".
+   Nunca duplica: 1 arquivo por pasta; se o oficial aparecer depois, o espelho vai para a lixeira. Sem CPF/CNPJ no espelho. */
+const PROP_EMIT_OFICIAL = '00 - Proposta emitida (ASI).pdf', PROP_EMIT_ESPELHO = '00 - Proposta emitida (espelho do sistema).pdf';
+function propEmitidaHtml_(d) {
+  const lin = [['Nº da proposta', d.nu], ['Tipo', d.tipo], ['Cliente', d.cli], ['Situação na Hapvida', d.status], ['Data da proposta', d.data], ['Plano', d.plano],
+    ['Valor mensal', d.valor ? brl_(d.valor) : ''], ['Vidas', d.vidas], ['Vigência / implantação', d.vig], ['Equipe / unidade', d.registro], ['Vendedor(a)', d.vend]].filter(x => String(x[1] == null ? '' : x[1]).trim());
+  return `<html><body style="font-family:Arial;font-size:12px;color:#222"><div style="background:#1F3864;color:#fff;padding:10px 14px;font-size:16px;font-weight:bold">Proposta emitida — ${esc_(d.nu)}</div>
+<p style="color:#555">Espelho da proposta no sistema (${esc_(d.tipo === 'PME' ? 'Planium' : 'ASI Hapvida')}) · gerado em ${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm')} · o PDF oficial do sistema substitui este arquivo quando estiver disponível.</p>
+<table style="border-collapse:collapse;width:100%">${lin.map(([k, v]) => `<tr><td style="border:1px solid #ccc;padding:6px;background:#F2F5FB;width:35%;font-weight:bold">${esc_(k)}</td><td style="border:1px solid #ccc;padding:6px">${esc_(v)}</td></tr>`).join('')}</table></body></html>`;
+}
+function propEmitidaEspelho_(pasta, d) {
+  const it = pasta.getFilesByName(PROP_EMIT_ESPELHO); while (it.hasNext()) it.next().setTrashed(true);
+  return pasta.createFile(Utilities.newBlob(propEmitidaHtml_(d), 'text/html', 'proposta.html').getAs('application/pdf').setName(PROP_EMIT_ESPELHO));
+}
+/** PF: procura no contrato do ASI um PDF da proposta (que não seja documento do cliente) e baixa; senão, espelho. */
+function propEmitidaPF_(pasta, ja, jar, c, docs, d) {
+  if (ja[PROP_EMIT_OFICIAL]) return;
+  const usados = {}; (docs || []).forEach(x => { if (x.url) usados[String(x.url).split('?')[0].split('/').pop()] = 1; });
+  let url = ''; const anda = (o, k, n) => { if (url || n > 4 || o == null) return;
+    if (typeof o === 'string') { const f = o.split('?')[0].split('/').pop(); if (/\.pdf$/i.test(f) && !usados[f] && /propos|contrat|termo|assin|sign|budget|orcament|pdf/i.test(String(k) + ' ' + f)) url = o; return; }
+    if (typeof o === 'object') Object.keys(o).forEach(kk => anda(o[kk], kk, n + 1)); };
+  anda(c, '', 0);
+  if (url) { try { ja[PROP_EMIT_OFICIAL] = pasta.createFile(implBaixar_(jar, url).setName(PROP_EMIT_OFICIAL)); const it = pasta.getFilesByName(PROP_EMIT_ESPELHO); while (it.hasNext()) it.next().setTrashed(true); delete ja[PROP_EMIT_ESPELHO]; return; } catch (e) { Logger.log('PDF oficial ASI: ' + e); } }
+  if (!ja[PROP_EMIT_ESPELHO]) ja[PROP_EMIT_ESPELHO] = propEmitidaEspelho_(pasta, d);
+}
+/** Todas as pastas que já existem (aba MoviMenta → "Pasta no Drive"): cria o espelho onde não há a proposta emitida (PME com o contrato do Planium já tem). */
+function propEmitidaPastas_(props, max) {
+  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_MM_FILA); if (!aba || aba.getLastRow() < 3) return;
+  let ok = {}; try { ok = JSON.parse(props.getProperty('PROP_EMIT_OK') || '{}'); } catch (e) {}
+  const t0 = Date.now(), txt = x => String(x == null ? '' : x).trim(); let feitos = 0, vistos = 0;
+  movimentaLerPorCab_(aba).some(o => {
+    if (vistos >= (max || 20) || Date.now() - t0 > 60000) return true;
+    const nu = txt(o['Nº proposta']), id = (txt(o['Pasta no Drive']).match(/folders\/([\w-]+)/) || [])[1]; if (!nu || !id || ok[nu]) return false;
+    vistos++;
+    try { const pasta = DriveApp.getFolderById(id); if (pasta.isTrashed()) return false;
+      const tem = n => pasta.getFilesByName(n).hasNext();
+      if (!(tem(PROP_EMIT_OFICIAL) || tem(PROP_EMIT_ESPELHO) || (txt(o['Tipo']) === 'PME' && tem('01 - Contrato (proposta) Planium.pdf')))) {
+        const dp = o['Data da proposta'] instanceof Date ? Utilities.formatDate(o['Data da proposta'], CFG.TZ, 'dd/MM/yyyy') : txt(o['Data da proposta']), vg = o['Vigência / implantação'];
+        propEmitidaEspelho_(pasta, { nu, tipo: txt(o['Tipo']), cli: txt(o['Cliente']).replace(/\s*\d{11,14}\s*/g, ' ').trim(), status: txt(o['Situação na Hapvida']).split(' · ')[0], data: dp, plano: txt(o['Plano']),
+          valor: Number(String(o['Valor mensal'] || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || o['Valor mensal'], vidas: txt(o['Vidas']),
+          vig: vg instanceof Date ? Utilities.formatDate(vg, CFG.TZ, 'dd/MM/yyyy') : txt(vg), registro: txt(o['Equipe']), vend: txt(o['Vendedor(a)']) });
+        feitos++; }
+      ok[nu] = 1; } catch (e) { Logger.log('Proposta emitida (pasta ' + nu + '): ' + e); }
+    return false; });
+  props.setProperty('PROP_EMIT_OK', JSON.stringify(ok));
+  props.setProperty('PROP_EMIT_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + feitos + ' espelho(s) criado(s) agora · ' + Object.keys(ok).length + ' pasta(s) com a proposta emitida');
+}
 /** 1.3.13: conta do revezamento que levou "Acesso negado: DriveApp" fica 6 h sem as tarefas do Drive (as outras contas fazem). */
 function marcarSemDrive_(props, e) { try { if (/negado: DriveApp|denied: DriveApp/i.test(String((e && e.message) || e))) props.setProperty('SEM_DRIVE' + sufConta_(), String(Date.now())); } catch (x) {} }
 /* 1.3.15 (07/12: pastas paradas desde 00:48 — "Acesso negado: DriveApp" na kalyl0709 E na kalylsoarescorporativo): a pasta é da organização
@@ -9830,7 +9881,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 358;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 359;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9951,7 +10002,7 @@ const dataVendaFixa_ = nu => DATA_VENDA_FIXA[nu] ? new Date(DATA_VENDA_FIXA[nu].
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
   excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)', duplicada: '🗑️ EXCLUIR a DUPLICADA do MoviMenta', semAceite: '⛔ Não sobe — 7 dias sem aceite do cliente',
-  apagar: '🗑️ APAGAR do MoviMenta', antiga: '⛔ Não sobe — proposta de mês anterior' };   // 1.2.5 / 1.2.7 / 1.2.8
+  apagar: '🗑️ APAGAR do MoviMenta', antiga: '⛔ Não sobe — proposta de mês anterior', anexar: '📎 Pendente anexar documentação' };   // 1.3.17: anexar   // 1.2.5 / 1.2.7 / 1.2.8
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10108,7 +10159,7 @@ function mmContratoPME_(props, t0) {
   let mapa = {}; try { mapa = JSON.parse(props.getProperty('MM_CONTRATO') || '{}'); } catch (e) {}
   const a = ss.getSheetByName(ABA_PLANIUM_PROP), pastaDe = {};
   if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, PLANIUM_PROP_COLS.length).getValues().forEach(r => { if (r[1] && r[13]) pastaDe[String(r[1])] = String(r[13]); });
-  const alvo = movimentaLerPorCab_(aba).filter(o => String(o['Tipo']) === 'PME' && String(o['Nº proposta'] || '').trim() && !/^✅/.test(String(o['SITUAÇÃO'] || ''))).map(o => String(o['Nº proposta']).trim())
+  const alvo = movimentaLerPorCab_(aba).filter(o => String(o['Tipo']) === 'PME' && String(o['Nº proposta'] || '').trim() && !/^✅/.test(String(o['SITUAÇÃO'] || '')) && String(o['SITUAÇÃO'] || '') !== MM_SIT.anexar).map(o => String(o['Nº proposta']).trim())
     .filter(nu => pastaDe[nu] && !(mapa[nu] && mmPlanoValido_(mapa[nu].plano)) && !(mapa[nu] && mapa[nu].tts && Date.now() - mapa[nu].tts < 30 * 60000));
   if (!alvo.length) return;
   const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, num = t => Number(String(t).replace(/\./g, '').replace(',', '.')) || 0;
@@ -10380,6 +10431,9 @@ function movimentaFila_(props, forcar) {
     let cad = txt(a['Cadastro completo?'] != null ? a['Cadastro completo?'] : s['CADASTRO (100%?)']) || (p.faltaDados && !p.feitoDados ? p.faltaDados : '');
     const feito = a['Feito? (✔)'] === true;
     let sit0 = txt(a['SITUAÇÃO']);
+    /* 1.3.17 (Kalyl 07/12: "todas as propostas sem documentos precisam ficar pendente de anexar a documentação" — sem anexo NO MOVIMENTA, tarefa da equipe do Kalyl).
+       Feito ✔ na tarefa → "Com anexos" (fica gravado na coluna e a linha vira ✅ OK). */
+    let anex = txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta']); if (feito && sit0 === MM_SIT.anexar) anex = 'Com anexos';
 
     if (feito) {
       if (sit0 === MM_SIT.completar) cad = '✔ 100% OK';
@@ -10407,8 +10461,9 @@ function movimentaFila_(props, forcar) {
       /* 1.2.8 (Kalyl 07/12: "tudo que ficou para trás já foi resolvido"): proposta de mês anterior que ainda não está no MoviMenta não vira tarefa
          "Falta cadastrar" (a 1.2.4 já não deixa subir) — fica cinza, sem caixa. */
       antiga = !mm && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && !!dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH; } catch (e) {}
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? (antiga ? MM_SIT.antiga : MM_SIT.falta) : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+    let sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? (antiga ? MM_SIT.antiga : MM_SIT.falta) : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
+    if (sit === MM_SIT.ok && mm && !/cancel|exclu/.test(sitMM) && alvo !== 'Cancelada' && !/com anexo/i.test(anex)) sit = MM_SIT.anexar;   // 1.3.17
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     /* 1.2.10 (Kalyl 07/12: "preciso do motivo claro"): toda tarefa de CANCELAR/APAGAR diz o MOTIVO (situação na Hapvida, desde quando, se evoluiu) */
     const sitH = txt(o.sitHap).split(' · ')[0] || 'sem situação', dRefP = retrabData_(a['Data da proposta']) || retrabData_(o.data);
@@ -10423,11 +10478,12 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: o cliente não assinou — na Hapvida está "${sitH}" desde ${o.semAceite} (mais de 7 dias; regra do Kalyl 05/12); já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu}. MOTIVO: ${MM_CANCELADA_INFORMADA[o.nu].motivo}. Depois marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: na Hapvida ela está "${sitH}"${/recusad/.test(semAcento_(sitH)) ? ' (o cliente recusou)' : /falta (de )?pagamento/.test(semAcento_(sitH)) ? ' (o cliente não pagou)' : ''} — não vai virar venda. Depois marcar Feito ✔` + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
+      [MM_SIT.anexar]: `Anexar no MoviMenta a documentação da proposta ${o.nu}: documentos do cliente + "00 - Proposta emitida" (print/PDF da proposta no sistema) — está tudo na pasta do Drive${o.pasta || txt(a['Pasta no Drive']) ? ' (coluna "Pasta no Drive")' : ' (a pasta ainda está sendo criada pela automação)'}. MOTIVO: no MoviMenta a proposta está sem anexos. Depois marcar Feito ✔.`,
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
       [MM_SIT.duplicada]: dupX ? `A proposta ${o.nu} está ${dupX.length + 1}x no MoviMenta. EXCLUIR no painel: ${dupX.map(x => `o registro de ${x.cad} ("${x.nome}", ${x.st.toLowerCase()})`).join(' e ')} — manter só o outro. Depois marcar Feito ✔.` : '',
       [MM_SIT.excluir]: `EXCLUIR no painel do MoviMenta a proposta ${o.nu} (venda de OUTRA PROMOTORIA — não é nossa, não conta na TV) e marcar Feito ✔. A pasta no Drive já vai sozinha para "NÃO CADASTRAR — outra promotoria".`
     }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
-    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : sit === MM_SIT.apagar ? 'Kalyl' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir, MM_SIT.duplicada].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
+    const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : sit === MM_SIT.apagar ? 'Kalyl' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir, MM_SIT.duplicada, MM_SIT.anexar].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
     const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite, MM_SIT.antiga].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
@@ -10439,7 +10495,7 @@ function movimentaFila_(props, forcar) {
     put('Cliente', o.cli || txt(s['Cliente'])); put('Equipe', o.equipe || txt(a['Equipe'])); put('Vendedor(a)', o.vend || txt(s['Vendedora']) || txt(a['Vendedor(a)']));
     put('Situação na Hapvida', o.sitHap || txt(s['Situação na operadora'])); put('Status no MoviMenta (hoje)', mm); put('Lançar como', alvo); put('Vigência / implantação', vig);
     put('Plano', (mmContratoMapa_()[String(o.nu)] || {}).plano || o.plano || txt(s['Plano']) || txt(a['Plano'])); put('Valor mensal', (mmContratoMapa_()[String(o.nu)] || {}).valor || MM_VALOR_CONTRATO[String(o.nu)] || o.valor || s['Valor mensal'] || a['Valor mensal'] || ''); put('Vidas', o.vidas || s['Vidas'] || a['Vidas'] || '');
-    put('Cadastro completo?', cad); put('Anexos no MoviMenta', txt(a['Anexos no MoviMenta'] || s['Anexos no MoviMenta'])); { let em = txt(a['E-mail'] || s['E-mail']), tl = txt(a['Telefone'] || s['Telefone']);
+    put('Cadastro completo?', cad); put('Anexos no MoviMenta', anex); { let em = txt(a['E-mail'] || s['E-mail']), tl = txt(a['Telefone'] || s['Telefone']);
       if ((!em || !tl) && o.tipo === 'PME') { __MM_PME = __MM_PME || mmPME_(); const P = __MM_PME[o.nu] || {}; em = em || txt(P.email); tl = tl || txt(P.tel); }
       if ((!em || !tl) && o.tipo === 'PF' && o.pasta && __MM_LEITURAS < 6) { __MM_LEITURAS++; try { const D = mmDadosPF_(o.nu, o.pasta, true); em = em || txt(D['E-mail']); tl = tl || txt(D['Telefone'] || D['Celular']); } catch (e) {} }
       if (!em || !tl) { const LC = contatoDoCard_(cardDoCliente_(o.nu, '', o.cli).card); em = em || LC.email; tl = tl || LC.tel; }
@@ -10518,7 +10574,7 @@ function movimentaFila_(props, forcar) {
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);
-  const ordem = [MM_SIT.apagar, MM_SIT.duplicada, MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.semAceite, MM_SIT.antiga, MM_SIT.outra];
+  const ordem = [MM_SIT.apagar, MM_SIT.duplicada, MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.anexar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.semAceite, MM_SIT.antiga, MM_SIT.outra];
 
   const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite, MM_SIT.antiga].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
   linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
@@ -10556,7 +10612,7 @@ function movimentaFila_(props, forcar) {
 
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC', [MM_SIT.apagar]: '#F4CCCC', [MM_SIT.antiga]: '#F1F1F1', [MM_SIT.semAceite]: '#F1F1F1' };
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.anexar]: '#E8F0FE', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC', [MM_SIT.apagar]: '#F4CCCC', [MM_SIT.antiga]: '#F1F1F1', [MM_SIT.semAceite]: '#F1F1F1' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
