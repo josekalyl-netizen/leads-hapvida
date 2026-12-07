@@ -787,3 +787,8 @@ Correção v273 (commit neste branch):
 - Kalyl resolveu as 12 APAGAR e as 5 DUPLICADAS e rodou o menu às 10:38: as 12 ficaram "Excluída pelo Kalyl" e as 5 duplicadas OK. Kalyl confirmou: números do MoviMenta e da TV batem.
 - Achado: depois dessa rodada, várias linhas da aba ficaram com Data da proposta / Entrou em / Atualizado em VAZIAS (causa não identificada — as datas existiam na hora de ordenar). Risco: sem data, a regra "mês anterior" (1.2.4/1.2.8) não pegaria e proposta antiga poderia subir.
 - Correção: (1) `movimentaEnviar_` não sobe proposta sem Data da proposta na aba (exceto DATA_VENDA_FIXA); (2) "mês anterior"/APAGAR usam a data de várias fontes (seed, aba, orçamentos, cadastro), não só a célula; (3) `retrabData_` nunca devolve data inválida. VERSAO_CODIGO 335.
+
+## 1.2.14 (07/12/2026) — redistribuição SEMPRE em partes iguais
+- A 1.2.11 passou os 55 Novo lead do Vitor Henrique "para quem tinha menos" → Samia 40 · Karoline 11 · Gabrielly 4. Kalyl: "iguala os cards entre as três · você nunca pode distribuir colocando mais para um ou para outro, sempre deve ser igual e justo, isso é algo que nunca pode acontecer".
+- REGRA FIXA: passar os cards de alguém (fila fechada, desligado etc.) = partes IGUAIS entre quem recebe (rodízio, diferença máxima de 1), sem olhar quantos cada um já tinha. `igualarNovoLeadTodos_` com `so` agora sempre faz assim.
+- `igualarRedist_` (IGUALAR_REDIST, id `2026-12-07-vitor-igualar`): acha os cards abertos em Novo lead da Samia/Karoline/Gabrielly com a nota "fila do Vitor fechada" e iguala (19/18/18 se continuarem 55). Só troca o dono entre as três; nota no card; Vendedora só na aba do mês (_registros não muda). Linha nova no _status: "Leads do Vitor Henrique igualados". VERSAO_CODIGO 336.
