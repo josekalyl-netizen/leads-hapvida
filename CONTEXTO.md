@@ -957,3 +957,10 @@ Correção v273 (commit neste branch):
 
 ## 1.3.21 (363) — 07/12/2026 — principal não fica 6 h sem Drive
 - 19:44: "Acesso negado: DriveApp" na automacao@ (que tinha feito as pastas às 18:12 e 15 espelhos às 19:17). Pela 1.3.13 isso deixaria a principal 6 h sem pastas. `semDrive_` agora = só "não é a conta principal"; a principal tenta de novo na próxima vez.
+
+## 1.3.22 (364) — 07/12/2026 — fichas com COMPROVAÇÃO (para a diretoria)
+- Kalyl: "vendemos tanto que a diretoria não está acreditando que o número é real… inclua na ficha do contrato, a ficha deve mostrar tudo e eu anexarei a ficha".
+- Ficha PF ("00 - Ficha completa"): faixa "🔎 Comprovação" no topo + seção "COMPROVAÇÃO — DADOS LIDOS DIRETO DO SISTEMA DA HAPVIDA (ASI)": sistema de origem, nº do orçamento, ID do orçamento no ASI, status atual no ASI, criada no ASI em (`_orc_hist`), implantada na Hapvida em (`_impl_datas`), valor e vidas do contrato, status no MoviMenta, link da pasta. Também vai para a planilha "Dados para cadastro".
+- Ficha PME ("00 - Ficha da proposta PME"): faixa de comprovação (lido do Planium, status, implantada em, status no MoviMenta, se o contrato oficial do Planium está na pasta, link).
+- Todas as fichas refeitas uma vez, aos poucos (PF: IMPL_V3_COMPROV; PME: assinatura 'c1'). Também refaz quando o status no MoviMenta muda.
+- O espelho "00 - Proposta emitida (espelho do sistema)" da 1.3.17 continua (não é prova — é gerado pela automação; a prova é a ficha + contrato oficial).

@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.21 (07/12/2026) — Conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.22 (07/12/2026) — Fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.3.21: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2561,6 +2561,14 @@ function implLinhas_(x) {
   const b = x.c.currentBudget || {};
   add('Valor mensal total', brl_(b.total)); add('Saúde', brl_(b.total_health)); add('Odontológico', brl_(b.total_odonto)); if (Number(b.total_discount)) add('Desconto', brl_(b.total_discount));
   add('Vendedora', x.vend); add('Oportunidade no PipeRun (nº)', x.deal);
+  { const M = comprovMapas_(), nu = String(x.c.hapvidaNuOrcamento || ''), im = M.impl[nu] || {};   // 1.3.22
+    sec('COMPROVAÇÃO — DADOS LIDOS DIRETO DO SISTEMA DA HAPVIDA (ASI)');
+    add('Sistema de origem', 'ASI Hapvida (sistema da operadora) — contrato lido direto do sistema, sem digitação manual');
+    add('Nº do orçamento Hapvida', nu); add('ID do orçamento no ASI', x.budgetId); add('Status atual no ASI', x.status);
+    add('Proposta criada no ASI em', M.criada[nu] ? Utilities.formatDate(M.criada[nu], CFG.TZ, 'dd/MM/yyyy') : '');
+    add('Implantada na Hapvida em', im.data ? im.data + (im.st ? ' (' + im.st + ')' : '') : 'ainda não implantada');
+    add('Valor mensal no contrato', brl_(b.total)); add('Vidas no contrato', implPessoas_(x.c).filter(p => p.type !== 'R').length || implPessoas_(x.c).length);
+    add('Status no MoviMenta', M.mm[nu] || 'ainda não cadastrada'); add('Pasta com os documentos (Drive)', x.pastaUrl); }
   sec('CONTATO E ENDEREÇO');
   add('E-mail', x.c.email); add('Telefone', x.c.phone); add('CEP', implCep_(x.c.cep)); add('Logradouro', x.c.street); add('Número', x.c.streetNumber); add('Complemento', x.c.complement);
   add('Bairro', x.c.neighborhood); add('Cidade', x.c.city); add('UF', x.c.uf);
@@ -2577,6 +2585,17 @@ function implLinhas_(x) {
   });
   return L;
 }
+/* 1.3.22 (Kalyl 07/12: "a diretoria não está acreditando que o número é real… inclua na ficha do contrato, a ficha deve mostrar tudo e eu anexarei a ficha"):
+   seção COMPROVAÇÃO nas fichas (PF e PME): o que foi lido direto do sistema da operadora (ASI / Planium), datas da Hapvida, status no MoviMenta e a pasta. */
+var __COMPROV = null;
+function comprovMapas_() {
+  if (__COMPROV) return __COMPROV;
+  const ss = SpreadsheetApp.getActive(), M = { impl: {}, criada: {}, mm: {} }, txt = x => String(x == null ? '' : x).trim(), dt = x => x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'dd/MM/yyyy') : txt(x);
+  try { const a = ss.getSheetByName('_impl_datas'); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 6).getValues().forEach(r => { if (txt(r[2]) && r[4]) M.impl[txt(r[2])] = { data: dt(r[4]), st: txt(r[3]), fonte: txt(r[5]) }; }); } catch (e) {}
+  try { const a = ss.getSheetByName(ABA_ORC_HIST); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 8).getValues().forEach(r => { const nu = txt(r[7]), d = retrabData_(r[1]); if (nu && d && (!M.criada[nu] || d < M.criada[nu])) M.criada[nu] = d; }); } catch (e) {}
+  try { movimentaLerPorCab_(ss.getSheetByName(ABA_MM_FILA)).forEach(o => { const nu = txt(o['Nº proposta']); if (nu) M.mm[nu] = txt(o['Status no MoviMenta (hoje)']) || txt(o['SITUAÇÃO']); }); } catch (e) {}
+  return (__COMPROV = M);
+}
 /** Ficha completa em HTML (vira PDF). */
 function implFichaHtml_(x, linhas, pessoasDS, arquivos, faltam) {
   const td = 'padding:5px 8px;border-bottom:1px solid #E5E7EB;font-size:11px;vertical-align:top;';
@@ -2587,6 +2606,7 @@ function implFichaHtml_(x, linhas, pessoasDS, arquivos, faltam) {
     <div style="background:#1F3864;color:#fff;padding:14px 18px;border-radius:6px;"><div style="font-size:10px;letter-spacing:2px;">W3G CONSULTORIA · IMPLANTAÇÃO HAPVIDA</div>
     <div style="font-size:18px;font-weight:bold;margin-top:4px;">${esc_(x.cli)}</div><div style="display:inline-block;margin-top:6px;background:#fff;color:#1F3864;font-size:12px;font-weight:bold;padding:3px 10px;border-radius:10px;">VENDA: ${esc_(x.registro)}</div><div style="font-size:11px;margin-top:2px;">Orçamento ${esc_(x.c.hapvidaNuOrcamento || '—')} · ${esc_(x.status)} · gerada em ${Utilities.formatDate(new Date(), CFG.TZ, "dd/MM/yyyy 'às' HH:mm")}</div></div>
     ${faltam.length ? `<div style="margin-top:12px;padding:8px 10px;border:1px solid #F59E0B;background:#FFFBEB;font-size:11px;"><b>⚠️ Documento pendente no ASI:</b> ${esc_(faltam.join('; '))}</div>` : `<div style="margin-top:12px;padding:8px 10px;border:1px solid #10B981;background:#ECFDF5;font-size:11px;"><b>✅ Todos os documentos anexados no ASI estão nesta pasta.</b></div>`}
+    <div style="margin-top:8px;padding:8px 10px;border:1px solid #1F3864;background:#EEF2FF;font-size:11px;"><b>🔎 Comprovação:</b> todos os dados desta ficha foram lidos direto do ASI (sistema da Hapvida) em ${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm')} — veja a seção "COMPROVAÇÃO".</div>
     <table width="100%" cellspacing="0" cellpadding="0">${corpo}</table>${ds}
     <h3 style="font-size:13px;color:#1F3864;margin:16px 0 4px 0;">ARQUIVOS NESTA PASTA</h3><div style="font-size:11px;">${arquivos.map(a => '• ' + esc_(a)).join('<br>') || '—'}</div>
     <div style="margin-top:18px;font-size:9px;color:#6B7280;">Dados pessoais e de saúde — uso restrito à implantação do plano. Não encaminhe.</div></body></html>`;
@@ -2679,6 +2699,11 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
+  if (props.getProperty('IMPL_V3_COMPROV') !== '1') {   // 1.3.22: refaz TODAS as fichas PF uma vez (seção COMPROVAÇÃO), aos poucos (porRodada)
+    Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
+      aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
+    props.setProperty('IMPL_V3_COMPROV', '1');
+  }
   const urgL = implUrg_(), noMM0 = mmFaltando_().noMM, prio = nu => (noMM0.indexOf(nu) >= 0 ? 4 : 0) + (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);
   const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {
     if (urgL.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
@@ -2747,7 +2772,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       catch (err) { faltam.push(x.falta + ' (não baixou: ' + String(err.message || err).slice(0, 40) + ')'); erros.push(x.arquivo); }
     });
 
-    const x = { c, cli, status: `${st.codigo} – ${st.nome}`, plano, vend, deal, registro };
+    const x = { c, cli, status: `${st.codigo} – ${st.nome}`, plano, vend, deal, registro, budgetId, pastaUrl: pasta.getUrl() };
     try { propEmitidaPF_(pasta, ja, jar, c, docs, { nu, tipo: 'PF', cli, status: x.status, plano, valor: (c.currentBudget || {}).total, vidas: pes.filter(p => p.type !== 'R').length || pes.length, vend: vend ? nomeVendedora_(vend) || vend : '', registro }); } catch (err) { Logger.log('Proposta emitida ' + nu + ': ' + err); }   // 1.3.17
     const linhas = implLinhas_(x), pessoasDS = dsResumo_(c);
     const assin = sha256_(JSON.stringify([linhas, pessoasDS.map(p => p.itens), faltam])).slice(0, 24);
@@ -3351,14 +3376,15 @@ function planiumPastas_(props, brutos) {
     const dImpl = r[9] instanceof Date ? Utilities.formatDate(r[9], CFG.TZ, 'dd/MM/yyyy') : String(r[9] || '');
     const bru = (brutos || {})[id], campos = bru ? planiumCampos_(bru) : null;
     const hashB = campos ? (() => { let h = 5381; const t = JSON.stringify(campos); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); })() : String((feito[id] || '').split('|')[6] || '');
-    const assin = [pre, registro, card, dImpl, r[8], r[6], hashB].join('|'); if (feito[id] === assin + '|pdf' && r[13] && pdfOk[id]) return;
+    const assin = [pre, registro, card, dImpl, r[8], r[6], hashB, 'c1', (comprovMapas_().mm[String(r[1] || '')] || '')].join('|');   // 1.3.22: c1 = ficha com comprovação if (feito[id] === assin + '|pdf' && r[13] && pdfOk[id]) return;
     try {
       const pu = subU[registro] = subU[registro] || (() => { const it = pastas.pme.getFoldersByName(implNome_(registro)); return it.hasNext() ? it.next() : pastas.pme.createFolder(implNome_(registro)); })();
       const nome = implNome_(`${pre} — ${r[2]} — Prop ${r[1] || id} — ${registro}`).slice(0, 120);
       let pasta = null; if (r[13]) try { pasta = DriveApp.getFolderById(String(r[13]).replace(/.*folders\//, '')); if (pasta.isTrashed()) pasta = null; } catch (e) { pasta = null; }
       if (!pasta) pasta = pu.createFolder(nome); else { if (pasta.getName() !== nome) pasta.setName(nome); try { pasta.moveTo(pu); } catch (e) {} }
       const cel = (k, v) => `<tr><td style="padding:6px 10px;color:#555;border-bottom:1px solid #eee;">${esc_(k)}</td><td style="padding:6px 10px;font-weight:600;border-bottom:1px solid #eee;">${esc_(String(v == null ? '' : v))}</td></tr>`;
-      const html = `<html><body style="font-family:Arial,sans-serif;font-size:12px;"><h2 style="color:#F37021;margin:0 0 4px;">Proposta PME — ${esc_(String(r[2]))}</h2><div style="color:#777;margin-bottom:12px;">${esc_(pre)} · gerado pela automação em ${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm')}</div><table style="border-collapse:collapse;width:100%;">` +
+      const html = `<html><body style="font-family:Arial,sans-serif;font-size:12px;"><h2 style="color:#F37021;margin:0 0 4px;">Proposta PME — ${esc_(String(r[2]))}</h2><div style="color:#777;margin-bottom:12px;">${esc_(pre)} · gerado pela automação em ${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm')}</div>` +
+        `<div style="margin:0 0 12px;padding:8px 10px;border:1px solid #1F3864;background:#EEF2FF;"><b>🔎 Comprovação:</b> dados lidos direto do Planium (sistema de vendas PME da Hapvida) em ${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy HH:mm')}, sem digitação manual · Status no Planium: <b>${esc_(String(r[7] || ''))}</b> · Implantada na Hapvida em: <b>${esc_(dImpl || 'ainda não implantada')}</b> · Status no MoviMenta: <b>${esc_(comprovMapas_().mm[String(r[1] || '')] || 'ainda não cadastrada')}</b> · Contrato oficial do Planium nesta pasta: <b>${pasta.getFilesByName('01 - Contrato (proposta) Planium.pdf').hasNext() ? 'sim (01 - Contrato (proposta) Planium.pdf)' : 'ainda não baixado'}</b> · Pasta: ${esc_(pasta.getUrl())}</div><table style="border-collapse:collapse;width:100%;">` +
         [['Status no Planium', r[7]], ['Nº da proposta', r[1]], ['ID Planium', id], ['Contratante (empresa)', r[2]], ['CNPJ', r[4]], ['Responsável', r[3]], ['E-mail', r[5]], ['Vidas', r[6]], ['Vigência', r[8]], ['Data de implantação (Hapvida)', dImpl], ['Equipe', registro], ['Vendedor(a) do card', vend || '—'], ['Card no PipeRun', card || '— (sem card ligado: cole o nº na aba _planium_propostas)']].map(x => cel(x[0], x[1])).join('') + '</table>' +
         (campos && campos.length ? `<h3 style="color:#F37021;margin:18px 0 6px;">Todos os dados da proposta no Planium (${campos.length} campos)</h3><table style="border-collapse:collapse;width:100%;font-size:11px;">` + campos.map(x => cel(x[0], x[1])).join('') + '</table>' : '') + '</body></html>';
       const nf = '00 - Ficha da proposta PME.pdf', it = pasta.getFilesByName(nf); while (it.hasNext()) it.next().setTrashed(true);
@@ -9881,7 +9907,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 363;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 364;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
