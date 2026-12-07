@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.10 (07/12/2026) — Rodada atrasada fecha depois dos leads (não morre aos 6 min); supervisor mostra os passos mais lentos.
+ * VERSÃO 1.3.11 (07/12/2026) — Planium em digitação: aceita a lista quando vem como objeto; rodada atrasada fecha depois dos leads.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -3221,9 +3221,11 @@ function planiumAndamento_(props, finalizadas) {
   let lista = null, tipo = '', vazias = [], erro = '', forma = [];   // 1.3.8: 'forma' = só os NOMES dos campos que o Planium devolveu (diagnóstico, sem dado)
   for (let k = 0; k < cand.length && !lista; k++) {
     try { const r = planiumPost_(props, PLANIUM_SVC + '/portalvenda/portal.api', { action: 'getpropostas', tipo: cand[k] }) || {};
+      /* 1.3.11: o diagnóstico mostrou que o Planium devolve o campo "propostas" mas NÃO como lista — se vier como objeto (mapa id → proposta), usa os valores. */
+      if (r && r.propostas && !Array.isArray(r.propostas) && typeof r.propostas === 'object') r.propostas = Object.keys(r.propostas).map(x => r.propostas[x]).filter(x => x && typeof x === 'object');
       if (Array.isArray(r.propostas) && r.propostas.length && r.propostas.some(p => !fin[String(p.propostaID)])) { lista = r.propostas; tipo = cand[k]; }
       else if (Array.isArray(r.propostas)) vazias.push(cand[k]);
-      else forma.push(cand[k] + ':' + (r && typeof r === 'object' ? Object.keys(r).slice(0, 6).join('/') || 'vazio' : typeof r)); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
+      else forma.push(cand[k] + ':' + (r && typeof r === 'object' ? Object.keys(r).slice(0, 6).join('/') + '=' + (r.propostas === null ? 'null' : typeof r.propostas) || 'vazio' : typeof r)); } catch (e) { erro = erro || String(e.message || e).slice(0, 80); }
   }
   const quando = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
   if (!lista) { props.setProperty('PLANIUM_ANDAMENTO_RES', quando + (vazias.length ? ': nenhuma PME em digitação no Planium agora (lista lida: ' + vazias.slice(0, 3).join(', ') + ')' : ': não consegui ler a lista de propostas em digitação do Planium' + (erro ? ' (' + erro + ')' : '') + (forma.length ? ' · o Planium respondeu sem lista: ' + forma.slice(0, 4).join(' | ') : ''))); props.setProperty('PLANIUM_ANDAMENTO_FORMA', JSON.stringify(forma.slice(0, 8))); return; }
@@ -9804,7 +9806,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 352;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 353;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
