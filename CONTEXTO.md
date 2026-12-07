@@ -721,3 +721,7 @@ Correção v273 (commit neste branch):
 - Kalyl deu o vendedor de 4 PME da Consolação: Central Utilidades → Karoline; Rodrigo Meireles → Vitor H.; Camila Siqueira → Samia; Comércio S. Domingos → Vitor H. AM Buffet (R$ 8.121,86) → Karoline (confirmado). Produção da Consolação completa: R$ 52.955,17.
 - Kalyl: diferença de R$ 283,00 da Mogi — vale a soma das linhas (R$ 23.882,90). Apresentações das duas equipes finalizadas, sem FALTANDO.
 - `fechamento-novembro/BRIEFING-CLAUDE-DESIGN.md`: briefing completo das duas apresentações para o Claude Design (contexto, formato, paleta, regras, texto e números tela por tela, imagens, checklist).
+
+## 07/12 — Regra: "quantas vendas fizemos"
+- Kalyl: quando ele pergunta quantas vendas foram feitas, vale **proposta inserida no sistema** (produção), na data em que foi inserida. Não vale card movido no funil.
+- Fim de semana 05–06/12: 4 propostas inseridas (Consolação 2: Vitor R$ 1.043,15 e Samia R$ 190,10; Mogi 2: Wanderleia PME R$ 413,38 com 2 vidas e Elaine R$ 185,53), total R$ 1.832,16 e 5 vidas. Fonte: aba MoviMenta e `_status` ("subiu depois da exportação").
