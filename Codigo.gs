@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.18 (07/12/2026) — Aba MoviMenta: a Data da proposta fica guardada e nunca muda sozinha.
+ * VERSÃO 1.2.19 (07/12/2026) — Contas de reforço (as 2 Gmail) só preenchem valor nos cards; o resto fica com a conta principal.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -74,6 +74,7 @@ const CFG = {
   CONTA_EMAIL: 'kalylsoarescorporativo@gmail.com',
   EMAIL_RESERVA_MIN: 90,
   REFORCO_MAX_MIN: 75,
+  REFORCO_SO_VALORES: true,   // 1.2.19: contas de reforço só preenchem valor nos cards (ordem do Kalyl 07/12)
   SINCRONIZAR_DONO: false,
 
   RETRABALHO: { trocaLigada: false, envioLigado: false, esperaMeses1: 4, esperaMesesDepois: 6, perdidosDesde: '2026-11-04', horaEnvio: 9, origemPipeRun: 'Abordagem ativa' },
@@ -360,6 +361,17 @@ function rodar() {
     contaRegistrar_(props0);
     try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
     try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
+    /* 1.2.19 (Kalyl 07/12: "por enquanto roda somente nas duas a atualizações de valores apenas"): as contas de REFORÇO (as 2 Gmail)
+       só fazem o valor nos cards — nada mais. O resto fica só com a conta principal. Respeita o teto do dia (REFORCO_MAX_MIN). */
+    if (!contaPrincipal_() && CFG.REFORCO_SO_VALORES) {
+      if (runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75) || cotaRecusada_(props0)) { passo('cedeu a vez'); return; }
+      passo('reforço: só valores');
+      try { if (props0.getProperty('ASI_EMAIL') && props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('FUNIL_ULTIMA_FOTO')) { props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props0, 200); } }
+      catch (e) { Logger.log('Valor mínimo (reforço): ' + e); marcarCota_(props0, e); }
+      try { supervisor_(props0); } catch (e) {}
+      try { gravarStatus_(); } catch (e) {}
+      passo('cedeu a vez'); return;
+    }
     try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
@@ -9667,7 +9679,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 340;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 341;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

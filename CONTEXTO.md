@@ -815,3 +815,9 @@ Correção v273 (commit neste branch):
 - Conferência das 11h13: depois das rodadas de 10:38/10:49, 27 propostas de 03–05/12 (ex.: 537763, 1074571, 4781098, 4799471, 4844813, 4845030, 1244926, 4785672, 4823542) estavam com Data da proposta = 07/12 (a célula tinha ficado vazia e o código caiu no "hoje"). Com 07/12, as de 03–04/12 contariam em DEZEMBRO na TV.
 - Datas restauradas à mão na aba (valores de 09:13: 03/12, 04/12 ou 05/12).
 - Código: memória `MM_DATA_PROP` (nº → data). Uma vez conhecida, a data da proposta vem dela antes de qualquer outra fonte e nunca é trocada. VERSAO_CODIGO 340.
+
+## 1.2.19 (341) — 07/12/2026
+- Ordem do Kalyl: "por enquanto roda somente nas duas a atualizações de valores apenas".
+- As contas de reforço (as 2 Gmail) agora só fazem `valoresMinimos_` (até 200 s por rodada), depois o supervisor e o `_status`, e saem. Respeitam o teto do dia (REFORCO_MAX_MIN) e a cota.
+- Todo o resto (fila, TV, MoviMenta, igualar Consolação etc.) fica só com a conta principal.
+- Chave: `CFG.REFORCO_SO_VALORES` (true). Para voltar ao normal, basta pôr false.
