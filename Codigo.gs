@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.20 (07/12/2026) — Aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.21 (07/12/2026) — Conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2907,7 +2907,7 @@ function propEmitidaPastas_(props, max) {
 function marcarSemDrive_(props, e) { try { if (/negado: DriveApp|denied: DriveApp/i.test(String((e && e.message) || e))) props.setProperty('SEM_DRIVE' + sufConta_(), String(Date.now())); } catch (x) {} }
 /* 1.3.15 (07/12: pastas paradas desde 00:48 — "Acesso negado: DriveApp" na kalyl0709 E na kalylsoarescorporativo): a pasta é da organização
    w3gconsultoria e as contas Gmail do revezamento não têm acesso ao Drive dela pelo script. Pastas = SÓ a conta principal (automacao@). */
-function semDrive_(props) { try { if (!contaPrincipal_()) return true; return Date.now() - Number(props.getProperty('SEM_DRIVE' + sufConta_()) || 0) < 6 * 3600000; } catch (e) { return false; } }
+function semDrive_(props) { try { return !contaPrincipal_(); } catch (e) { return false; } }   // 1.3.21: a principal nunca fica 6 h sem Drive por 1 erro passageiro (19:44)
 function implErroTxt_(e) { let c = ''; try { c = Session.getEffectiveUser().getEmail() || ''; } catch (x) {} return (Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + (c ? ' (conta ' + c + ')' : '') + ': ' + String((e && e.message) || e)).slice(0, 220); }
 function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
@@ -9881,7 +9881,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 362;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 363;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

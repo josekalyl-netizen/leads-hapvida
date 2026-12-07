@@ -954,3 +954,6 @@ Correção v273 (commit neste branch):
 ## 1.3.20 (362) — 07/12/2026 — cores da aba MoviMenta + texto do anexar
 - Kalyl: "faz as cores ficarem harmônicas, a cor não faz sentido com o que precisa fazer". 4 cores pelo tipo de ação: 🟧 fazer no MoviMenta (cadastrar, mover, completar, anexar, SISWEB) · 🟥 tirar do MoviMenta (cancelar, apagar, excluir, duplicada) · 🟩 ok · ⬜ não sobe. Legenda na linha 1.
 - "Pendente anexar": das 82, 42 estão "Sem anexos" (confirmado) e 40 nunca foram conferidas (coluna vazia/—; a API do MoviMenta não informa anexos). O texto da tarefa agora diz qual é o caso; se já tiver anexo, só marcar Feito.
+
+## 1.3.21 (363) — 07/12/2026 — principal não fica 6 h sem Drive
+- 19:44: "Acesso negado: DriveApp" na automacao@ (que tinha feito as pastas às 18:12 e 15 espelhos às 19:17). Pela 1.3.13 isso deixaria a principal 6 h sem pastas. `semDrive_` agora = só "não é a conta principal"; a principal tenta de novo na próxima vez.
