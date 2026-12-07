@@ -888,6 +888,6 @@ Correção v273 (commit neste branch):
   - A TV segue pela aba MoviMenta (pos), como antes.
 - Kalyl: "kolmeya e evolution é coisa futura".
   - CFG.KOLMEYA_LIGADO = false: não chama mais a API (dava 403 a cada rodada). Status: "desligado (coisa futura)".
-  - Evolution já estava desligado (wppCfg_().ligado).
+  - Evolution: fica como está. É passivo: só processa se o webhook mandar mensagem, e não faz chamada nem dá erro sozinho.
 - Planium: as leituras principais funcionam (propostas enviadas, datas de implantação, leads). Só a leitura extra "PME em digitação" falha: ela testa nomes de lista adivinhados (andamento, digitacao…) e o portal não devolve lista em nenhum.
   - Agora grava no status os nomes dos campos que o Planium devolveu (sem dado pessoal), para achar o nome certo da lista.
