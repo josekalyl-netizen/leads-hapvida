@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.19 (07/12/2026) — Caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.3.20 (07/12/2026) — Aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9881,7 +9881,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 361;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 362;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10485,7 +10485,7 @@ function movimentaFila_(props, forcar) {
       [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: o cliente não assinou — na Hapvida está "${sitH}" desde ${o.semAceite} (mais de 7 dias; regra do Kalyl 05/12); já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu}. MOTIVO: ${MM_CANCELADA_INFORMADA[o.nu].motivo}. Depois marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : `Marcar como CANCELADA no MoviMenta a proposta ${o.nu}. MOTIVO: na Hapvida ela está "${sitH}"${/recusad/.test(semAcento_(sitH)) ? ' (o cliente recusou)' : /falta (de )?pagamento/.test(semAcento_(sitH)) ? ' (o cliente não pagou)' : ''} — não vai virar venda. Depois marcar Feito ✔` + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
       [MM_SIT.completar]: 'Completar no MoviMenta: ' + cad.replace(/^⚠\s*(Falta:?)?\s*/i, ''),
-      [MM_SIT.anexar]: `Anexar no MoviMenta a documentação da proposta ${o.nu}: documentos do cliente + "00 - Proposta emitida" (print/PDF da proposta no sistema) — está tudo na pasta do Drive${o.pasta || txt(a['Pasta no Drive']) ? ' (coluna "Pasta no Drive")' : ' (a pasta ainda está sendo criada pela automação)'}. MOTIVO: no MoviMenta a proposta está sem anexos. Depois marcar Feito ✔.`,
+      [MM_SIT.anexar]: `Anexar no MoviMenta a documentação da proposta ${o.nu}: documentos do cliente + "00 - Proposta emitida" (print/PDF da proposta no sistema) — está tudo na pasta do Drive${o.pasta || txt(a['Pasta no Drive']) ? ' (coluna "Pasta no Drive")' : ' (a pasta ainda está sendo criada pela automação)'}. ${/sem anexo/i.test(anex) ? 'MOTIVO: no MoviMenta a proposta está SEM anexos.' : 'MOTIVO: não há registro de anexo no MoviMenta (nunca foi conferido) — se já tiver os documentos lá, só marque Feito ✔.'} Depois marcar Feito ✔.`,
       [MM_SIT.ok]: '—', [MM_SIT.mesmo]: '— (proposta repetida: no MoviMenta fica só a outra)', [MM_SIT.outra]: 'Não cadastrar (proposta de outra promotoria)',
       [MM_SIT.duplicada]: dupX ? `A proposta ${o.nu} está ${dupX.length + 1}x no MoviMenta. EXCLUIR no painel: ${dupX.map(x => `o registro de ${x.cad} ("${x.nome}", ${x.st.toLowerCase()})`).join(' e ')} — manter só o outro. Depois marcar Feito ✔.` : '',
       [MM_SIT.excluir]: `EXCLUIR no painel do MoviMenta a proposta ${o.nu} (venda de OUTRA PROMOTORIA — não é nossa, não conta na TV) e marcar Feito ✔. A pasta no Drive já vai sozinha para "NÃO CADASTRAR — outra promotoria".`
@@ -10602,7 +10602,7 @@ function movimentaFila_(props, forcar) {
   const tsB = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), exportar = false && (!tsB || Date.now() - tsB > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000)   // 1.3.8: sem tarefa de exportar
     ? `📥 TAREFA DO KALYL: exportar as propostas do MoviMenta e salvar na pasta da base (último arquivo: ${tsB ? Utilities.formatDate(new Date(tsB), CFG.TZ, 'dd/MM HH:mm') : 'nenhum'}) — sem isso a TV não vê venda cadastrada à mão (fora do projeto)   ·   ` : '';
   const resumo = exportar + `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
-    `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a automação confere: OK = linha ✅ sem caixa · falta algo = nova tarefa. Sem caixa = nada a fazer. Nunca duplica (1 linha por proposta, 1 cadastro por cliente).`;
+    `   ·   cores: 🟧 fazer no MoviMenta · 🟥 tirar do MoviMenta · 🟩 ok · ⬜ não sobe   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a automação confere: OK = linha ✅ sem caixa · falta algo = nova tarefa. Sem caixa = nada a fazer. Nunca duplica (1 linha por proposta, 1 cadastro por cliente).`;
   aba.getRange(1, 1, 1, N).breakApart(); aba.getRange(1, 1, 1, N).clearContent();
   aba.getRange(1, 1).setValue(resumo).setFontWeight('bold').setFontSize(11).setWrap(false);
   aba.getRange(1, 1, 1, N).setBackground('#FFF3E8').setVerticalAlignment('middle');
@@ -10621,8 +10621,13 @@ function movimentaFila_(props, forcar) {
        Agora: UMA regra de caixa de seleção para a coluna inteira (null onde não há tarefa) — uma chamada só, sem limite de intervalos. */
     try { const iFe = MM_C['Feito? (✔)'], cb = SpreadsheetApp.newDataValidation().requireCheckbox().build();
       col('Feito? (✔)').setDataValidations(linhas.map(l => [l[iFe] === true || l[iFe] === false ? cb : null])); } catch (e) { Logger.log('Caixas Feito: ' + e); }
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.anexar]: '#E8F0FE', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC', [MM_SIT.apagar]: '#F4CCCC', [MM_SIT.antiga]: '#F1F1F1', [MM_SIT.semAceite]: '#F1F1F1' };
-    aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
+    /* 1.3.20 (Kalyl 07/12: "faz as cores ficarem harmônicas — a cor não faz sentido com o que precisa fazer"): 4 cores pelo TIPO de ação.
+       🟧 laranja = fazer algo no MoviMenta (cadastrar, mover, completar, anexar, SISWEB) · 🟥 vermelho = tirar do MoviMenta (cancelar, apagar, excluir, duplicada)
+       🟩 verde = ok, nada a fazer · ⬜ cinza = não sobe (mês anterior, sem aceite, outra promotoria, em digitação). */
+    const LAR = '#FCE5CD', VER = '#F4CCCC', OKV = '#D9EAD3', CIN = '#EFEFEF';
+    const cor = { [MM_SIT.falta]: LAR, [MM_SIT.mover]: LAR, [MM_SIT.completar]: LAR, [MM_SIT.anexar]: LAR, [MM_SIT.humano]: LAR, [MM_SIT.cancelar]: VER, [MM_SIT.apagar]: VER, [MM_SIT.excluir]: VER, [MM_SIT.duplicada]: VER,
+      [MM_SIT.ok]: OKV, [MM_SIT.mesmo]: OKV, [MM_SIT.outra]: CIN, [MM_SIT.antiga]: CIN, [MM_SIT.semAceite]: CIN };
+    aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || CIN)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}
     try { const fl = aba.getFilter(); if (fl) fl.remove(); aba.getRange(2, 1, L + 1, N).createFilter(); } catch (e) {}

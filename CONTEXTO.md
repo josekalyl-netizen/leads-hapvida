@@ -950,3 +950,7 @@ Correção v273 (commit neste branch):
 ## 1.3.19 (361) — 07/12/2026 — caixa "Feito? (✔)" com FALSE
 - Kalyl: "tomei um FALSE no ticar". Com as ~90 tarefas novas da 1.3.17, a inserção de caixas por RangeList (célula a célula) falhou e as células ficaram com o texto FALSE (e o resto da formatação não rodou: linhas ficaram verdes).
 - Agora: `setDataValidations` com regra de caixa de seleção na coluna inteira (null onde não há tarefa), em try — uma chamada só.
+
+## 1.3.20 (362) — 07/12/2026 — cores da aba MoviMenta + texto do anexar
+- Kalyl: "faz as cores ficarem harmônicas, a cor não faz sentido com o que precisa fazer". 4 cores pelo tipo de ação: 🟧 fazer no MoviMenta (cadastrar, mover, completar, anexar, SISWEB) · 🟥 tirar do MoviMenta (cancelar, apagar, excluir, duplicada) · 🟩 ok · ⬜ não sobe. Legenda na linha 1.
+- "Pendente anexar": das 82, 42 estão "Sem anexos" (confirmado) e 40 nunca foram conferidas (coluna vazia/—; a API do MoviMenta não informa anexos). O texto da tarefa agora diz qual é o caso; se já tiver anexo, só marcar Feito.
