@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.24 (07/12/2026) — Rodada termina antes dos 6 min (busca e PipeRun com o tempo que sobra); supervisor vigia mais 5 tarefas.
+ * VERSÃO 1.3.5 (07/12/2026) — Passo a passo fino no fim da rodada (supervisor mostra onde morre) + tetos de tempo mais seguros.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -310,7 +310,7 @@ function liberarEstaConta() {
     const m = asiJson_(props.getProperty('CONTAS_AUTOMACAO') || '{}') || {}; if (eu) { m[eu] = { ts: Date.now(), suf }; props.setProperty('CONTAS_AUTOMACAO', JSON.stringify(m)); }
     ok.push('Revezamento: ' + (suf === '' ? 'conta PRINCIPAL (sem teto de minutos)' : `conta de reforço (até ${CFG.REFORCO_MAX_MIN || 75} min/dia)`)); } catch (e) { falta.push('Revezamento: ' + String(e.message || e).slice(0, 150)); }
   // 3) planilha: precisa ser editora
-  /* 1.2.22: a conta pode ser editora pelo LINK ou por grupo/domínio (não aparece na lista de editores) — conta isso também. */
+  /* 1.3.2: a conta pode ser editora pelo LINK ou por grupo/domínio (não aparece na lista de editores) — conta isso também. */
   const editaPorLink_ = f => { try { return f.getSharingPermission() === DriveApp.Permission.EDIT && f.getSharingAccess() !== DriveApp.Access.PRIVATE; } catch (e) { return false; } };
   try { const ss = SpreadsheetApp.getActive(), ed = ss.getEditors().map(u => String(u.getEmail()).toLowerCase());
     if (ed.indexOf(eu) >= 0 || editaPorLink_(DriveApp.getFileById(ss.getId()))) ok.push('Planilha: editora ✅'); else falta.push('Planilha: esta conta NÃO é editora — o dono precisa compartilhar a planilha como Editor'); } catch (e) { falta.push('Planilha: ' + String(e.message || e).slice(0, 150)); }
@@ -420,7 +420,7 @@ function rodar() {
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
     try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
-    /* 1.2.23: o _status só era gravado no FIM da rodada — se a rodada morre no meio (tempo de 6 min), o status congelava (07/12: parado desde 11:14)
+    /* 1.3.3: o _status só era gravado no FIM da rodada — se a rodada morre no meio (tempo de 6 min), o status congelava (07/12: parado desde 11:14)
        e ninguém via qual conta roda nem onde morre. Agora: status com mais de 10 min → grava já no começo (o supervisor mostra RODADA_MORREU). */
     try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
     /* 1.2.16 (Kalyl 07/12: "o preenchimento de valores não está funcionando… muito card sem valor"): o valor mínimo só rodava no FIM da rodada
@@ -457,7 +457,7 @@ function rodar() {
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && Date.now() - Number(props0.getProperty('IMPL_PREFIXO_TS') || 0) > 20 * 60000) { props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); implRenomearStatus_(props0, 80); try { planiumPastas_(props0); } catch (e) { Logger.log('Pastas PME: ' + e); } } } catch (e) { Logger.log('Pastas (status no nome): ' + e); }
     try { if (props0.getProperty('VALOR_MIN_URGENTE') === '1' && Date.now() - t0 < 150000 && props0.getProperty('ASI_EMAIL') && !cotaRecusada_(props0)) { valoresMinimos_(props0, 90); props0.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); if (Number(props0.getProperty('VALOR_MIN_PEND') || 0) === 0) props0.deleteProperty('VALOR_MIN_URGENTE'); } } catch (e) { Logger.log('Valor mínimo (urgente): ' + e); }
     passo('sincronizar leads');
-    /* 1.2.24 (Kalyl 07/12: rodadas morrendo — _status parado desde 11:14): o Google mata a execução aos 6 min (360 s) e a rodada nunca chegava
+    /* 1.3.4 (Kalyl 07/12: rodadas morrendo — _status parado desde 11:14): o Google mata a execução aos 6 min (360 s) e a rodada nunca chegava
        ao fim (status, ULTIMA_RODADA_OK). A busca de leads tinha 240 s FIXOS mesmo começando aos 200 s → 440 s. Agora o tempo da busca e do
        envio ao PipeRun é o que SOBRA até 300 s (mínimo 25 s para lead novo nunca ficar parado), e a rodada termina antes dos 6 min. */
     CFG.TEMPO_MAX_BUSCA_SEG = Math.max(25, Math.min(240, 270 - (Date.now() - t0) / 1000));
@@ -468,7 +468,7 @@ function rodar() {
     const props = PropertiesService.getScriptProperties();
     let criados = 0;
     passo('enviar ao PipeRun');
-    CFG.PIPERUN_TEMPO_MAX_SEG = Math.max(20, Math.min(120, 290 - (Date.now() - t0) / 1000));   // 1.2.24
+    CFG.PIPERUN_TEMPO_MAX_SEG = Math.max(20, Math.min(120, 290 - (Date.now() - t0) / 1000));   // 1.3.4
     try { criados = sincronizarPipeRun_() || 0; props.deleteProperty('PIPERUN_ERRO'); }
     catch (e) { props.setProperty('PIPERUN_ERRO', String(e.message || e).slice(0, 400)); props.setProperty('PIPERUN_ERRO_TS', String(Date.now())); }
 
@@ -481,6 +481,7 @@ function rodar() {
 
     try { if (!cotaEsgotada_(props) && props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - t0 < 240000) fecharPerdidos_(props, 60); } catch (e) { Logger.log('Fechar perdidos: ' + e); marcarCota_(props, e); }
     if (Date.now() - t0 < 285000) try { if (props.getProperty('PIPERUN_TOKEN') && !cotaEsgotada_(props)) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); }
+    passo('foto do funil');   // 1.3.5
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 200000 && Date.now() - Number(props.getProperty('FUNIL_ULTIMA_FOTO') || 0) >= (economia_(props) ? 15 : CFG.FUNIL_INTERVALO_MIN) * 60000 - 60000) monitorarFunil_(); } catch (e) { props.setProperty('FUNIL_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('FUNIL_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
     try { if (Date.now() - t0 < 200000) outraVarredura_(props, t0); } catch (e) { Logger.log('Outra promotoria: ' + e); }
     try { if (Date.now() - t0 < 220000) standbyReabrir_(props, 40); } catch (e) { Logger.log('Standby reabrir: ' + e); }
@@ -501,24 +502,34 @@ function rodar() {
     if (Date.now() - t0 < 285000) try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
     passo('relatório do funil / TVs / ASI / implantação / valores');
     if (Date.now() - t0 < 285000) try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
-    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 260000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }
+    passo('TV (cache)');   // 1.3.5
+    try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && Date.now() - t0 < 240000) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }
+    passo('painel das equipes');   // 1.3.5
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('PAINEL_EQ_TS') || 0) >= 15 * 60000 && Date.now() - t0 < 200000) painelEquipes_(); } catch (e) { Logger.log('Painel por equipe: ' + e); }
+    passo('fora do projeto');   // 1.3.5
     try { if (Date.now() - t0 < 215000) foraManualAtualizar_(props); } catch (e) { Logger.log('Fora do projeto (manual): ' + e); }
+    passo('abordagem ativa');   // 1.3.5
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 210000) ativaAtualizar_(props, 40); if (props.getProperty('RETRAB_PLANILHA') && Date.now() - Number(props.getProperty('PAINEL_NAOHAP_TS') || 0) >= 60 * 60000) { painelNaoHapvida_(); props.setProperty('PAINEL_NAOHAP_TS', String(Date.now())); } } catch (e) { Logger.log('Desempenho Não Hapvida: ' + e); }
 
     if (Date.now() - t0 < 285000) try { const mesPassado = Utilities.formatDate(addDias_(meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01')), -1), CFG.TZ, 'yyyy-MM');
       if (CFG.SALVAR_PAINEL_MES === true && props.getProperty('FUNIL_ULTIMA_FOTO') && props.getProperty('PAINEL_MES_SALVO') !== mesPassado && Date.now() - t0 < 220000) { salvarPainelMes_(mesPassado); props.setProperty('PAINEL_MES_SALVO', mesPassado); } }
     catch (e) { Logger.log('Desempenho do mês: ' + e); }
 
+    passo('conferência PipeRun');   // 1.3.5
     try { if (contaLivre_(props) && props.getProperty('PIPERUN_CONF_CURSOR') && Date.now() - t0 < 150000) conferirPipeRun_(true, 60, true); } catch (e) { Logger.log('Conferência PipeRun (continuação): ' + e); }
+    passo('leitura do ASI');   // 1.3.5
     try { if (!cotaEsgotada_(props) && Date.now() - t0 < 180000 && Date.now() - Number(props.getProperty('ASI_ULTIMA') || 0) >= CFG.ASI_INTERVALO_MIN * 60000 - 60000) valoresDoOrcamento_(); }
     catch (e) { props.setProperty('ASI_ERRO', String(e.message || e).slice(0, 300)); props.setProperty('ASI_ERRO_TS', String(Date.now())); marcarCota_(props, e); }
-    try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 230000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }
+    passo('jornada ASI');   // 1.3.5
+    try { if (props.getProperty('JORNADA_PAUSADA') !== '1' && !cotaEsgotada_(props) && jornadaGasto_(props) < CFG.JORNADA_FETCH_MAX && Date.now() - t0 < (contaPrincipal_() ? 180000 : 200000) && Date.now() - Number(props.getProperty('JORNADA_ULTIMA') || 0) >= (economia_(props) ? 45 : jornadaAtrasada_(props) ? (contaPrincipal_() ? 5 : 1) : CFG.JORNADA_INTERVALO_MIN) * 60000 - 60000) jornadaClientes_(jornadaAtrasada_(props) ? (contaPrincipal_() ? 120 : 250) : CFG.JORNADA_LOTE, jornadaAtrasada_(props) ? (contaPrincipal_() ? 100 : Math.max(60, Math.floor((300000 - (Date.now() - t0)) / 1000))) : 60); }
     catch (e) { props.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Jornada ASI: ' + e); marcarCota_(props, e); }
+    passo('implantação (Drive)');   // 1.3.5
     try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !cotaEsgotada_(props) && Date.now() - t0 < 200000 && (implUrgentePendente_() || Date.now() - Number(props.getProperty('IMPL_ULTIMA') || 0) >= 30 * 60000 - 60000)) { implantacoesDaJornada_(props); props.deleteProperty('IMPL_ERRO'); } }
     catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação (Drive): ' + e); marcarCota_(props, e); }
-    try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
+    passo('valor mínimo (fim)');   // 1.3.5
+    try { if (CFG.VALOR_MINIMO_TODOS && props.getProperty('ASI_EMAIL') && props.getProperty('PIPERUN_TOKEN') && props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 240000 && Date.now() - Number(props.getProperty('VALOR_MIN_ULTIMA') || 0) >= (Number(props.getProperty('VALOR_MIN_PEND') || 0) > 0 ? 5 : 30) * 60000 - 60000) { props.setProperty('VALOR_MIN_ULTIMA', String(Date.now())); valoresMinimos_(props, Math.max(20, Math.min(60, Math.floor((280000 - (Date.now() - t0)) / 1000)))); try { if (Date.now() - t0 < 270000) valoresVinculados_(props); } catch (e) { Logger.log('Vinculados: ' + e); } } }
     catch (e) { Logger.log('Valor mínimo: ' + e); marcarCota_(props, e); }
+    passo('PME por idades');   // 1.3.5
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && !cotaEsgotada_(props) && Date.now() - t0 < 210000 && !economia_(props) && Date.now() - Number(props.getProperty('PME_IDADES_ULTIMA') || 0) >= 120 * 60000 - 60000) { props.setProperty('PME_IDADES_ULTIMA', String(Date.now())); valoresPMEIdades_(props, 45); } }
     catch (e) { Logger.log('PME por idades: ' + e); marcarCota_(props, e); }
     passo('fim');
@@ -625,7 +636,7 @@ function abordagemNovoLeadAgora_(props) {
 function gravarStatus_() {
   const ss = SpreadsheetApp.getActive();
   const props = PropertiesService.getScriptProperties();
-  try { props.setProperty('STATUS_GRAVADO_TS', String(Date.now())); } catch (e) {}   // 1.2.23
+  try { props.setProperty('STATUS_GRAVADO_TS', String(Date.now())); } catch (e) {}   // 1.3.3
   try { ufFechar_(props); } catch (e) {}
   let st = ss.getSheetByName(CFG.ABA_STATUS);
   if (!st) { st = ss.insertSheet(CFG.ABA_STATUS, ss.getSheets().length); st.hideSheet(); }
@@ -4216,7 +4227,7 @@ const SUPERVISOR = [
   { nome: 'TVs / painel das equipes', ts: 'PAINEL_EQ_TS', min: 60 },
   { nome: 'Autocorreções', ts: 'AUTO_CORR_ULTIMA', min: 480 },
   { nome: 'Jornada no ASI', ts: 'JORNADA_ULTIMA', min: 240 },
-  // 1.2.24 (Kalyl 07/12: "auditoria para ver se tem coisas paradas sem rodar igual essa dos valores") — mais tarefas vigiadas:
+  // 1.3.4 (Kalyl 07/12: "auditoria para ver se tem coisas paradas sem rodar igual essa dos valores") — mais tarefas vigiadas:
   { nome: 'Status (_status) gravado', ts: 'STATUS_GRAVADO_TS', min: 20 },
   { nome: 'Auditoria interna', ts: 'ULTIMA_AUDITORIA', min: 240 },
   { nome: 'Leitura do ASI (orçamentos/valores)', ts: 'ASI_ULTIMA', min: 180 },
@@ -9752,7 +9763,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 346;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 347;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

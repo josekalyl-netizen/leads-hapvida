@@ -830,7 +830,7 @@ Correção v273 (commit neste branch):
 - Auditoria: com várias contas, só a 1ª do horário roda. Diária: 1x por dia (AUDITORIA_DIARIA_DIA). Periódica: intervalo de 150 min (ULTIMA_AUDITORIA). Não há mais e-mail repetido.
 - Para ligar uma conta nova: ela precisa ser editora da planilha (e das pastas do Drive). Abrir a planilha com ela → menu "Ligar a automação nesta conta (troca de conta)" → autorizar.
 
-## 1.2.21 (343) — 07/12/2026
+## 1.3.1 (343) — 07/12/2026
 - Kalyl: "uma função onde eu apenas rodo naquela conta e tudo é liberado e permitido rodar naquela conta de uma vez só".
 - Nova função `liberarEstaConta()`, também no menu ⚙️ Leads GNDI → "🔓 LIBERAR e ligar esta conta no revezamento". Roda 1x na conta:
   - O Google pede todas as permissões numa tela só.
@@ -839,14 +839,23 @@ Correção v273 (commit neste branch):
   - Confere e mostra o que falta: editora da planilha, editora da pasta de implantação, e-mail, API do Apps Script.
 - Não troca a CONTA_DONA nem mexe em lead, card ou dado. O log não leva e-mail.
 
-## 1.2.22 (344) — 07/12/2026
+## 1.3.2 (344) — 07/12/2026
 - `liberarEstaConta`: quem edita pelo link, grupo ou domínio não aparece em getEditors(). Por isso a planilha dava "NÃO é editora" mesmo com a conta rodando o menu. Agora também conta como editora se o compartilhamento do arquivo/pasta é "Editor" por link ou domínio.
 
-## 1.2.23 (345) — 07/12/2026
+## 1.3.3 (345) — 07/12/2026
 - O `_status` estava congelado desde 11:14 mesmo com o código sendo atualizado, sinal de que as rodadas começam e morrem antes do fim, onde o status era gravado.
 - Agora, se o status tem mais de 10 min (STATUS_GRAVADO_TS), ele é gravado logo no começo da rodada, depois do supervisor. Com isso dá para ver qual conta roda, onde a rodada anterior morreu (RODADA_MORREU) e os valores.
 
-## 1.2.24 (346) — 07/12/2026
+## 1.3.4 (346) — 07/12/2026
 - Causa das rodadas que não terminavam: a busca de leads (`sincronizar_`) tinha 240 s fixos e começava perto dos 200 s. Isso passava dos 6 min (360 s), o Google matava a execução e o fim da rodada (status, ULTIMA_RODADA_OK) nunca acontecia.
 - Agora `TEMPO_MAX_BUSCA_SEG` = o que sobra até 270 s (mínimo 25 s) e `PIPERUN_TEMPO_MAX_SEG` = o que sobra até 290 s (mínimo 20 s). O valor mínimo "urgente" só roda se a rodada estiver abaixo de 150 s.
 - Supervisor vigia mais 5 tarefas: status gravado (20 min), auditoria interna (240), leitura do ASI (180), propostas do Planium (60), outra promotoria (360).
+
+## 1.3.5 (347) — 07/12/2026
+- Correção de nomes: pelo `versaoTxt_`, 343–346 são 1.3.1–1.3.4, não 1.2.21–1.2.24. Os rótulos foram corrigidos aqui e nos comentários.
+- 12:23: a rodada voltou a terminar (OK 12:07). Valores pendentes caíram de 513 para 205. As 4 contas aparecem no revezamento. Uma rodada da corporativo morreu aos 246 s na fase "relatório do funil / TVs / ASI / implantação / valores".
+- Agora `passo()` marca cada tarefa pesada dessa fase e a foto do funil, e o supervisor mostra exatamente onde morreu.
+- Tetos de tempo:
+  - TV cache: começa só abaixo de 240 s.
+  - valoresVinculados: só abaixo de 270 s.
+  - Jornada nas contas de reforço: só abaixo de 200 s.
