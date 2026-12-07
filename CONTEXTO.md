@@ -845,3 +845,8 @@ Correção v273 (commit neste branch):
 ## 1.2.23 (345) — 07/12/2026
 - O `_status` estava congelado desde 11:14 mesmo com o código sendo atualizado, sinal de que as rodadas começam e morrem antes do fim, onde o status era gravado.
 - Agora, se o status tem mais de 10 min (STATUS_GRAVADO_TS), ele é gravado logo no começo da rodada, depois do supervisor. Com isso dá para ver qual conta roda, onde a rodada anterior morreu (RODADA_MORREU) e os valores.
+
+## 1.2.24 (346) — 07/12/2026
+- Causa das rodadas que não terminavam: a busca de leads (`sincronizar_`) tinha 240 s fixos e começava perto dos 200 s. Isso passava dos 6 min (360 s), o Google matava a execução e o fim da rodada (status, ULTIMA_RODADA_OK) nunca acontecia.
+- Agora `TEMPO_MAX_BUSCA_SEG` = o que sobra até 270 s (mínimo 25 s) e `PIPERUN_TEMPO_MAX_SEG` = o que sobra até 290 s (mínimo 20 s). O valor mínimo "urgente" só roda se a rodada estiver abaixo de 150 s.
+- Supervisor vigia mais 5 tarefas: status gravado (20 min), auditoria interna (240), leitura do ASI (180), propostas do Planium (60), outra promotoria (360).
