@@ -946,3 +946,7 @@ Correção v273 (commit neste branch):
 ## 1.3.18 (360) — 07/12/2026 — proposta sem data real (4814684)
 - Conferência 19:13: 4814684 (PF, nº de meados de novembro, vendedor Victor — desligado) apareceu como "⏳ Falta cadastrar" com Data da proposta 07/12. Não está no histórico do ASI; a data era a de entrada na aba, memorizada pela 1.2.18 → furava "mês anterior não sobe".
 - O nº do ASI é sequencial: sem data real, usa a data do nº anterior mais próximo no `_orc_hist` (até 3.000 nºs). Só substitui a memória quando ela é 7+ dias mais nova que a estimada (não mexe em virada de mês por 1–2 dias). Histórico do ASI vale antes da memória.
+
+## 1.3.19 (361) — 07/12/2026 — caixa "Feito? (✔)" com FALSE
+- Kalyl: "tomei um FALSE no ticar". Com as ~90 tarefas novas da 1.3.17, a inserção de caixas por RangeList (célula a célula) falhou e as células ficaram com o texto FALSE (e o resto da formatação não rodou: linhas ficaram verdes).
+- Agora: `setDataValidations` com regra de caixa de seleção na coluna inteira (null onde não há tarefa), em try — uma chamada só.
