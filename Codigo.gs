@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.7 (07/12/2026) — Aba MoviMenta: proposta de mês anterior que subiu no mês atual vira tarefa "APAGAR do MoviMenta".
+ * VERSÃO 1.2.8 (07/12/2026) — Aba MoviMenta: tudo que o Kalyl precisa fazer vira tarefa (inclusive exportar a base); proposta antiga sem cadastro fica sem tarefa.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9615,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 329;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 330;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9736,7 +9736,7 @@ const dataVendaFixa_ = nu => DATA_VENDA_FIXA[nu] ? new Date(DATA_VENDA_FIXA[nu].
 const MM_SIT = { falta: '⏳ Falta cadastrar', mover: '🔁 Falta mover para Implantada', cancelar: '🔁 Falta marcar Cancelada', humano: '🙋 Precisa de humano (Validação SISWEB)',
   completar: '📝 Falta completar o cadastro', ok: '✅ OK no MoviMenta', mesmo: '✅ Repetida — não vai ao MoviMenta', outra: '⛔ NÃO cadastrar (outra promotoria)',
   excluir: '🗑️ EXCLUIR do MoviMenta (outra promotoria)', duplicada: '🗑️ EXCLUIR a DUPLICADA do MoviMenta', semAceite: '⛔ Não sobe — 7 dias sem aceite do cliente',
-  apagar: '🗑️ APAGAR do MoviMenta' };   // 1.2.5 / 1.2.7
+  apagar: '🗑️ APAGAR do MoviMenta', antiga: '⛔ Não sobe — proposta de mês anterior' };   // 1.2.5 / 1.2.7 / 1.2.8
 const MM_CORRETOR = { 'Mogi': 'Optas Consultoria Mogi', 'Consolação': 'VERUS CONSULTORIA EM SEGUROS LTDA', 'Gileade': 'Guilherme Kaique (Gileade)' };
 /** Guardado pela criação da pasta PF: o que o MoviMenta pede e que só existe no contrato do ASI (plano, valor, vidas, planilha de dados). */
 function movimentaDadosPF_(nu, d) {
@@ -10180,12 +10180,15 @@ function movimentaFila_(props, forcar) {
     const dupX = mmDup[o.nu] && !mmDupFeito[o.nu] ? mmDup[o.nu] : null;
     /* 1.2.7 (Kalyl 07/12: "me fala na planilha se preciso apagar algo"): proposta de MÊS ANTERIOR que subiu no MoviMenta no mês atual
        (ex.: as 12 de out/nov de 06–07/12) → tarefa APAGAR. Não conta na TV (1.2.6); com Feito ✔ vira "Excluída". Só DATA_VENDA_FIXA fica. */
-    let apagarAnt = null;
+    let apagarAnt = null, antiga = false;
     try { const cH = cicloImpl_(new Date()).chave, mA = txt(a['Observação']).match(/API MoviMenta (\d{2})\/(\d{2}) (\d{2}):(\d{2}): (cadastrada|MoviMenta respondeu 20)/);
       const dA = mA ? new Date(`${new Date().getFullYear()}-${mA[2]}-${mA[1]}T${mA[3]}:${mA[4]}:00-03:00`) : null, dpA = retrabData_(a['Data da proposta']);
       if (mm && !/cancel|exclu/.test(sitMM) && !o.semAceite && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && dA && !isNaN(dA) && cicloImpl_(dA).chave === cH && dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH)
-        apagarAnt = { prop: Utilities.formatDate(dpA, CFG.TZ, 'dd/MM'), subiu: mA[1] + '/' + mA[2] }; } catch (e) {}
-    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? MM_SIT.falta : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
+        apagarAnt = { prop: Utilities.formatDate(dpA, CFG.TZ, 'dd/MM'), subiu: mA[1] + '/' + mA[2] };
+      /* 1.2.8 (Kalyl 07/12: "tudo que ficou para trás já foi resolvido"): proposta de mês anterior que ainda não está no MoviMenta não vira tarefa
+         "Falta cadastrar" (a 1.2.4 já não deixa subir) — fica cinza, sem caixa. */
+      antiga = !mm && !DATA_VENDA_FIXA[o.nu] && cH >= (CFG.MM_MANDA_DESDE || '9999') && !!dpA && !isNaN(dpA) && cicloImpl_(dpA).chave !== cH; } catch (e) {}
+    const sit = o.digitando ? '📝 Em digitação no Planium (sem nº)' : outraExcluir ? MM_SIT.excluir : dupX ? MM_SIT.duplicada : o.outra ? MM_SIT.outra : o.semAceite && !mm ? MM_SIT.semAceite : o.semAceite ? (/cancel|exclu/.test(semAcento_(mm)) ? MM_SIT.ok : MM_SIT.apagar) : apagarAnt ? MM_SIT.apagar : !mm ? (antiga ? MM_SIT.antiga : MM_SIT.falta) : MM_CANCELADA_INFORMADA[o.nu] && !/cancel/.test(sitMM) ? MM_SIT.cancelar : /sisweb/.test(sitMM) ? MM_SIT.humano : /cancel/.test(sitMM) ? MM_SIT.ok
       : alvo === 'Cancelada' ? MM_SIT.cancelar : alvo === 'Implantada' && !/implantad/.test(sitMM) ? MM_SIT.mover : incompleto ? MM_SIT.completar : MM_SIT.ok;
     const vig = o.vig || (alvo === 'Implantada' ? '(data do dia)' : '');
     const fazer = {
@@ -10193,6 +10196,7 @@ function movimentaFila_(props, forcar) {
         + (MM_API_ERR[o.nu] ? mmDestrava(o, MM_API_ERR[o.nu].msg) : !o.pasta ? (pastaPend(o) || (o.tipo === 'PF' ? ' · ⏳ a automação cria a pasta no Drive sozinha (tenta a cada 30 min) e depois cadastra sozinha — não precisa fazer nada.' : ' · ⏳ aguardando a pasta no Drive (a automação cria) — depois cadastra sozinha.')) : ''),
       [MM_SIT.mover]: 'Mover para IMPLANTADA' + vigTxt(alvo, vig) + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta (do painel do MoviMenta) na coluna "ID MoviMenta" que a automação move sozinha'),
       [MM_SIT.apagar]: apagarAnt ? `APAGAR no painel do MoviMenta a proposta ${o.nu}: é de mês anterior (proposta de ${apagarAnt.prop}) e subiu em ${apagarAnt.subiu} — não conta neste mês nem na TV. Depois marcar Feito ✔.` : `APAGAR no painel do MoviMenta a proposta ${o.nu}: está há mais de 7 dias aguardando a assinatura do cliente (desde ${o.semAceite || ''}) — regra do Kalyl; já está fora da TV. Depois marcar Feito ✔.`,
+      [MM_SIT.antiga]: '— (proposta de mês anterior: não sobe no MoviMenta e não conta neste mês — regra do Kalyl 05/12 e 07/12)',
       [MM_SIT.semAceite]: `— (não cadastrar: 7 dias sem aceite do cliente desde ${o.semAceite || ''}; fora das contas. Se o cliente aceitar, volta sozinha para o fluxo.)`,
       [MM_SIT.cancelar]: o.semAceite && !MM_CANCELADA_INFORMADA[o.nu] ? `Marcar como CANCELADA no MoviMenta: 7 dias sem aceite do cliente (desde ${o.semAceite}) — regra do Kalyl 05/12; já está fora das contas. Ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha. Depois marcar Feito ✔.` : MM_CANCELADA_INFORMADA[o.nu] ? `Cancelar no painel do MoviMenta a proposta ${o.nu} (${MM_CANCELADA_INFORMADA[o.nu].motivo}) e marcar Feito ✔ — ou cole o link dela na coluna "ID MoviMenta" que a automação cancela sozinha` : 'Marcar como CANCELADA (cancelada/recusada na Hapvida)' + (txt(a['ID MoviMenta']) ? '' : ' — ou cole o link da proposta na coluna "ID MoviMenta" que a automação cancela sozinha'),
       [MM_SIT.humano]: 'Tirar de Validação SISWEB → mover para ' + (alvo === 'Implantada' ? 'IMPLANTADA' + vigTxt(alvo, vig) : 'EM ANÁLISE'),
@@ -10203,7 +10207,7 @@ function movimentaFila_(props, forcar) {
     }[sit] || (o.digitando ? 'Nada a fazer aqui: sobe sozinha no MoviMenta quando a proposta for ENVIADA no Planium (hoje ainda está em digitação, sem nº)' : '—');
     const quemPadrao = sit === MM_SIT.humano ? 'Administrativo (Kezia)' : sit === MM_SIT.apagar ? 'Kalyl' : [MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.excluir, MM_SIT.duplicada].indexOf(sit) >= 0 ? 'Equipe do Kalyl' : sit === MM_SIT.completar ? 'Adm / Kalyl' : '';
     const quem = sit === sit0 && txt(a['Quem faz']) ? txt(a['Quem faz']) : quemPadrao;
-    const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite].indexOf(sit) < 0;
+    const acao = !o.digitando && [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite, MM_SIT.antiga].indexOf(sit) < 0;
     const quando = !acao ? '' : sit === sit0 && txt(a['Quando']) ? txt(a['Quando']) : (p.quando || '');
     const dProp = dataVendaFixa_(o.nu) || retrabData_(s['Data (operadora)']) || retrabData_(a['Data da proposta']) || orcData[o.nu] || retrabData_(o.data) || retrabData_(a['Entrou em'] || a['Entrou na fila em']) || agora;
     const l = new Array(MM_COLS.length).fill('');
@@ -10290,9 +10294,9 @@ function movimentaFila_(props, forcar) {
           l[iObs] = [l[iObs], `2 contratos do mesmo cliente (junto com a ${outros}) — os dois vão ao MoviMenta e os dois contam`].filter(Boolean).join(' · '); } }); }); });
   linhas.forEach(l => { const m = MM_SEGURAR[l[iN]]; if (m && !l[iMM]) { l[iS] = MM_SIT.mesmo; l[iF] = '⏸ Segurada (não vai ao MoviMenta até o Kalyl decidir): ' + m; l[iQ] = 'Kalyl'; l[MM_C['Feito? (✔)']] = ''; l[MM_C['Quando']] = ''; l[iObs] = limpa(l[iObs]); } });
   for (let k = linhas.length - 1; k >= 0; k--) if (linhas[k][iS] === MM_SIT.outra) linhas.splice(k, 1);
-  const ordem = [MM_SIT.apagar, MM_SIT.duplicada, MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.semAceite, MM_SIT.outra];
+  const ordem = [MM_SIT.apagar, MM_SIT.duplicada, MM_SIT.excluir, MM_SIT.falta, MM_SIT.mover, MM_SIT.cancelar, MM_SIT.humano, MM_SIT.completar, MM_SIT.ok, MM_SIT.mesmo, MM_SIT.semAceite, MM_SIT.antiga, MM_SIT.outra];
 
-  const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
+  const iD = MM_C['Data da proposta'], temTarefa = l => [MM_SIT.ok, MM_SIT.mesmo, MM_SIT.outra, MM_SIT.semAceite, MM_SIT.antiga].indexOf(l[iS]) < 0, tms = l => (l[iD] instanceof Date ? l[iD].getTime() : 0);
   linhas.sort((x, y) => (temTarefa(y) - temTarefa(x)) || (tms(x) - tms(y)) || String(x[iN]).localeCompare(String(y[iN]), 'pt', { numeric: true }));
   linhas.forEach((l, i) => { l[MM_C['#']] = i + 1; });
   const cont = {}; linhas.forEach(l => { cont[l[iS]] = (cont[l[iS]] || 0) + 1; });
@@ -10307,7 +10311,10 @@ function movimentaFila_(props, forcar) {
     try { ss.setActiveSheet(aba); ss.moveActiveSheet(4); } catch (e) {}
     props.setProperty('MM_LAYOUT', '215');
   }
-  const resumo = `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
+  /* 1.2.8: exportação do MoviMenta vencida também é tarefa do Kalyl (sem ela a TV não vê venda cadastrada à mão, ex.: fora do projeto) */
+  const tsB = Number(props.getProperty('MM_BASE_ARQ_TS') || 0), exportar = !tsB || Date.now() - tsB > (CFG.MM_BASE_VALIDADE_H || 48) * 3600000
+    ? `📥 TAREFA DO KALYL: exportar as propostas do MoviMenta e salvar na pasta da base (último arquivo: ${tsB ? Utilities.formatDate(new Date(tsB), CFG.TZ, 'dd/MM HH:mm') : 'nenhum'}) — sem isso a TV não vê venda cadastrada à mão (fora do projeto)   ·   ` : '';
+  const resumo = exportar + `MOVIMENTA — tudo num lugar só · ${linhas.length} propostas · ` + ordem.filter(k => cont[k]).map(k => `${k}: ${cont[k]}`).join('   ') +
     `   ·   fila da proposta MAIS ANTIGA para a mais recente   ·   atualizado ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM HH:mm')}   ·   Terminou uma tarefa? Marque "Feito? (✔)" — em até 15 min a automação confere: OK = linha ✅ sem caixa · falta algo = nova tarefa. Sem caixa = nada a fazer. Nunca duplica (1 linha por proposta, 1 cadastro por cliente).`;
   aba.getRange(1, 1, 1, N).breakApart(); aba.getRange(1, 1, 1, N).clearContent();
   aba.getRange(1, 1).setValue(resumo).setFontWeight('bold').setFontSize(11).setWrap(false);
@@ -10325,7 +10332,7 @@ function movimentaFila_(props, forcar) {
 
     { const iFe = MM_C['Feito? (✔)'], cx = []; linhas.forEach((l, k) => { if (l[iFe] === true || l[iFe] === false) cx.push(aba.getRange(k + 3, iFe + 1).getA1Notation()); });
       for (let k = 0; k < cx.length; k += 200) aba.getRangeList(cx.slice(k, k + 200)).insertCheckboxes(); }
-    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC', [MM_SIT.apagar]: '#F4CCCC', [MM_SIT.semAceite]: '#F1F1F1' };
+    const cor = { [MM_SIT.falta]: '#FFE3CC', [MM_SIT.mover]: '#FFF4CC', [MM_SIT.cancelar]: '#FDE6E2', [MM_SIT.humano]: '#E0ECFF', [MM_SIT.completar]: '#F3E8FF', [MM_SIT.ok]: '#C6EFCE', [MM_SIT.mesmo]: '#C6EFCE', [MM_SIT.outra]: '#F1F1F1', [MM_SIT.excluir]: '#F4CCCC', [MM_SIT.duplicada]: '#F4CCCC', [MM_SIT.apagar]: '#F4CCCC', [MM_SIT.antiga]: '#F1F1F1', [MM_SIT.semAceite]: '#F1F1F1' };
     aba.getRange(3, 1, L, N).setBackgrounds(linhas.map(l => new Array(N).fill(cor[l[iS]] || null)));
     aba.getRange(3, 1, L, MM_C['Quem faz'] + 1).setFontWeight('bold'); col('O que fazer').setWrap(true);
     try { col('Status no MoviMenta (hoje)').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Em Análise', 'Implantada', 'Validação SISWEB', 'Cancelada', 'Pendência', 'Aguardando Pagamento'], true).setAllowInvalid(true).build()); } catch (e) {}

@@ -754,3 +754,10 @@ Correção v273 (commit neste branch):
 - Proposta de mês anterior que subiu no MoviMenta no mês atual (carimbo "API MoviMenta dd/MM … cadastrada/respondeu 200" no ciclo atual, Data da proposta de ciclo anterior, fora `DATA_VENDA_FIXA`) → tarefa "🗑️ APAGAR do MoviMenta" (quem: Kalyl), com o motivo no "O que fazer". Hoje: as 12 de out/nov que subiram em 05–07/12.
 - Rótulo da situação passou a ser só "🗑️ APAGAR do MoviMenta" (o motivo — 7 dias sem assinatura ou mês anterior — vai no "O que fazer"). Feito ✔ → "Excluída pelo Kalyl" → OK, fora das contas.
 - Ajuste da Leidiane e da Vanilda na TV: resolvido pela 1.2.6 (TV pelo MoviMenta, não pelo card). Card no PipeRun não foi mexido.
+
+## 1.2.8 (330) — 07/12: tudo que o Kalyl precisa fazer vai para a aba MoviMenta como tarefa
+- Kalyl: "faz todas as atualizações que precisam ser feitas irem para a planilha como tarefas, pois eu irei atualizar tudo por lá e você vai verificando e ajustando".
+- Tarefas da aba (com caixa "Feito? (✔)"): 🗑️ APAGAR do MoviMenta (7 dias sem assinatura · mês anterior que subiu no mês atual) · 🗑️ EXCLUIR a DUPLICADA · 🗑️ EXCLUIR (outra promotoria) · ⏳ Falta cadastrar · 🔁 Falta mover para Implantada · 🔁 Falta marcar Cancelada · 🙋 Validação SISWEB · 📝 Falta completar o cadastro. Ticou → em até 15 min a automação confere e tira da TV o que foi cancelado/apagado (1.2.6).
+- Novo: proposta de mês anterior que NÃO está no MoviMenta → "⛔ Não sobe — proposta de mês anterior" (cinza, sem tarefa). Era "Falta cadastrar" (4817998, 4836701), mas a 1.2.4 não deixa subir e o Kalyl disse que o passado está resolvido.
+- Novo: exportação do MoviMenta com mais de 48 h (ou sem arquivo) → "📥 TAREFA DO KALYL: exportar…" no começo da linha 1 da aba.
+- Conferência: sessão agendada para olhar a aba e o `_status` ao longo do dia e ajustar.
