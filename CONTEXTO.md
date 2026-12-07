@@ -779,5 +779,6 @@ Correção v273 (commit neste branch):
 ## 1.2.11 (07/12/2026) — fila do Vitor Henrique fechada
 - Kalyl (autorização explícita): "trava a fila do vitor henrique e distribua os leads novos dele parados para os vendedores da consolação".
 - `ORDEM_KALYL` nova (id `2026-12-07-vitor-henrique-fecha`): fecha a fila do Vitor Henrique Souza dos Santos e passa **só os cards abertos dele em Novo lead** para quem é da Consolação com a fila aberta (Samia, Karoline, Gabrielly); recebe primeiro quem tem menos Novo lead. Os outros cards dele (já atendidos) ficam com ele.
-- `igualarNovoLeadTodos_` ganhou `paraEquipe` (destino só de uma equipe). Cada card movido ganha nota "Redistribuído" no PipeRun; planilha (_registros col. Vendedora e aba do mês) atualizada como na ordem de 30/11.
+- `igualarNovoLeadTodos_` ganhou `paraEquipe` (destino só de uma equipe). Cada card movido ganha nota "Redistribuído" no PipeRun; na planilha só a aba do mês muda a Vendedora.
 - Fila reabre só com ordem do Kalyl (menu ▶ abrir fila). VERSAO_CODIGO 333.
+- 1.2.12 (334): a redistribuição gravava a Vendedora na `_registros` (coluna 9) — contra a regra "_registros: nunca editar". Tirado antes de rodar; só a aba do mês é atualizada.

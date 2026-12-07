@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.2.11 (07/12/2026) — Fila do Vitor Henrique fechada; os cards dele em Novo lead vão para a Consolação (Samia, Karoline, Gabrielly).
+ * VERSÃO 1.2.12 (07/12/2026) — Fila do Vitor Henrique fechada; Novo lead dele → Consolação. Redistribuição não grava mais na _registros.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -9615,7 +9615,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 333;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 334;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10627,7 +10627,7 @@ function igualarNovoLeadTodos_(props, segMax, so, paraEquipe) {
       if (fuV.pipeline && String(fuV.pipeline) !== String(d.pipeline_id)) { corpo.pipeline_id = Number(fuV.pipeline); corpo.stage_id = Number(fuV.stage); }
       pr_('put', '/deals/' + c.id, corpo);
       if (corpo.pipeline_id) { if (fuV.proprio) marcarDealExtra_(props, c.id, fuV.pipeline); else { const m = dealsExtra_(props); delete m[c.id]; salvarDealsExtra_(props, m); } }
-      const lr = linhaDeal[c.id]; if (lr) { reg.getRange(lr.i + 2, 9).setValue(v); const pl = ondeId[lr.id]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v); }
+      const lr = linhaDeal[c.id]; if (lr) { const pl = ondeId[lr.id]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v); }   // 1.2.11: _registros só leitura (regra do Kalyl) — atualiza só a aba do mês
       falta[v]--; para[v] = (para[v] || 0) + 1; feitos++;
       try { pr_('post', '/notes', { deal_id: Number(c.id), text: `🔁 <b>Redistribuído</b> de ${esc_(primeiroNome_(c.de))} para ${esc_(primeiroNome_(v))} (` + (destinos ? `fila do ${esc_(primeiroNome_(c.de))} fechada: Novo lead dele dividido entre a ${esc_(paraEquipe)}` : 'Novo lead dividido igualmente entre a fila aberta') + ` — pedido do Kalyl).` }); } catch (e) {}
     } catch (e) { pulados.push(c.id + ' (erro: ' + String(e.message || e).slice(0, 60) + ')'); if (/429/.test(String(e))) { faltou++; break; } }
