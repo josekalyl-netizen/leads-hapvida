@@ -925,3 +925,7 @@ Correção v273 (commit neste branch):
 ## 1.3.14 (356) — 07/12/2026 — proposta 4846513 ligada ao card
 - Kalyl mandou o telefone do cliente ("esse é o cliente certo"): é o lead da Kevelin (Mogi), card 66247377.
 - `MM_CARD_INFORMADO` (proposta → card) entra na busca única de card (`cardIdx_`), antes das outras fontes. Nada muda no PipeRun: só liga a proposta ao card que já existe.
+
+## 1.3.15 (357) — 07/12/2026 — pastas de implantação só na conta principal
+- Pastas sem atualizar desde 00:48: "Acesso negado: DriveApp" na kalyl0709 e na kalylsoarescorporativo (a pasta é da organização; as Gmail não acessam pelo script). As contas de reforço chegavam primeiro, falhavam e ainda marcavam IMPL_ULTIMA, então a automacao@ esperava mais 30–90 min.
+- `semDrive_` = verdadeiro para toda conta que não é a principal. Pastas (urgente, nome/status, rotina e prioridade) só rodam na automacao@.
