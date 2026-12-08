@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.4.15 (08/12/2026) — Duplicados do Victor: limpeza no começo da rodada (não rodava). · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.16 (08/12/2026) — Começo da rodada medido por partes (descobrir o que leva 182 s). · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -413,8 +413,8 @@ function rodar() {
   try {
     contaRegistrar_(props0);
     if (!contaPrincipal_() && runtimeHoje_(props0) >= (CFG.REFORCO_MAX_MIN || 75)) { passo('cedeu a vez'); return; }   // 1.2.20: sem minutos hoje → só e-mails (no finally)
-    try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
-    try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
+    passo('início: atualização GitHub'); try { autoAtualizar_(props0); } catch (e) { Logger.log('Atualização automática: ' + e); }
+    passo('início: links das TVs'); try { autoImplantar_(props0); } catch (e) { Logger.log('Implantação automática: ' + e); }
     /* 1.2.19 (Kalyl 07/12: "por enquanto roda somente nas duas a atualizações de valores apenas"): as contas de REFORÇO (as 2 Gmail)
        só fazem o valor nos cards — nada mais. O resto fica só com a conta principal. Respeita o teto do dia (REFORCO_MAX_MIN). */
     if (!contaPrincipal_() && CFG.REFORCO_SO_VALORES) {
@@ -426,13 +426,13 @@ function rodar() {
       try { gravarStatus_(); } catch (e) {}
       passo('cedeu a vez'); return;
     }
-    try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
+    passo('início: pedidos do menu'); try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
-    try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
+    passo('início: supervisor'); try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
     /* 1.3.3: o _status só era gravado no FIM da rodada — se a rodada morre no meio (tempo de 6 min), o status congelava (07/12: parado desde 11:14)
        e ninguém via qual conta roda nem onde morre. Agora: status com mais de 10 min → grava já no começo (o supervisor mostra RODADA_MORREU). */
-    try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
+    passo('início: status'); try { if (Date.now() - Number(props0.getProperty('STATUS_GRAVADO_TS') || 0) > 10 * 60000) gravarStatus_(); } catch (e) { Logger.log('Status (começo): ' + e); }
     /* 1.3.7 (07/12): a foto do funil (PipeRun, ~4.700 cards, sem limite de tempo) começava no meio da rodada (até 200 s) e a rodada morria
        aos 6 min — foto parada desde 06:31 e toda rodada morrendo em "foto do funil". Agora: foto atrasada 90+ min → é a ÚNICA coisa da rodada,
        logo no começo (tempo inteiro para ela). Se falhar, só tenta de novo depois de 20 min (as outras rodadas seguem normais). */
@@ -9973,7 +9973,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 377;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 378;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

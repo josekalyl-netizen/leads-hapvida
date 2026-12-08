@@ -1031,3 +1031,7 @@ Correção v273 (commit neste branch):
 ## 1.4.15 (377) — 08/12/2026 — limpeza dos duplicados do Victor no começo da rodada
 - A limpeza da 1.4.11 nunca rodou: ficava no meio da rodada, só antes de 120 s, e o começo da rodada já levava 182 s.
 - Agora roda logo depois dos leads novos, até 40 s por rodada, até terminar (VICTOR_LIMPA = 'fim'). Regras iguais às da 1.4.11.
+
+## 1.4.16 (378) — 08/12/2026 — começo da rodada medido por partes
+- O passo "início" levava 182 s e não dava para saber o quê. Agora o começo grava passos separados (atualização GitHub, links das TVs, pedidos do menu, supervisor, status) — o supervisor mostra os mais lentos. Só medição, nada muda no que a rodada faz.
+- Achado (não corrigido, depende do Kalyl): existem duas funções `autoImplantar_` (autocorreção "mover p/ Implantado", de v210, e links das TVs, de v216). A segunda substitui a primeira: desde v216 a autocorreção "movidos p/ Implantado" não roda (sempre 0) e chama a API das TVs com "forçar". Corrigir = voltar a mover cards → precisa de autorização.
