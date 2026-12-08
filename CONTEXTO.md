@@ -1061,3 +1061,7 @@ Correção v273 (commit neste branch):
 - Feito agora: autocorreções, TVs/painel, leitura do ASI e Planium entraram na vez da tarefa parada (antes só jornada, outra promotoria, aba MoviMenta, proposta emitida e pastas).
 - Na principal, as tarefas de Drive (pastas/emitida) alternam com as outras (PARADA_K_PRINC): nunca duas vezes seguidas se outra tarefa está atrasada.
 - Junto com a 1.4.20 (Gmail não cedem mais sempre), cada uma das 4 contas tem a sua vez a cada 20 min.
+
+## 2.1.2 (384) — 08/12/2026 — busca de leads medida por partes
+- Às 20h (2.1.1 rodando): autocorreções voltaram (19:33: 1 → Implantado, 4 vidas), leitura do ASI saiu do atraso, TVs na versão 200. Ainda atrasados: aba MoviMenta (4 h), TVs/painel, jornada, Planium.
+- Gargalo novo: "leads novos (começo)" 216–279 s (era 28 s); rodada da josekalyl morreu dentro de "sincronizar leads" (245 s). sincronizar_ agora grava o tempo de cada parte (SYNC_TEMPOS) e o supervisor mostra quando passa de 60 s. Só medição.

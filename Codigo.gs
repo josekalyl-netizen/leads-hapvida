@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 2.1.1 (08/12/2026) — REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 2.1.2 (08/12/2026) — Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -4435,6 +4435,7 @@ function supervisor_(props) {
       if (mm > 60 && dia && (!av.principal || agora - av.principal > 6 * 3600000)) graves.push({ j: { nome: 'Conta principal da automação (' + pr + ')', min: 30, chave: 'principal' }, m: mm }); } } catch (e) {}
   try { const mo = asiJson_(props.getProperty('RODADA_MORREU') || 'null'); if (mo && agora - mo.t < 3 * 3600000) atras.push(`última rodada incompleta parou em "${mo.n}" (${Utilities.formatDate(new Date(mo.t), CFG.TZ, 'HH:mm')}, ${Math.round((mo.t - mo.ini) / 1000)} s, ${mo.conta || ''})`
       + (() => { try { const tm = JSON.parse(props.getProperty('RODADA_TEMPOS_MORREU') || '{}'); const top = Object.keys(tm).sort((a, b) => tm[b] - tm[a]).slice(0, 5).filter(k => tm[k] >= 5); return top.length ? ' — mais lentos: ' + top.map(k => `${k} ${tm[k]} s`).join(', ') : ''; } catch (e) { return ''; } })()); } catch (e) {}
+  try { const st = asiJson_(props.getProperty('SYNC_TEMPOS') || 'null'); if (st && agora - st.t < 3 * 3600000) { const tot = Object.keys(st.p).reduce((a, k) => a + st.p[k], 0); if (tot >= 60) atras.push('leads novos levou ' + tot + ' s (' + Object.keys(st.p).filter(k => st.p[k] >= 5).sort((a, b) => st.p[b] - st.p[a]).map(k => k + ' ' + st.p[k] + ' s').join(', ') + ')'); } } catch (e) {}   // 2.1.2
   props.setProperty('SUPERVISOR_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: ` + (atras.length ? '⚠ ' + atras.join(' · ') : '✅ tudo rodando no prazo') + ` · confere ${SUPERVISOR.length} tarefas a cada rodada`);
   if (!graves.length || noite) return;
   try { const lin = graves.map(g => `<li><b>${esc_(g.j.nome)}</b>: última vez há ${g.m >= 120 ? Math.round(g.m / 60) + ' h' : g.m + ' min'} (o normal é até ${g.j.min} min)${g.j.forca ? ' — já forcei para rodar de novo' : ''}</li>`).join('');
@@ -6652,8 +6653,10 @@ function enviarFechamentoFunil_(dRef, teste) {
 // ===================== SINCRONIZAÇÃO =====================
 
 function sincronizar_(enviarEmail, extras) {
+  /* 2.1.2 (08/12 19:48: "leads novos (começo)" levando 216–279 s — era 28 s — e a rodada morrendo dentro dele): mede cada parte (SYNC_TEMPOS, no supervisor). */
+  const tmS = {}; let tA = Date.now(); const marca = n => { const ag = Date.now(); tmS[n] = Math.round((ag - tA) / 1000); tA = ag; try { PropertiesService.getScriptProperties().setProperty('SYNC_TEMPOS', JSON.stringify({ t: ag, p: tmS })); } catch (e) {} };
   const ss = SpreadsheetApp.getActive();
-  prepararPlanilha_();
+  prepararPlanilha_(); marca('preparar planilha');
   const reg = ss.getSheetByName(CFG.ABA_REG);
 
   const regAtual = lerRegistros_(reg);
@@ -6665,6 +6668,7 @@ function sincronizar_(enviarEmail, extras) {
     if (t && r[3] === 'Verdadeiro' && !telOriginal[t]) telOriginal[t] = r[0];
   });
 
+  marca('ler registros');
   let brutos;
   try { brutos = buscarLeads_(obterToken_(false), porId); }
   catch (e) {
@@ -6672,6 +6676,7 @@ function sincronizar_(enviarEmail, extras) {
     else throw e;
   }
 
+  marca('buscar na API');
   if (extras && extras.length) {
     const ja = {}; brutos.forEach(l => { ja[l.id] = 1; });
     extras.forEach(l => { if (!ja[l.id]) brutos.push(l); });
@@ -6699,6 +6704,7 @@ function sincronizar_(enviarEmail, extras) {
     if (ult > 1 && colId) aba.getRange(2, colId, ult - 1, 1).getValues().forEach(r => { if (r[0] !== '') idNaAba[String(r[0])] = 1; });
   });
 
+  marca('ler abas do mês');
   brutos.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
 
   const novos = [], novosReg = [], updReg = [], porAba = {};
@@ -6764,9 +6770,10 @@ function sincronizar_(enviarEmail, extras) {
     reg.getRange(ini, 1, novosReg.length, 6).setValues(novosReg);
   }
   updReg.forEach(u => reg.getRange(u.linha, 6).setValue(u.upd));
-
-  limparAbaPadrao_();
+  marca('gravar (' + updReg.length + ' atualizados)');
+  limparAbaPadrao_(); marca('limpar aba padrão');
   try { atualizarValidacaoVendedoras_(); } catch (e) { Logger.log('Validação vendedoras: ' + e); }
+  marca('validação vendedoras');
   try { distribuirFila_(); } catch (e) { Logger.log('Fila de distribuição: ' + e); PropertiesService.getScriptProperties().setProperty('FILA_ERRO', String(e.message || e).slice(0, 300)); }
 
   if (enviarEmail) {
@@ -6795,6 +6802,7 @@ function sincronizar_(enviarEmail, extras) {
       salvarPendentes_(fila);
     }
   }
+  marca('distribuir + aviso');
   Logger.log('Registros novos: ' + novosReg.length + ' | leads verdadeiros novos: ' + novos.length + ' | atualizados: ' + updReg.length);
 }
 
@@ -10001,7 +10009,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 383;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 384;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
