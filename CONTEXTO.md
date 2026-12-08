@@ -979,3 +979,8 @@ Correção v273 (commit neste branch):
 ## 1.4.5 (367) — 08/12/2026 — diagnóstico das pastas paradas
 - Manhã 08/12: proposta emitida em 143 pastas (quase todas). Mas pastas/fichas (com comprovação) paradas desde 23:35 de 07/12 (8 h), com a automacao@ rodando.
 - PARADA_RES (só na principal): se a vez da tarefa parada pulou por cota/freio, fez qual tarefa (e o atraso), "nada atrasado" ou erro. Aparece no _status na linha das pastas.
+
+## 1.4.6 (368) — 08/12/2026 — pastas/fichas com preferência na principal
+- 08:13: pastas/fichas ainda paradas desde 23:35 de 07/12 (supervisor: 9 h). O diagnóstico da 1.4.5 não apareceu: a principal estava dentro dos 20 min de espera, caso que não era registrado.
+- Causa provável: na vez da tarefa parada, a principal escolhia a mais atrasada (Jornada/outra/MoviMenta), que as Gmail também fazem. Pastas e proposta emitida só a principal faz (Drive).
+- Agora, na principal, pastas/emitida atrasadas vêm primeiro. O diagnóstico registra também "aguardando a vez (x de 20 min)" e a última tarefa feita. Se uma rodada da principal morrer, o status mostra onde (PARADA_MORREU).
