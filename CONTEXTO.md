@@ -984,3 +984,8 @@ Correção v273 (commit neste branch):
 - 08:13: pastas/fichas ainda paradas desde 23:35 de 07/12 (supervisor: 9 h). O diagnóstico da 1.4.5 não apareceu: a principal estava dentro dos 20 min de espera, caso que não era registrado.
 - Causa provável: na vez da tarefa parada, a principal escolhia a mais atrasada (Jornada/outra/MoviMenta), que as Gmail também fazem. Pastas e proposta emitida só a principal faz (Drive).
 - Agora, na principal, pastas/emitida atrasadas vêm primeiro. O diagnóstico registra também "aguardando a vez (x de 20 min)" e a última tarefa feita. Se uma rodada da principal morrer, o status mostra onde (PARADA_MORREU).
+
+## 1.4.7 (369) — 08/12/2026 — a principal voltou a rodar de verdade
+- 09:00: 1.4.6 aplicada (08:19), mas as pastas continuavam paradas. A principal aparecia com "última rodada 08:54", porém com as mesmas 3.903 chamadas desde 08:08 e sem nenhum diagnóstico.
+- Causa: o registro da conta acontece antes da trava. A principal disparava e não conseguia a trava (10 s), porque as rodadas das Gmail (até 4 min) ocupavam tudo. Por isso pastas/fichas (só a principal tem Drive) pararam desde 23:35 de 07/12.
+- Agora a principal marca que quer a vez (PRINC_QUER) e espera a trava até 30 s. As Gmail não começam rodada enquanto a principal quer e ainda não conseguiu (PRINC_OK), por no máximo 15 min.

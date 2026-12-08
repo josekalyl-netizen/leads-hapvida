@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.4.6 (08/12/2026) — Na principal, pastas/fichas têm preferência na vez da tarefa parada; diagnóstico completo. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.7 (08/12/2026) — As contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -393,8 +393,14 @@ function rodar() {
      rodou MENOS hoje (vezDeOutraConta_) — assim o tempo de todas é gasto por igual e ninguém esgota antes. */
   try { const pv = PropertiesService.getScriptProperties();
     if (!contaPrincipal_() && !souContaEmail_() && (runtimeHoje_(pv) >= (CFG.REFORCO_MAX_MIN || 75) || vezDeOutraConta_(pv))) return; } catch (e) {}
+  /* 1.4.7 (08/12: principal "rodando" às 08:54 mas sem gastar 1 chamada desde 08:08): ela não pegava a trava — as rodadas das Gmail (até 4 min)
+     ocupavam tudo. Agora a principal avisa que quer a vez (PRINC_QUER) e as Gmail cedem até ela conseguir (PRINC_OK). */
+  try { const pq = PropertiesService.getScriptProperties();
+    if (contaPrincipal_()) pq.setProperty('PRINC_QUER', String(Date.now()));
+    else { const q = Number(pq.getProperty('PRINC_QUER') || 0), ok = Number(pq.getProperty('PRINC_OK') || 0); if (q > ok && Date.now() - q < 15 * 60000) return; } } catch (e) {}
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return;
+  if (!lock.tryLock(contaPrincipal_() ? 30000 : 10000)) return;
+  try { if (contaPrincipal_()) PropertiesService.getScriptProperties().setProperty('PRINC_OK', String(Date.now())); } catch (e) {}
   let erro = null; const t0 = Date.now();
   const props0 = PropertiesService.getScriptProperties();
   /* 1.2.17: a rodada grava em que passo está (RODADA_PASSO). Se a anterior não chegou ao fim, guarda onde morreu (RODADA_MORREU) — o supervisor mostra. */
@@ -9916,7 +9922,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 368;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 369;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
