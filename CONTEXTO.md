@@ -975,3 +975,7 @@ Correção v273 (commit neste branch):
 - 21:56: proposta emitida andou (55 pastas), mas pastas/fichas paradas desde 18:12 e erro "Acesso negado: DriveApp" às 21:33 na kalyl0709.
 - Causa 1: `valoresDoOrcamento_` (leitura do ASI, roda em qualquer conta) chamava `implantacoesAsi_` direto → Gmail tentava o Drive. Agora só se `!semDrive_`.
 - Causa 2: a vez da "tarefa parada" (PARADA_TENT, 20 min) era uma só para todas as contas — as Gmail gastavam a vez (sem poder fazer pastas) e a principal quase nunca pegava. Agora é por conta (`PARADA_TENT` + sufixo).
+
+## 1.4.5 (367) — 08/12/2026 — diagnóstico das pastas paradas
+- Manhã 08/12: proposta emitida em 143 pastas (quase todas). Mas pastas/fichas (com comprovação) paradas desde 23:35 de 07/12 (8 h), com a automacao@ rodando.
+- PARADA_RES (só na principal): se a vez da tarefa parada pulou por cota/freio, fez qual tarefa (e o atraso), "nada atrasado" ou erro. Aparece no _status na linha das pastas.
