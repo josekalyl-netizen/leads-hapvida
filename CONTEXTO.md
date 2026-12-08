@@ -999,3 +999,8 @@ Correção v273 (commit neste branch):
 - Conferência das 11:13: 3 tarefas novas, todas propostas deste mês e dentro das regras. São 2 PME "Falta cadastrar" (08/12) e "Falta mover para Implantada" da 4846513 (Processado na Hapvida, Em Análise no MoviMenta). Porém essas tarefas não tinham MOTIVO nem nº no texto (regra do Kalyl: toda tarefa com motivo claro).
 - Agora "Falta cadastrar" diz o nº, que é proposta deste mês, a situação na Hapvida e que sem cadastro não conta na TV. "Falta mover" diz o nº e a situação na Hapvida × no MoviMenta.
 - TV = MoviMenta continua batendo: Mogi 3 contratos, R$ 962,67; Consolação 2 contratos, R$ 1.233,25. A Consolação era 3 porque a 4836259 virou outra promotoria (EXCLUIR).
+
+## 1.4.10 (372) — 08/12/2026 — fichas também mais rápidas na rodada normal
+- 11:26: a principal refez fichas às 10:54, 11:17 e 11:24, sempre 6 por vez. Foram ~22 hoje e faltam ~118.
+- O motivo é que a rodada normal pega as pastas a cada 30 min e com isso a "tarefa parada" (15 por vez) nunca fica atrasada.
+- Agora a rodada normal também faz até 12 fichas, quando ainda há pendentes e a rodada está com até 2 min gastos. Nos outros casos continuam 6.
