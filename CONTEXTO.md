@@ -994,3 +994,8 @@ Correção v273 (commit neste branch):
 - 1.4.7 funcionou: a principal voltou a rodar (09:19, "fez pastas") e 4 pastas foram atualizadas às 09:20.
 - Porém só 6 fichas por vez, a cada 30 a 90 min. Refazer as ~160 fichas com comprovação levaria o dia.
 - Agora, enquanto houver fichas pendentes (IMPL_PEND), a vez da tarefa parada pega as pastas a cada 20 min e faz até 15 por vez. Nas outras rodadas continuam 6.
+
+## 1.4.9 (371) — 08/12/2026 — toda tarefa com MOTIVO
+- Conferência das 11:13: 3 tarefas novas, todas propostas deste mês e dentro das regras. São 2 PME "Falta cadastrar" (08/12) e "Falta mover para Implantada" da 4846513 (Processado na Hapvida, Em Análise no MoviMenta). Porém essas tarefas não tinham MOTIVO nem nº no texto (regra do Kalyl: toda tarefa com motivo claro).
+- Agora "Falta cadastrar" diz o nº, que é proposta deste mês, a situação na Hapvida e que sem cadastro não conta na TV. "Falta mover" diz o nº e a situação na Hapvida × no MoviMenta.
+- TV = MoviMenta continua batendo: Mogi 3 contratos, R$ 962,67; Consolação 2 contratos, R$ 1.233,25. A Consolação era 3 porque a 4836259 virou outra promotoria (EXCLUIR).
