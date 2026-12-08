@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.4.10 (08/12/2026) — Fichas pendentes: até 12 também na rodada normal (com tempo). · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.11 (08/12/2026) — Duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -491,6 +491,7 @@ function rodar() {
     try { if (Date.now() - t0 < 130000) plantaoNovoLead_(props0, Date.now()); } catch (e) { props0.setProperty('PLANTAO_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); }   // 1.1.13
     passo('leads do Victor');   // 1.3.6
     try { if (Date.now() - t0 < 140000) victorRedistribuir_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_REDIST_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Leads do Victor: ' + e); }
+    try { if (Date.now() - t0 < 150000) victorLimpar_(props0, Date.now()); } catch (e) { props0.setProperty('VICTOR_LIMPA_RES', 'erro: ' + String(e.message || e).slice(0, 150)); marcarCota_(props0, e); Logger.log('Victor limpar: ' + e); }   // 1.4.11
     try { if (props0.getProperty('MM_TESTE')) movimentaTeste_(props0); } catch (e) { Logger.log('Teste MoviMenta: ' + e); }
     passo('ajuste de cards');   // 1.3.6
     try { if (Date.now() - t0 < 150000) ajusteCardsKalyl_(props0); } catch (e) { Logger.log('Ajuste de cards (Kalyl): ' + e); }
@@ -755,7 +756,7 @@ function gravarStatus_() {
     ['Base do MoviMenta (TV = MoviMenta no fechamento de novembro · conferência depois)', (props.getProperty('MM_BASE_RES') || 'ainda não leu') + (props.getProperty('MM_CONF_RES') ? ' · CONFERÊNCIA ' + props.getProperty('MM_CONF_RES') : '')],
     ['Plantão: Novo lead desde o início → plantonistas', props.getProperty('PLANTAO_RES') || 'aguardando a 1ª rodada'],   // 1.1.13
     ['Novo lead da Consolação igualado (Samia · Karoline · Gabrielly)', props.getProperty('CONSOL_IG_RES') || 'aguardando a 1ª rodada'],
-    ['Leads do Victor (desligado) → Consolação', props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada'],
+    ['Leads do Victor (desligado) → Consolação', (props.getProperty('VICTOR_REDIST_RES') || 'aguardando a 1ª rodada') + (props.getProperty('VICTOR_LIMPA_RES') ? ' · ' + props.getProperty('VICTOR_LIMPA_RES') : '')],
     ['Vendas de outra promotoria (fora das contas)', outraResumo_()],
     ['Régua única (proposta manda: Desempenho = Painel = TV = MoviMenta)', (() => { try { const R = reguaIdx_(); return `${Object.keys(R.card).length} card(s) com proposta · ${R.parados.length} pendente(s) há +7 dias sem ação (fora das contas)` + (R.multi.length ? ` · ⚠ 2+ CONTRATOS NO MESMO CARD: ${R.multi.slice(0, 12).join(' | ')}` : '') + (R.semCard.length ? ` · ⚠ DEFINIR QUAL É A EQUIPE (não conta até o Kalyl dizer): ${R.semCard.slice(0, 15).join(', ')}` : '') + (props.getProperty('REGUA_PR_RES') ? ' · PipeRun: ' + props.getProperty('REGUA_PR_RES') : ''); } catch (e) { return 'erro: ' + String(e.message || e).slice(0, 120); } })()],
     ['Aba MoviMenta (toda proposta → cadastro)', movimentaResumo_()],
@@ -8951,6 +8952,44 @@ function victorRedistribuir_(props, t0) {
   if (!cont['pendente'] && !cont['antigo ainda no Victor'] && !ficaFalta) { props.setProperty('VICTOR_REDIST', 'fim'); props.setProperty('VICTOR_FICA', '1'); }
 }
 
+/** 1.4.11 (Kalyl 08/12: "estão com muitas leads duplicadas · a maioria que veio do Victor"): na redistribuição de 04/12 o card ANTIGO
+ *  ("HISTÓRICO · …") não saiu do nome do Victor e ficou ABERTO ao lado do card novo da vendedora (173 abertos). Autorizado pelo Kalyl (08/12):
+ *  1) card antigo HISTÓRICO ainda aberto no nome do Victor → PERDIDO, com nota apontando o card novo (o card novo não muda);
+ *  2) 3 clientes já EM CONTRATO com o Victor que ganharam card novo → o card NOVO vira perdido. Uma vez só (VICTOR_LIMPA = 'fim'). */
+const VICTOR_LIMPA_NOVOS = { '66242574': '65328724', '66242577': '65972446', '66244199': '65738001' };
+function victorLimpar_(props, t0) {
+  if (props.getProperty('VICTOR_LIMPA') === 'fim' || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
+  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_VICTOR); if (!aba || aba.getLastRow() < 2) return;
+  const vid = String(props.getProperty('VICTOR_ID') || ''); if (!vid) return;
+  let feito = {}; try { feito = JSON.parse(props.getProperty('VICTOR_LIMPA_FEITOS') || '{}'); } catch (e) {}
+  const alvos = [];
+  aba.getRange(2, 1, aba.getLastRow() - 1, VICTOR_COLS.length).getValues().forEach(r => { if (/^feito/.test(String(r[8])) && r[0] !== '' && r[7] !== '') alvos.push({ id: String(r[0]), tipo: 'antigo', novo: String(r[7]) }); });
+  Object.keys(VICTOR_LIMPA_NOVOS).forEach(n => alvos.push({ id: n, tipo: 'novo', antigo: VICTOR_LIMPA_NOVOS[n] }));
+  let modelo = null, n = 0, erros = 0;
+  const cont = () => { const c = { perdido: 0, pulado: 0 }; Object.keys(feito).forEach(k => { c[feito[k] === 'perdido' ? 'perdido' : 'pulado']++; }); return c; };
+  for (const a of alvos) {
+    if (feito[a.id]) continue;
+    if (Date.now() - t0 > 90000 || n >= 40 || erros >= 3) break;
+    try {
+      const j = pr_('get', '/deals/' + a.id), d = (j && j.data && (j.data.data || j.data)) || {}; n++;
+      if (!d.id || situacaoDeal_(d) !== 'Aberta') { feito[a.id] = 'não estava aberto'; continue; }
+      if (a.tipo === 'antigo' && (String(d.owner_id) !== vid || !/^HISTÓRICO · /.test(String(d.title || '')))) { feito[a.id] = 'não é o HISTÓRICO do Victor'; continue; }
+      modelo = modelo || modeloPerda_(props, lerFotoFunil_());
+      const corpo = { status: modelo.status }; if (modelo.campo && modelo.motivo !== '') corpo[modelo.campo] = isNaN(Number(modelo.motivo)) ? modelo.motivo : Number(modelo.motivo);
+      try { pr_('put', '/deals/' + a.id, corpo); } catch (e) { if (!modelo.campo) throw e; const c2 = Object.assign({}, corpo); delete c2[modelo.campo]; pr_('put', '/deals/' + a.id, c2); }
+      const nota = a.tipo === 'antigo'
+        ? `<b>Card antigo fechado (duplicado)</b> — este lead foi redistribuído em 04/12 (Victor desligado) e o card certo é o <b>${esc_(a.novo)}</b>. Este fica só como histórico (Kalyl, 08/12).`
+        : `<b>Card fechado</b> — este cliente já estava EM CONTRATO com o Victor Brito (card ${esc_(a.antigo)}); não precisa trabalhar este card (Kalyl, 08/12).`;
+      try { pr_('post', '/notes', { deal_id: Number(a.id), text: nota }); } catch (e) {}
+      feito[a.id] = 'perdido';
+    } catch (e) { erros++; marcarCota_(props, e); Logger.log('Victor limpar ' + a.id + ': ' + e); }
+  }
+  props.setProperty('VICTOR_LIMPA_FEITOS', JSON.stringify(feito));
+  const c = cont(), falta = alvos.filter(a => !feito[a.id]).length;
+  props.setProperty('VICTOR_LIMPA_RES', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: duplicados do Victor — ${c.perdido} card(s) fechado(s) como perdido · ${c.pulado} já estavam fechados/fora · ${falta} na fila`);
+  if (!falta) props.setProperty('VICTOR_LIMPA', 'fim');
+}
+
 // ===================== v300: TV = MOVIMENTA (Kalyl 04/12: "o meu número da TV tem que ser o número do MoviMenta", Mogi e Consolação) =====================
 
 const MM_BASE_PASTA_NOME = 'MoviMenta — base exportada (TV)', ABA_MM_BASE = '_mm_base';
@@ -9924,7 +9963,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 372;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 373;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

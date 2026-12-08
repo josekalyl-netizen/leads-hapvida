@@ -1004,3 +1004,10 @@ Correção v273 (commit neste branch):
 - 11:26: a principal refez fichas às 10:54, 11:17 e 11:24, sempre 6 por vez. Foram ~22 hoje e faltam ~118.
 - O motivo é que a rodada normal pega as pastas a cada 30 min e com isso a "tarefa parada" (15 por vez) nunca fica atrasada.
 - Agora a rodada normal também faz até 12 fichas, quando ainda há pendentes e a rodada está com até 2 min gastos. Nos outros casos continuam 6.
+
+## 1.4.11 (373) — 08/12/2026 — duplicados da redistribuição do Victor
+- Kalyl 08/12: "Estão com muitas leads duplicadas · a maioria que veio do Victor".
+- Conferência (foto do funil × aba _victor_redist): dos 337 redistribuídos em 04/12, o card ANTIGO ("HISTÓRICO · …") continuou no nome do Victor. A planilha marcou "antigo transferido", mas o PipeRun não trocou o dono. Ficaram 173 cards antigos ABERTOS ao lado do card novo da vendedora (128 com os 2 abertos; 45 com o novo já perdido). Só 2 leads tinham outro card aberto fora do Victor (Guilherme).
+- Autorizado pelo Kalyl: os cards antigos HISTÓRICO ainda abertos no nome do Victor viram PERDIDOS, com nota apontando o card novo. O card novo não muda.
+- Também autorizado: 3 clientes já EM CONTRATO com o Victor ganharam card novo (66242574, 66242577, 66244199), e esses cards novos viram perdidos com nota.
+- Uma vez só, até 40 por rodada (VICTOR_LIMPA / VICTOR_LIMPA_FEITOS). Confere antes de fechar: só fecha se estiver aberto, e o antigo só se ainda for do Victor com título HISTÓRICO. Resultado na linha "Leads do Victor" do _status.
