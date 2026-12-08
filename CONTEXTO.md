@@ -1055,7 +1055,7 @@ Correção v273 (commit neste branch):
 - Agora as Gmail só cedem se a principal está há 10+ min sem conseguir a trava (PRINC_OK antigo).
 - Victor (1.4.18) terminou: 135 fechados, 178 já fechados, 27 não eram do Victor, 0 na fila.
 
-## 1.4.21 (383) — 08/12/2026 — REGRA DO KALYL: tudo sempre rodando
+## 2.1.1 (383) — 08/12/2026 — REGRA DO KALYL: tudo sempre rodando
 - Kalyl (08/12): "Isso não pode acontecer, defina como regra, tudo sempre tem que estar rodando."
 - **REGRA PERMANENTE:** toda tarefa vigiada pelo supervisor tem que ter vez garantida. Nenhuma tarefa pode depender só do "fim da rodada". Ao criar tarefa nova: pôr no SUPERVISOR **e** na lista da vez da tarefa parada (rodar(), lista `atr`).
 - Feito agora: autocorreções, TVs/painel, leitura do ASI e Planium entraram na vez da tarefa parada (antes só jornada, outra promotoria, aba MoviMenta, proposta emitida e pastas).
