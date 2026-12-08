@@ -1022,3 +1022,8 @@ Correção v273 (commit neste branch):
 - 12:41: os 7 leads (10:37–11:41) entraram na planilha com vendedora, mas o PipeRun mostrava "4320 enviados, 11 aguardando". O envio ao PipeRun (sincronizarPipeRun_) também ficava no meio da rodada, que quase nunca era alcançado.
 - Agora, logo depois da busca do começo (1.4.12), a mesma rodada envia ao PipeRun (até 60 s).
 - A limpeza dos duplicados do Victor (1.4.11) também ficava no meio da rodada e ainda não rodou.
+
+## 1.4.14 (376) — 08/12/2026 — repetidas resolvidas saem da aba MoviMenta
+- Kalyl 08/12 sobre as 9 "✅ Repetida — não vai ao MoviMenta" (4796980, 4800188, 4802868, 4804200, 4808856, 4814380, 4837660, 4845957, 4846473): "não estão mais repetidas". Na pergunta, escolheu "Já foram resolvidas".
+- Agora, toda repetida que NÃO está no MoviMenta sai da aba. Continua contando só a proposta que fica.
+- Continuam na aba: a "⏸ Segurada" e a repetida que também está no MoviMenta (essa tem tarefa).
