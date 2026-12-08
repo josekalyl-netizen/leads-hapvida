@@ -1011,3 +1011,9 @@ Correção v273 (commit neste branch):
 - Autorizado pelo Kalyl: os cards antigos HISTÓRICO ainda abertos no nome do Victor viram PERDIDOS, com nota apontando o card novo. O card novo não muda.
 - Também autorizado: 3 clientes já EM CONTRATO com o Victor ganharam card novo (66242574, 66242577, 66244199), e esses cards novos viram perdidos com nota.
 - Uma vez só, até 40 por rodada (VICTOR_LIMPA / VICTOR_LIMPA_FEITOS). Confere antes de fechar: só fecha se estiver aberto, e o antigo só se ainda for do Victor com título HISTÓRICO. Resultado na linha "Leads do Victor" do _status.
+
+## 1.4.12 (374) — 08/12/2026 — lead novo buscado no começo da rodada
+- Kalyl ~12:00: "último lead foi 9h55 da manhã". Na aba Dezembro, o último lead é de 09:55. O ritmo normal é 1 a cada 10–20 min.
+- A busca de leads (sincronizar_) ficava no meio da rodada. Rodadas que acabavam antes não buscavam (vez da tarefa parada, foto do funil) e rodadas que morriam antes também não. Com as mudanças de hoje (1.4.6–1.4.10 dão a vez à principal e às pastas), isso piorou.
+- Agora, se a última busca tem 8+ min (SYNC_TS), a rodada busca leads logo no começo (até 40 s), antes de qualquer prioridade. A busca do meio da rodada continua e também marca SYNC_TS.
+- A limpeza dos duplicados do Victor (1.4.11) fica limitada a 40 s por rodada.
