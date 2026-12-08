@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.3.22 (07/12/2026) — Fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.3.21: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.2 (07/12/2026) — Fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -2561,7 +2561,7 @@ function implLinhas_(x) {
   const b = x.c.currentBudget || {};
   add('Valor mensal total', brl_(b.total)); add('Saúde', brl_(b.total_health)); add('Odontológico', brl_(b.total_odonto)); if (Number(b.total_discount)) add('Desconto', brl_(b.total_discount));
   add('Vendedora', x.vend); add('Oportunidade no PipeRun (nº)', x.deal);
-  { const M = comprovMapas_(), nu = String(x.c.hapvidaNuOrcamento || ''), im = M.impl[nu] || {};   // 1.3.22
+  { const M = comprovMapas_(), nu = String(x.c.hapvidaNuOrcamento || ''), im = M.impl[nu] || {};   // 1.4.2
     sec('COMPROVAÇÃO — DADOS LIDOS DIRETO DO SISTEMA DA HAPVIDA (ASI)');
     add('Sistema de origem', 'ASI Hapvida (sistema da operadora) — contrato lido direto do sistema, sem digitação manual');
     add('Nº do orçamento Hapvida', nu); add('ID do orçamento no ASI', x.budgetId); add('Status atual no ASI', x.status);
@@ -2585,7 +2585,7 @@ function implLinhas_(x) {
   });
   return L;
 }
-/* 1.3.22 (Kalyl 07/12: "a diretoria não está acreditando que o número é real… inclua na ficha do contrato, a ficha deve mostrar tudo e eu anexarei a ficha"):
+/* 1.4.2 (Kalyl 07/12: "a diretoria não está acreditando que o número é real… inclua na ficha do contrato, a ficha deve mostrar tudo e eu anexarei a ficha"):
    seção COMPROVAÇÃO nas fichas (PF e PME): o que foi lido direto do sistema da operadora (ASI / Planium), datas da Hapvida, status no MoviMenta e a pasta. */
 var __COMPROV = null;
 function comprovMapas_() {
@@ -2699,7 +2699,7 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V2', '1');
   }
-  if (props.getProperty('IMPL_V3_COMPROV') !== '1') {   // 1.3.22: refaz TODAS as fichas PF uma vez (seção COMPROVAÇÃO), aos poucos (porRodada)
+  if (props.getProperty('IMPL_V3_COMPROV') !== '1') {   // 1.4.2: refaz TODAS as fichas PF uma vez (seção COMPROVAÇÃO), aos poucos (porRodada)
     Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
       aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
     props.setProperty('IMPL_V3_COMPROV', '1');
@@ -2932,7 +2932,7 @@ function propEmitidaPastas_(props, max) {
 function marcarSemDrive_(props, e) { try { if (/negado: DriveApp|denied: DriveApp/i.test(String((e && e.message) || e))) props.setProperty('SEM_DRIVE' + sufConta_(), String(Date.now())); } catch (x) {} }
 /* 1.3.15 (07/12: pastas paradas desde 00:48 — "Acesso negado: DriveApp" na kalyl0709 E na kalylsoarescorporativo): a pasta é da organização
    w3gconsultoria e as contas Gmail do revezamento não têm acesso ao Drive dela pelo script. Pastas = SÓ a conta principal (automacao@). */
-function semDrive_(props) { try { return !contaPrincipal_(); } catch (e) { return false; } }   // 1.3.21: a principal nunca fica 6 h sem Drive por 1 erro passageiro (19:44)
+function semDrive_(props) { try { return !contaPrincipal_(); } catch (e) { return false; } }   // 1.4.1: a principal nunca fica 6 h sem Drive por 1 erro passageiro (19:44)
 function implErroTxt_(e) { let c = ''; try { c = Session.getEffectiveUser().getEmail() || ''; } catch (x) {} return (Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + (c ? ' (conta ' + c + ')' : '') + ': ' + String((e && e.message) || e)).slice(0, 220); }
 function implPulou_(props, nu, motivo) { try { let m = {}; try { m = JSON.parse(props.getProperty('IMPL_PULOU') || '{}'); } catch (e) {} m[nu] = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ' ' + motivo; const ks = Object.keys(m); if (ks.length > 15) delete m[ks[0]]; props.setProperty('IMPL_PULOU', JSON.stringify(m)); } catch (e) {} }
 /** v243: alguma proposta urgente ainda sem pasta, ou com o card corrigido ainda não aplicado? */
@@ -3376,7 +3376,7 @@ function planiumPastas_(props, brutos) {
     const dImpl = r[9] instanceof Date ? Utilities.formatDate(r[9], CFG.TZ, 'dd/MM/yyyy') : String(r[9] || '');
     const bru = (brutos || {})[id], campos = bru ? planiumCampos_(bru) : null;
     const hashB = campos ? (() => { let h = 5381; const t = JSON.stringify(campos); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); })() : String((feito[id] || '').split('|')[6] || '');
-    const assin = [pre, registro, card, dImpl, r[8], r[6], hashB, 'c1', (comprovMapas_().mm[String(r[1] || '')] || '')].join('|');   // 1.3.22: c1 = ficha com comprovação if (feito[id] === assin + '|pdf' && r[13] && pdfOk[id]) return;
+    const assin = [pre, registro, card, dImpl, r[8], r[6], hashB, 'c1', (comprovMapas_().mm[String(r[1] || '')] || '')].join('|');   // 1.4.2: c1 = ficha com comprovação if (feito[id] === assin + '|pdf' && r[13] && pdfOk[id]) return;
     try {
       const pu = subU[registro] = subU[registro] || (() => { const it = pastas.pme.getFoldersByName(implNome_(registro)); return it.hasNext() ? it.next() : pastas.pme.createFolder(implNome_(registro)); })();
       const nome = implNome_(`${pre} — ${r[2]} — Prop ${r[1] || id} — ${registro}`).slice(0, 120);
