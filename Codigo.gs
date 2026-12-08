@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.4.2 (07/12/2026) — Fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.3 (07/12/2026) — Proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -442,12 +442,14 @@ function rodar() {
           { k: 'jornada', ts: 'JORNADA_ULTIMA', lim: 4 * 60, ok: props0.getProperty('JORNADA_PAUSADA') !== '1' && jornadaGasto_(props0) < CFG.JORNADA_FETCH_MAX },
           { k: 'outra', ts: 'OUTRA_ULTIMA', lim: 6 * 60, ok: !!(props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('ASI_EMAIL')) },
           { k: 'movimenta', ts: 'MM_FILA_TS', lim: 45, ok: true },   // 1.3.16: aba MoviMenta parada 71 min (no começo só cabe até 40 s)
+          { k: 'emitida', ts: 'PROP_EMIT_TS', lim: 25, ok: !semDrive_(props0) && props0.getProperty('PROP_EMIT_PEND') !== '0' },   // 1.4.3: proposta emitida / fichas paradas desde 19:17 (o passo "pastas (nome)" não era alcançado)
           { k: 'pastas', ts: 'IMPL_ULTIMA', lim: 90, ok: !!(CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) && !semDrive_(props0) }
         ].filter(x => x.ok).map(x => ({ k: x.k, atraso: (Date.now() - Number(props0.getProperty(x.ts) || 0)) / 60000 - x.lim })).filter(x => x.atraso > 0).sort((a, b) => b.atraso - a.atraso)[0];
         if (atr) { props0.setProperty('PARADA_TENT', String(Date.now())); passo('parada (prioridade): ' + atr.k);
           try { if (atr.k === 'jornada') jornadaClientes_(120, 200);
             else if (atr.k === 'outra') outraVarredura_(props0, Date.now() + 60000, true, 40);
             else if (atr.k === 'movimenta') movimentaFila_(props0, true);
+            else if (atr.k === 'emitida') { propEmitidaPastas_(props0, 40); try { implRenomearStatus_(props0, 80); props0.setProperty('IMPL_PREFIXO_TS', String(Date.now())); } catch (e) { Logger.log('Pastas (nome): ' + e); } }
             else { implantacoesDaJornada_(props0); props0.deleteProperty('IMPL_ERRO'); props0.setProperty('IMPL_ULTIMA', String(Date.now())); } }
           catch (e) { if (atr.k === 'pastas') { props0.setProperty('IMPL_ERRO', implErroTxt_(e)); marcarSemDrive_(props0, e); } else if (atr.k === 'jornada') props0.setProperty('JORNADA_ERRO', String(e.message || e).slice(0, 200)); Logger.log('Parada (' + atr.k + '): ' + e); marcarCota_(props0, e); }
           passo('fim'); props0.setProperty('ULTIMA_RODADA_OK', String(Date.now())); try { gravarStatus_(); } catch (e) {} return; } } } catch (e) { Logger.log('Tarefa parada (prioridade): ' + e); }
@@ -2925,7 +2927,8 @@ function propEmitidaPastas_(props, max) {
         feitos++; }
       ok[nu] = 1; } catch (e) { Logger.log('Proposta emitida (pasta ' + nu + '): ' + e); }
     return false; });
-  props.setProperty('PROP_EMIT_OK', JSON.stringify(ok));
+  props.setProperty('PROP_EMIT_OK', JSON.stringify(ok)); props.setProperty('PROP_EMIT_TS', String(Date.now()));
+  try { props.setProperty('PROP_EMIT_PEND', String(movimentaLerPorCab_(aba).filter(o => { const nu = txt(o['Nº proposta']); return nu && /folders\//.test(txt(o['Pasta no Drive'])) && !ok[nu]; }).length)); } catch (e) {}
   props.setProperty('PROP_EMIT_RES', Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ': ' + feitos + ' espelho(s) criado(s) agora · ' + Object.keys(ok).length + ' pasta(s) com a proposta emitida');
 }
 /** 1.3.13: conta do revezamento que levou "Acesso negado: DriveApp" fica 6 h sem as tarefas do Drive (as outras contas fazem). */
@@ -9907,7 +9910,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 364;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 365;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };

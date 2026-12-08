@@ -966,3 +966,7 @@ Correção v273 (commit neste branch):
 - O espelho "00 - Proposta emitida (espelho do sistema)" da 1.3.17 continua (não é prova — é gerado pela automação; a prova é a ficha + contrato oficial).
 
 - Correção de rótulo: 363 = 1.4.1 e 364 = 1.4.2 (eu tinha escrito 1.3.21 / 1.3.22; versaoTxt_ vira a casa do meio a cada 20).
+
+## 1.4.3 (365) — 07/12/2026 — proposta emitida com rodada própria
+- 21:09: espelhos parados em 15 desde 19:17. O passo "pastas (nome)" (que chama `propEmitidaPastas_`) fica depois de "motivo dos perdidos" (que chegou a levar 211 s) e só roda até 170 s — não era alcançado.
+- Entra na prioridade de tarefas paradas: PROP_EMIT_TS com 25+ min e ainda há pasta sem a proposta emitida (PROP_EMIT_PEND) → rodada só para `propEmitidaPastas_(40)` + nome das pastas. Só na conta principal.
