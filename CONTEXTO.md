@@ -1049,3 +1049,8 @@ Correção v273 (commit neste branch):
 - Fichas paradas desde 15:24 com "Acesso negado: DriveApp" (automacao@), mesmo depois do Kalyl liberar a conta (Drive editora ✅). Causa provável: a ficha antiga foi criada por outra conta do revezamento; quem não é dona não pode mandar para a lixeira → a rodada parava sempre no mesmo arquivo.
 - `lixoOuAntiga_`: tenta a lixeira; se não der, renomeia para "(antiga) …" e segue. Só nas 2 linhas da ficha completa.
 - Victor (1.4.18) funcionando: 17:27 — 52 fechados, 18 já fechados, 0 não eram do Victor.
+
+## 1.4.20 (382) — 08/12/2026 — contas Gmail voltam a rodar
+- Kalyl: "liguei a automação na kalyl0709, temos 4 conectadas, como está lento?". Achado: josekalyl parado em 22 min e kalyl0709 em 39 min desde ~16h — as Gmail cediam sempre a vez (PRINC_QUER > PRINC_OK), porque o gatilho da principal dispara no meio da própria rodada (~5 min). Só a principal rodava, e ela usa a vez da tarefa parada nas fichas (só ela tem Drive) → aba MoviMenta 4 h parada, autocorreções 11 h.
+- Agora as Gmail só cedem se a principal está há 10+ min sem conseguir a trava (PRINC_OK antigo).
+- Victor (1.4.18) terminou: 135 fechados, 178 já fechados, 27 não eram do Victor, 0 na fila.
