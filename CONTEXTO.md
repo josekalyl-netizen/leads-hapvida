@@ -1027,3 +1027,7 @@ Correção v273 (commit neste branch):
 - Kalyl 08/12 sobre as 9 "✅ Repetida — não vai ao MoviMenta" (4796980, 4800188, 4802868, 4804200, 4808856, 4814380, 4837660, 4845957, 4846473): "não estão mais repetidas". Na pergunta, escolheu "Já foram resolvidas".
 - Agora, toda repetida que NÃO está no MoviMenta sai da aba. Continua contando só a proposta que fica.
 - Continuam na aba: a "⏸ Segurada" e a repetida que também está no MoviMenta (essa tem tarefa).
+
+## 1.4.15 (377) — 08/12/2026 — limpeza dos duplicados do Victor no começo da rodada
+- A limpeza da 1.4.11 nunca rodou: ficava no meio da rodada, só antes de 120 s, e o começo da rodada já levava 182 s.
+- Agora roda logo depois dos leads novos, até 40 s por rodada, até terminar (VICTOR_LIMPA = 'fim'). Regras iguais às da 1.4.11.
