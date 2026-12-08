@@ -1035,3 +1035,7 @@ Correção v273 (commit neste branch):
 ## 1.4.16 (378) — 08/12/2026 — começo da rodada medido por partes
 - O passo "início" levava 182 s e não dava para saber o quê. Agora o começo grava passos separados (atualização GitHub, links das TVs, pedidos do menu, supervisor, status) — o supervisor mostra os mais lentos. Só medição, nada muda no que a rodada faz.
 - Achado (não corrigido, depende do Kalyl): existem duas funções `autoImplantar_` (autocorreção "mover p/ Implantado", de v210, e links das TVs, de v216). A segunda substitui a primeira: desde v216 a autocorreção "movidos p/ Implantado" não roda (sempre 0) e chama a API das TVs com "forçar". Corrigir = voltar a mover cards → precisa de autorização.
+
+## 1.4.17 (379) — 08/12/2026 — autocorreção "→ Implantado" volta a rodar
+- Kalyl autorizou ("pode corrigir"). A função das autocorreções foi renomeada para `autoImplantarCards_`; a `autoImplantar_` fica só para os links das TVs.
+- Volta o comportamento original: card com proposta Processada na Hapvida, em "Em contrato" (ou perdido), vai para IMPLANTADO com nota no card. Até 15 por verificação; outra promotoria fica de fora.
