@@ -1039,3 +1039,8 @@ Correção v273 (commit neste branch):
 ## 1.4.17 (379) — 08/12/2026 — autocorreção "→ Implantado" volta a rodar
 - Kalyl autorizou ("pode corrigir"). A função das autocorreções foi renomeada para `autoImplantarCards_`; a `autoImplantar_` fica só para os links das TVs.
 - Volta o comportamento original: card com proposta Processada na Hapvida, em "Em contrato" (ou perdido), vai para IMPLANTADO com nota no card. Até 15 por verificação; outra promotoria fica de fora.
+
+## 1.4.18 (380) — 08/12/2026 — duplicados do Victor: conferência corrigida
+- A 1.4.15 fez a limpeza rodar, mas 120 conferidos → 0 fechados, enquanto a foto do funil mostrava 77 desses 120 ABERTOS no nome do Victor. A conferência exigia título "HISTÓRICO · " e owner_id = VICTOR_ID; um dos dois não batia.
+- Agora: aberto = status 0; do Victor = owner_id OU responsável "Victor Brito" na foto do funil; título não é exigido. Pulados antes são conferidos de novo (VICTOR_LIMPA_FEITOS2). O resumo mostra quantos estavam fechados e quantos não eram do Victor.
+- Pela foto (15:22): dos 337 cards antigos, 142 abertos no nome do Victor, 141 perdidos, 5 ganhos, 49 fora da foto.
