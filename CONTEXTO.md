@@ -1065,3 +1065,7 @@ Correção v273 (commit neste branch):
 ## 2.1.2 (384) — 08/12/2026 — busca de leads medida por partes
 - Às 20h (2.1.1 rodando): autocorreções voltaram (19:33: 1 → Implantado, 4 vidas), leitura do ASI saiu do atraso, TVs na versão 200. Ainda atrasados: aba MoviMenta (4 h), TVs/painel, jornada, Planium.
 - Gargalo novo: "leads novos (começo)" 216–279 s (era 28 s); rodada da josekalyl morreu dentro de "sincronizar leads" (245 s). sincronizar_ agora grava o tempo de cada parte (SYNC_TEMPOS) e o supervisor mostra quando passa de 60 s. Só medição.
+
+## 2.1.3 (385) — 08/12/2026 — base do MoviMenta: 1x por hora com o mesmo arquivo
+- 20:36: aba MoviMenta voltou (20:00, ✔ do APAGAR 4814684 e EXCLUIR 4836259 processados); jornada, ASI, Planium e autocorreções em dia. Busca de leads voltou ao normal (< 60 s). Ainda atrasado: TVs/painel (3 h).
+- Rodada da principal morreu às 20:12; o passo mais lento foi "base do MoviMenta" 282 s. A base era refeita inteira a cada 10 min com o mesmo arquivo (exportação de 04/12). Agora: mesmo arquivo → no máximo 1x/hora; arquivo novo → na hora.
