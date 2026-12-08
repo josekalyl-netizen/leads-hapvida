@@ -1044,3 +1044,8 @@ Correção v273 (commit neste branch):
 - A 1.4.15 fez a limpeza rodar, mas 120 conferidos → 0 fechados, enquanto a foto do funil mostrava 77 desses 120 ABERTOS no nome do Victor. A conferência exigia título "HISTÓRICO · " e owner_id = VICTOR_ID; um dos dois não batia.
 - Agora: aberto = status 0; do Victor = owner_id OU responsável "Victor Brito" na foto do funil; título não é exigido. Pulados antes são conferidos de novo (VICTOR_LIMPA_FEITOS2). O resumo mostra quantos estavam fechados e quantos não eram do Victor.
 - Pela foto (15:22): dos 337 cards antigos, 142 abertos no nome do Victor, 141 perdidos, 5 ganhos, 49 fora da foto.
+
+## 1.4.19 (381) — 08/12/2026 — fichas: ficha antiga de outra conta não trava mais
+- Fichas paradas desde 15:24 com "Acesso negado: DriveApp" (automacao@), mesmo depois do Kalyl liberar a conta (Drive editora ✅). Causa provável: a ficha antiga foi criada por outra conta do revezamento; quem não é dona não pode mandar para a lixeira → a rodada parava sempre no mesmo arquivo.
+- `lixoOuAntiga_`: tenta a lixeira; se não der, renomeia para "(antiga) …" e segue. Só nas 2 linhas da ficha completa.
+- Victor (1.4.18) funcionando: 17:27 — 52 fechados, 18 já fechados, 0 não eram do Victor.
