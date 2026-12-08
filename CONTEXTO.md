@@ -1054,3 +1054,10 @@ Correção v273 (commit neste branch):
 - Kalyl: "liguei a automação na kalyl0709, temos 4 conectadas, como está lento?". Achado: josekalyl parado em 22 min e kalyl0709 em 39 min desde ~16h — as Gmail cediam sempre a vez (PRINC_QUER > PRINC_OK), porque o gatilho da principal dispara no meio da própria rodada (~5 min). Só a principal rodava, e ela usa a vez da tarefa parada nas fichas (só ela tem Drive) → aba MoviMenta 4 h parada, autocorreções 11 h.
 - Agora as Gmail só cedem se a principal está há 10+ min sem conseguir a trava (PRINC_OK antigo).
 - Victor (1.4.18) terminou: 135 fechados, 178 já fechados, 27 não eram do Victor, 0 na fila.
+
+## 1.4.21 (383) — 08/12/2026 — REGRA DO KALYL: tudo sempre rodando
+- Kalyl (08/12): "Isso não pode acontecer, defina como regra, tudo sempre tem que estar rodando."
+- **REGRA PERMANENTE:** toda tarefa vigiada pelo supervisor tem que ter vez garantida. Nenhuma tarefa pode depender só do "fim da rodada". Ao criar tarefa nova: pôr no SUPERVISOR **e** na lista da vez da tarefa parada (rodar(), lista `atr`).
+- Feito agora: autocorreções, TVs/painel, leitura do ASI e Planium entraram na vez da tarefa parada (antes só jornada, outra promotoria, aba MoviMenta, proposta emitida e pastas).
+- Na principal, as tarefas de Drive (pastas/emitida) alternam com as outras (PARADA_K_PRINC): nunca duas vezes seguidas se outra tarefa está atrasada.
+- Junto com a 1.4.20 (Gmail não cedem mais sempre), cada uma das 4 contas tem a sua vez a cada 20 min.
