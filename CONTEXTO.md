@@ -989,3 +989,8 @@ Correção v273 (commit neste branch):
 - 09:00: 1.4.6 aplicada (08:19), mas as pastas continuavam paradas. A principal aparecia com "última rodada 08:54", porém com as mesmas 3.903 chamadas desde 08:08 e sem nenhum diagnóstico.
 - Causa: o registro da conta acontece antes da trava. A principal disparava e não conseguia a trava (10 s), porque as rodadas das Gmail (até 4 min) ocupavam tudo. Por isso pastas/fichas (só a principal tem Drive) pararam desde 23:35 de 07/12.
 - Agora a principal marca que quer a vez (PRINC_QUER) e espera a trava até 30 s. As Gmail não começam rodada enquanto a principal quer e ainda não conseguiu (PRINC_OK), por no máximo 15 min.
+
+## 1.4.8 (370) — 08/12/2026 — fichas com comprovação mais rápido
+- 1.4.7 funcionou: a principal voltou a rodar (09:19, "fez pastas") e 4 pastas foram atualizadas às 09:20.
+- Porém só 6 fichas por vez, a cada 30 a 90 min. Refazer as ~160 fichas com comprovação levaria o dia.
+- Agora, enquanto houver fichas pendentes (IMPL_PEND), a vez da tarefa parada pega as pastas a cada 20 min e faz até 15 por vez. Nas outras rodadas continuam 6.
