@@ -970,3 +970,8 @@ Correção v273 (commit neste branch):
 ## 1.4.3 (365) — 07/12/2026 — proposta emitida com rodada própria
 - 21:09: espelhos parados em 15 desde 19:17. O passo "pastas (nome)" (que chama `propEmitidaPastas_`) fica depois de "motivo dos perdidos" (que chegou a levar 211 s) e só roda até 170 s — não era alcançado.
 - Entra na prioridade de tarefas paradas: PROP_EMIT_TS com 25+ min e ainda há pasta sem a proposta emitida (PROP_EMIT_PEND) → rodada só para `propEmitidaPastas_(40)` + nome das pastas. Só na conta principal.
+
+## 1.4.4 (366) — 07/12/2026 — fichas/pastas paradas desde 18:12
+- 21:56: proposta emitida andou (55 pastas), mas pastas/fichas paradas desde 18:12 e erro "Acesso negado: DriveApp" às 21:33 na kalyl0709.
+- Causa 1: `valoresDoOrcamento_` (leitura do ASI, roda em qualquer conta) chamava `implantacoesAsi_` direto → Gmail tentava o Drive. Agora só se `!semDrive_`.
+- Causa 2: a vez da "tarefa parada" (PARADA_TENT, 20 min) era uma só para todas as contas — as Gmail gastavam a vez (sem poder fazer pastas) e a principal quase nunca pegava. Agora é por conta (`PARADA_TENT` + sufixo).

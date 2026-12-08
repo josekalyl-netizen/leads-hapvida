@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 1.4.3 (07/12/2026) — Proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 1.4.4 (07/12/2026) — Vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -437,7 +437,7 @@ function rodar() {
     /* 1.3.13 (Kalyl 07/12: "preciso do sistema inteiro de pé"): Jornada no ASI, vendas de outra promotoria e pastas de implantação ficam no FIM
        da rodada, que fecha antes (250 s) — paradas há 19 h / 9 h / 2 h. Agora: a mais atrasada delas ganha UMA rodada inteira no começo
        (no máx. 1 a cada 20 min), como a foto do funil. As outras rodadas seguem normais. */
-    try { if (!cotaEsgotada_(props0) && Date.now() - Number(props0.getProperty('PARADA_TENT') || 0) > 20 * 60000) {
+    try { if (!cotaEsgotada_(props0) && Date.now() - Number(props0.getProperty('PARADA_TENT' + sufConta_()) || 0) > 20 * 60000) {
         const atr = [
           { k: 'jornada', ts: 'JORNADA_ULTIMA', lim: 4 * 60, ok: props0.getProperty('JORNADA_PAUSADA') !== '1' && jornadaGasto_(props0) < CFG.JORNADA_FETCH_MAX },
           { k: 'outra', ts: 'OUTRA_ULTIMA', lim: 6 * 60, ok: !!(props0.getProperty('PIPERUN_TOKEN') && props0.getProperty('ASI_EMAIL')) },
@@ -445,7 +445,8 @@ function rodar() {
           { k: 'emitida', ts: 'PROP_EMIT_TS', lim: 25, ok: !semDrive_(props0) && props0.getProperty('PROP_EMIT_PEND') !== '0' },   // 1.4.3: proposta emitida / fichas paradas desde 19:17 (o passo "pastas (nome)" não era alcançado)
           { k: 'pastas', ts: 'IMPL_ULTIMA', lim: 90, ok: !!(CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) && !semDrive_(props0) }
         ].filter(x => x.ok).map(x => ({ k: x.k, atraso: (Date.now() - Number(props0.getProperty(x.ts) || 0)) / 60000 - x.lim })).filter(x => x.atraso > 0).sort((a, b) => b.atraso - a.atraso)[0];
-        if (atr) { props0.setProperty('PARADA_TENT', String(Date.now())); passo('parada (prioridade): ' + atr.k);
+        if (atr) { props0.setProperty('PARADA_TENT' + sufConta_(), String(Date.now()));   // 1.4.4: vez por conta (a principal, única com Drive, perdia a vez para as Gmail)
+ passo('parada (prioridade): ' + atr.k);
           try { if (atr.k === 'jornada') jornadaClientes_(120, 200);
             else if (atr.k === 'outra') outraVarredura_(props0, Date.now() + 60000, true, 40);
             else if (atr.k === 'movimenta') movimentaFila_(props0, true);
@@ -4474,7 +4475,8 @@ function valoresDoOrcamento_() {
 
   const mapaTel = mapaTelDeal_(), dealDoTel = {};
   Object.keys(mapaTel).forEach(t => { dealDoTel[t] = mapaTel[t].deal; });
-  try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo) { implantacoesAsi_(props, contratos, dealDoTel); try { implRenomearStatus_(props, 80); } catch (e) { Logger.log('Pastas (status): ' + e); } } props.deleteProperty('IMPL_ERRO'); }
+  try { if (CFG.IMPLANTACAO && CFG.IMPLANTACAO.ativo && !semDrive_(props)) { implantacoesAsi_(props, contratos, dealDoTel);   // 1.4.4: Gmail sem Drive não tenta (erro 21:33 na kalyl0709)
+ try { implRenomearStatus_(props, 80); } catch (e) { Logger.log('Pastas (status): ' + e); } } props.deleteProperty('IMPL_ERRO'); }
   catch (e) { props.setProperty('IMPL_ERRO', implErroTxt_(e)); Logger.log('Implantação (Drive): ' + e); }
   const foto = {}; lerFotoFunil_().forEach(r => { foto[String(r[0])] = r; });
   let feitos = asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {};
@@ -9910,7 +9912,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 365;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 366;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
