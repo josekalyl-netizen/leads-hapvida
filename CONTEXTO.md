@@ -1017,3 +1017,8 @@ Correção v273 (commit neste branch):
 - A busca de leads (sincronizar_) ficava no meio da rodada. Rodadas que acabavam antes não buscavam (vez da tarefa parada, foto do funil) e rodadas que morriam antes também não. Com as mudanças de hoje (1.4.6–1.4.10 dão a vez à principal e às pastas), isso piorou.
 - Agora, se a última busca tem 8+ min (SYNC_TS), a rodada busca leads logo no começo (até 40 s), antes de qualquer prioridade. A busca do meio da rodada continua e também marca SYNC_TS.
 - A limpeza dos duplicados do Victor (1.4.11) fica limitada a 40 s por rodada.
+
+## 1.4.13 (375) — 08/12/2026 — card no PipeRun no começo da rodada
+- 12:41: os 7 leads (10:37–11:41) entraram na planilha com vendedora, mas o PipeRun mostrava "4320 enviados, 11 aguardando". O envio ao PipeRun (sincronizarPipeRun_) também ficava no meio da rodada, que quase nunca era alcançado.
+- Agora, logo depois da busca do começo (1.4.12), a mesma rodada envia ao PipeRun (até 60 s).
+- A limpeza dos duplicados do Victor (1.4.11) também ficava no meio da rodada e ainda não rodou.
