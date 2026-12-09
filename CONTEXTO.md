@@ -1092,3 +1092,4 @@ Correção v273 (commit neste branch):
 - 2.1.9 (09/12): RUNTIME de cada conta somado a cada passo da rodada (antes só no finally; rodada morta pelo limite de 6 min ficava 0 min).
 - 2.1.10 (09/12): sincronizar leads — tirado o SpreadsheetApp.flush() antes de ler _registros ("ler abas do mês" 270 s com abas pequenas); marca separada "ler _registros".
 - 2.1.11 (09/12): ordens do Kalyl (abrir fila, dividir Novo lead) logo após autoImplantar_ no início da rodada, com no máx. ~60 s — antes as rodadas saíam na foto/leads de prioridade sem chegar nelas.
+- 2.1.12 (09/12): conta do e-mail (CFG.CONTA_EMAIL) entrava sempre e nunca cedia (souContaEmail_ pulava vezDeOutraConta_) — josekalyl/kalyl0709 ficavam 0 min. Agora cede também; ao ceder só drena a fila de e-mails (trava de 5 s).
