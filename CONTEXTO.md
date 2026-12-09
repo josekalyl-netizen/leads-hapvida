@@ -1105,3 +1105,4 @@ Correção v273 (commit neste branch):
 
 - 2.2.2 (09/12): sem mudança de código; só gera uma versão nova do Apps Script para as TVs saírem da versão 200 (Kalyl apagou versões antigas).
 - 2.2.3 (09/12): 1264886 (PME, Wanderleia) — o MoviMenta nunca confirmou o cadastro de 04/12; Kalyl escolheu cadastrar e contar em dezembro, TV também (DATA_VENDA_FIXA 09/12 + MM_CADASTRO_MAO). Linhas "Já estava no MoviMenta" que não estão na exportação ganham aviso para procurar antes.
+- 2.2.4 (09/12): REGRA do Kalyl — proposta de mês anterior que nunca subiu no MoviMenta e implantou na Hapvida entra no mês atual já como IMPLANTADA (a API cadastra e move) e conta no MoviMenta e na TV. Data gravada uma vez em MM_TARDIA (property) e somada ao DATA_VENDA_FIXA. Excluídas pelo Kalyl (subiram) continuam fora.
