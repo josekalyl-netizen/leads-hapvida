@@ -1090,3 +1090,4 @@ Correção v273 (commit neste branch):
 
 - 2.1.8 (09/12): ordens do Kalyl (abrir fila, dividir Novo lead) rodam antes do revezamento de contas — antes ficavam depois do "cedeu a vez" e não rodavam com a principal no freio.
 - 2.1.9 (09/12): RUNTIME de cada conta somado a cada passo da rodada (antes só no finally; rodada morta pelo limite de 6 min ficava 0 min).
+- 2.1.10 (09/12): sincronizar leads — tirado o SpreadsheetApp.flush() antes de ler _registros ("ler abas do mês" 270 s com abas pequenas); marca separada "ler _registros".
