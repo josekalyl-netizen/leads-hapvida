@@ -1104,3 +1104,4 @@ Correção v273 (commit neste branch):
 - 2.2.1 (09/12): aba MoviMenta — coluna Cliente usa o nome como está no MoviMenta (base exportada _mm_base), sem números de documento; agrupamento "mesmo cliente" ignora o " / TIT ...".
 
 - 2.2.2 (09/12): sem mudança de código; só gera uma versão nova do Apps Script para as TVs saírem da versão 200 (Kalyl apagou versões antigas).
+- 2.2.3 (09/12): 1264886 (PME, Wanderleia) — o MoviMenta nunca confirmou o cadastro de 04/12; Kalyl escolheu cadastrar e contar em dezembro, TV também (DATA_VENDA_FIXA 09/12 + MM_CADASTRO_MAO). Linhas "Já estava no MoviMenta" que não estão na exportação ganham aviso para procurar antes.
