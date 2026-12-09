@@ -1097,3 +1097,4 @@ Correção v273 (commit neste branch):
 - 2.1.14 (09/12): rodada da kalyl0709 morreu em "painéis (início)" (12:20); passo separado "painéis (início): TVs" para saber se trava no painelEquipes_ ou no tvAtualizarCache_.
 - 2.1.15 (09/12): vez da tarefa parada — principal em economia também faz tvs e movimenta (antes só pastas/emitida); TVs e aba MoviMenta paradas 2 h com as Gmail rodando pouco.
 - 2.1.16 (09/12): tryLock das Gmail 10 s → 45 s (josekalyl com 2 min no dia: registrava e saía sem a trava).
+- 2.1.17 (09/12): aba MoviMenta — proposta de ciclo anterior com status "Excluída" no MoviMenta não vira tarefa "Falta mover para Implantada" quando implanta na Hapvida (fica ⛔ Não sobe). Caso: 4831066 (26/11, uma das 12 de out/nov que o Kalyl apagou em 07/12).
