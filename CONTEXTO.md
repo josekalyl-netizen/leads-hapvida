@@ -1074,3 +1074,8 @@ Correção v273 (commit neste branch):
 - 09/12 08:54: rodada da kalyl0709 morreu; medição da 2.1.2: leads novos 220 s, dos quais "ler abas do mês" 175 s. sincronizar_ lia Telefone e ID de TODAS as abas de mês só para achar a linha do telefone (completar vazios / colunas extras).
 - Agora só as 3 abas mais recentes. Duplicado/repetido continua garantido pelo _registros (todos os IDs e telefones, lido inteiro como antes).
 - Também visto: principal em 🛑 freio (17.891/20.000 chamadas em 24h) → pulou a vez das pastas (7 h paradas). As Gmail estão com 1–5 mil.
+
+## 2.1.5 (387) — 09/12/2026 — principal guarda a cota para o Drive
+- 09/12 09:00: principal em 🛑 freio (17.891/20.000 chamadas em 24h), Gmail com 1.400–5.000. A vez da tarefa parada da principal "pulou (freio de cota)" → pastas/fichas paradas 7 h (só ela tem Drive).
+- Regra nova: principal com 50%+ da cota gasta e alguma Gmail rodando nos últimos 20 min → faz só leads (começo) e a vez das tarefas de Drive (pastas/emitida), mesmo com freio (não com cota recusada pelo Google). Pula a foto do funil e o resto da rodada — as Gmail fazem.
+- Conferência MoviMenta (09/12 09:13): TV = MoviMenta ✅ (Mogi 4 · R$ 1.495,98 | Consolação 6 · R$ 3.871,11). ✔ do APAGAR 4814684 virou "OK no MoviMenta" (não conta: mês anterior). Tarefas novas: Cancelar 4797775, 4811744, 4826781 (canceladas na Hapvida); mover para Implantada 4831066 (Processado na Hapvida, "Excluída pelo Kalyl" no MoviMenta); 1273536 nova (Mogi, falta plano; nome do cliente aparece como nº do card).
