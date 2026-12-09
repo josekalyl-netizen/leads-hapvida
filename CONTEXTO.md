@@ -1102,3 +1102,5 @@ Correção v273 (commit neste branch):
 - 2.1.19 (09/12): migração PipeRun → CRM do MoviMenta (fase de teste). hubEspelhar_ (fim de sincronizarPipeRun_) cria no MoviMenta (POST /leads) cópia de todo lead novo que virou card no PipeRun. Liga só com HUB_URL, HUB_TOKEN, HUB_EQUIPES {"Mogi":"id",...} nas propriedades; só leads depois de HUB_DESDE; controle na aba oculta _hub_espelho (sem nome/telefone); timeout não reenvia. HUB_MODO=desligado desliga. Quando o Kalyl disser "100% MoviMenta": parar o PipeRun e usar só o MoviMenta.
 - 2.1.20 (09/12): par repetido em que só uma está no MoviMenta e a outra já implantou na Hapvida → tarefa "mover para IMPLANTADA" no registro que existe (caso Anderson 4785672/4800250; Kalyl autorizou, mexe em novembro). Feito ✔ grava Implantada.
 - 2.2.1 (09/12): aba MoviMenta — coluna Cliente usa o nome como está no MoviMenta (base exportada _mm_base), sem números de documento; agrupamento "mesmo cliente" ignora o " / TIT ...".
+
+- 2.2.2 (09/12): sem mudança de código; só gera uma versão nova do Apps Script para as TVs saírem da versão 200 (Kalyl apagou versões antigas).
