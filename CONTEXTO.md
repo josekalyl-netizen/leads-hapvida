@@ -1109,3 +1109,6 @@ Correção v273 (commit neste branch):
 
 ## 2.2.5 (09/12)
 - Aba MoviMenta ficava 45–60 min parada (supervisor cobra 30): na vez da tarefa parada o limite dela era 45 min e cada conta só tentava a cada 20 min. Agora limite 25 min e tentativa a cada 10 min por conta (regra "tudo sempre tem que estar rodando").
+
+## 2.2.6 (09/12)
+- Vez da tarefa parada: escolhe pelo atraso proporcional ao prazo (atraso/limite), não pelos minutos. Antes jornada/ASI (prazo de horas) sempre ganhavam e a aba MoviMenta ficava 55 min parada.
