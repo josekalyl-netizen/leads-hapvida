@@ -1069,3 +1069,8 @@ Correção v273 (commit neste branch):
 ## 2.1.3 (385) — 08/12/2026 — base do MoviMenta: 1x por hora com o mesmo arquivo
 - 20:36: aba MoviMenta voltou (20:00, ✔ do APAGAR 4814684 e EXCLUIR 4836259 processados); jornada, ASI, Planium e autocorreções em dia. Busca de leads voltou ao normal (< 60 s). Ainda atrasado: TVs/painel (3 h).
 - Rodada da principal morreu às 20:12; o passo mais lento foi "base do MoviMenta" 282 s. A base era refeita inteira a cada 10 min com o mesmo arquivo (exportação de 04/12). Agora: mesmo arquivo → no máximo 1x/hora; arquivo novo → na hora.
+
+## 2.1.4 (386) — 09/12/2026 — busca de leads: só as 3 abas de mês mais recentes
+- 09/12 08:54: rodada da kalyl0709 morreu; medição da 2.1.2: leads novos 220 s, dos quais "ler abas do mês" 175 s. sincronizar_ lia Telefone e ID de TODAS as abas de mês só para achar a linha do telefone (completar vazios / colunas extras).
+- Agora só as 3 abas mais recentes. Duplicado/repetido continua garantido pelo _registros (todos os IDs e telefones, lido inteiro como antes).
+- Também visto: principal em 🛑 freio (17.891/20.000 chamadas em 24h) → pulou a vez das pastas (7 h paradas). As Gmail estão com 1–5 mil.
