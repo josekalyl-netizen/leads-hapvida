@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 2.1.5 (09/12/2026) — Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 2.1.6 (09/12/2026) — Novo lead da Kevelin (todos) dividido igual entre Wanderleia, Elaine e Isabela (pedido do Kalyl). · 2.1.5: Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -10021,7 +10021,7 @@ function instalarGatilhoRapido() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 387;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 388;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10992,8 +10992,12 @@ function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScr
 
 /* 1.2.11 (Kalyl 07/12: "trava a fila do vitor henrique e distribua os leads novos dele parados para os vendedores da consolação"):
    fecha a fila do Vitor Henrique e passa os cards ABERTOS dele em Novo lead SÓ para quem é da Consolação com a fila aberta (quem tem menos recebe primeiro). */
-const ORDEM_KALYL = { id: '2026-12-07-vitor-henrique-fecha', abrir: [], fechar: ['Vitor Henrique Souza dos Santos'], igualarTodos: true, so: ['Vitor Henrique Souza dos Santos'], paraEquipe: 'Consolação',
-  titulo: '🔁 Novo lead do Vitor Henrique dividido entre a Consolação (fila do Vitor Henrique fechada)' };
+/* 2.1.6 (Kalyl 09/12: "muito lead da kevelin parada em mogi em novo lead, coloca para as outras 3 de mogi esses leads dela"):
+   TODOS os cards abertos da Kevelin em Novo lead → Wanderleia, Elaine e Isabela em partes iguais (rodízio, diferença máxima de 1).
+   A fila da Kevelin continua aberta (não foi pedido para fechar). */
+const ORDEM_KALYL = { id: '2026-12-09-kevelin-novo-lead-mogi', abrir: [], fechar: [], igualarTodos: true, so: ['Kevelin Diniz'], paraEquipe: 'Mogi', tudo: true,
+  motivo: 'Novo lead parado da Kevelin dividido em partes iguais entre a Mogi',
+  titulo: '🔁 Novo lead da Kevelin dividido entre a Mogi (Wanderleia, Elaine, Isabela)' };
 /* 1.2.14 (Kalyl 07/12: "iguala os cards entre as três"): os cards do Vitor Henrique passados às 09:40 ficaram Samia 40 · Karoline 11 · Gabrielly 4.
    Acha esses cards (abertos em Novo lead, com a nota "fila do Vitor fechada") e iguala entre as três (diferença máxima de 1). Só troca o dono
    entre elas — mesmo funil, mesma etapa; nota no card; Vendedora atualizada só na aba do mês (_registros não muda). */
@@ -11090,7 +11094,7 @@ function ordemKalyl_(props, t0) {
   }
   if (!O.igualarTodos) { props.setProperty('ORDEM_FEITA', O.id); return null; }
   const tent = Number(props.getProperty('ORDEM_TENT') || 0) + 1; props.setProperty('ORDEM_TENT', String(tent));
-  const r = igualarNovoLeadTodos_(props, Math.max(40, 210 - (Date.now() - t0) / 1000), O.so, O.paraEquipe);
+  const r = igualarNovoLeadTodos_(props, Math.max(40, 210 - (Date.now() - t0) / 1000), O.so, O.paraEquipe, O.tudo, O.motivo);
   const txt = (O.paraEquipe ? `${r.passar} card(s) do ${(O.so || []).map(primeiroNome_).join(', ')} em Novo lead → ${O.paraEquipe} (${r.abertos.map(primeiroNome_).join(', ')}) · movidos agora: ${r.feitos}` : `${r.total} card(s) em Novo lead ÷ ${r.abertos.length} com a fila aberta = ${r.meta} cada · movidos agora: ${r.feitos}`) + (r.pulados.length ? ` · pulados: ${r.pulados.length}` : '') + (r.fim ? ' · ✅ CONCLUÍDO' : ' · continua na próxima rodada');
   props.setProperty('ORDEM_RES', (props.getProperty('ORDEM_RES') || '').split(' || ')[0] + ' || ' + txt);
   const acum = (() => { try { return JSON.parse(props.getProperty('ORDEM_ACUM') || '{}'); } catch (e) { return {}; } })();
@@ -11108,7 +11112,7 @@ function ordemKalyl_(props, t0) {
 }
 /** Todos os cards ABERTOS em Novo lead (todas as equipes) divididos igualmente entre quem está com a fila aberta. Fila fechada → fica com 0.
  *  Quem passa: os MAIS ANTIGOS de quem tem acima da meta. Quem recebe: quem está mais abaixo da meta. O card muda de funil se a equipe mudar. */
-function igualarNovoLeadTodos_(props, segMax, so, paraEquipe) {
+function igualarNovoLeadTodos_(props, segMax, so, paraEquipe, tudo, motivo) {
   let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
   const todos = CFG.FILA_ORDEM.filter(v => mapaV[v] && mapaV[v].id), abertos = filaAtiva_().grupo.filter(v => todos.indexOf(v) >= 0);
   if (!abertos.length) throw new Error('ninguém com a fila aberta');
@@ -11125,6 +11129,7 @@ function igualarNovoLeadTodos_(props, segMax, so, paraEquipe) {
   const total = todos.reduce((t, v) => t + cards[v].length, 0), base = Math.floor(total / abertos.length); let sobra = total - base * abertos.length;
   const meta = {}; todos.forEach(v => { meta[v] = 0; });
   abertos.slice().sort((a, b) => cards[b].length - cards[a].length).forEach(v => { meta[v] = base + (sobra > 0 ? 1 : 0); if (sobra > 0) sobra--; });
+  if (tudo && so && so.length) so.forEach(v => { meta[v] = 0; });   /* 2.1.6: passar TODOS os cards de quem está em "so" */
   const passar = []; todos.forEach(v => { cards[v].sort((a, b) => a.desde - b.desde); const n = cards[v].length - meta[v]; if (n > 0 && (!so || !so.length || so.indexOf(v) >= 0)) cards[v].slice(0, n).forEach(c => passar.push(Object.assign({ de: v }, c))); });
   passar.sort((a, b) => a.desde - b.desde);
   const falta = {}; abertos.forEach(v => { falta[v] = Math.max(0, meta[v] - cards[v].length); });
@@ -11152,7 +11157,7 @@ function igualarNovoLeadTodos_(props, segMax, so, paraEquipe) {
       if (corpo.pipeline_id) { if (fuV.proprio) marcarDealExtra_(props, c.id, fuV.pipeline); else { const m = dealsExtra_(props); delete m[c.id]; salvarDealsExtra_(props, m); } }
       const lr = linhaDeal[c.id]; if (lr) { const pl = ondeId[lr.id]; if (pl) pl.aba.getRange(pl.linha, pl.col).setValue(v); }   // 1.2.11: _registros só leitura (regra do Kalyl) — atualiza só a aba do mês
       falta[v]--; para[v] = (para[v] || 0) + 1; feitos++;
-      try { pr_('post', '/notes', { deal_id: Number(c.id), text: `🔁 <b>Redistribuído</b> de ${esc_(primeiroNome_(c.de))} para ${esc_(primeiroNome_(v))} (` + (destinos ? `fila do ${esc_(primeiroNome_(c.de))} fechada: Novo lead dele dividido em partes iguais entre ${esc_(paraEquipe ? 'a ' + paraEquipe : 'a fila aberta')}` : 'Novo lead dividido igualmente entre a fila aberta') + ` — pedido do Kalyl).` }); } catch (e) {}
+      try { pr_('post', '/notes', { deal_id: Number(c.id), text: `🔁 <b>Redistribuído</b> de ${esc_(primeiroNome_(c.de))} para ${esc_(primeiroNome_(v))} (` + (motivo ? esc_(motivo) : destinos ? `fila do ${esc_(primeiroNome_(c.de))} fechada: Novo lead dele dividido em partes iguais entre ${esc_(paraEquipe ? 'a ' + paraEquipe : 'a fila aberta')}` : 'Novo lead dividido igualmente entre a fila aberta') + ` — pedido do Kalyl).` }); } catch (e) {}
     } catch (e) { pulados.push(c.id + ' (erro: ' + String(e.message || e).slice(0, 60) + ')'); if (/429/.test(String(e))) { faltou++; break; } }
   }
   const depois = {}; todos.forEach(v => { depois[v] = cards[v].length - passar.filter(c => c.de === v).length + (para[v] || 0); });

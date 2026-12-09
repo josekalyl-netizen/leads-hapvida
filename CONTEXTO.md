@@ -1079,3 +1079,8 @@ Correção v273 (commit neste branch):
 - 09/12 09:00: principal em 🛑 freio (17.891/20.000 chamadas em 24h), Gmail com 1.400–5.000. A vez da tarefa parada da principal "pulou (freio de cota)" → pastas/fichas paradas 7 h (só ela tem Drive).
 - Regra nova: principal com 50%+ da cota gasta e alguma Gmail rodando nos últimos 20 min → faz só leads (começo) e a vez das tarefas de Drive (pastas/emitida), mesmo com freio (não com cota recusada pelo Google). Pula a foto do funil e o resto da rodada — as Gmail fazem.
 - Conferência MoviMenta (09/12 09:13): TV = MoviMenta ✅ (Mogi 4 · R$ 1.495,98 | Consolação 6 · R$ 3.871,11). ✔ do APAGAR 4814684 virou "OK no MoviMenta" (não conta: mês anterior). Tarefas novas: Cancelar 4797775, 4811744, 4826781 (canceladas na Hapvida); mover para Implantada 4831066 (Processado na Hapvida, "Excluída pelo Kalyl" no MoviMenta); 1273536 nova (Mogi, falta plano; nome do cliente aparece como nº do card).
+
+## 2.1.6 (09/12/2026)
+- Pedido do Kalyl: "muito lead da kevelin parada em mogi em novo lead, coloca para as outras 3 de mogi esses leads dela".
+- ORDEM_KALYL nova (id 2026-12-09-kevelin-novo-lead-mogi): todos os cards abertos da Kevelin em Novo lead vão para quem é da Mogi com a fila aberta (Wanderleia, Elaine, Isabela), em partes iguais (rodízio, diferença máxima de 1). Fila da Kevelin continua aberta.
+- igualarNovoLeadTodos_ ganhou `tudo` (passa todos os cards de quem está em `so`) e `motivo` (texto da nota no card).
