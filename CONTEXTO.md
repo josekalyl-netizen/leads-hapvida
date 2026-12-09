@@ -1087,3 +1087,5 @@ Correção v273 (commit neste branch):
 
 ## 2.1.7 (09/12/2026)
 - Pedido do Kalyl: "libera a fila do vitor henrique ele voltou". FILA_ABRIR_UMA (id 2026-12-09-vitor-volta) abre a fila dele uma vez (filaAbrirFechar_), sem mexer em card. Resultado na linha Ordem do Kalyl do _status.
+
+- 2.1.8 (09/12): ordens do Kalyl (abrir fila, dividir Novo lead) rodam antes do revezamento de contas — antes ficavam depois do "cedeu a vez" e não rodavam com a principal no freio.
