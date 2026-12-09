@@ -1084,3 +1084,6 @@ Correção v273 (commit neste branch):
 - Pedido do Kalyl: "muito lead da kevelin parada em mogi em novo lead, coloca para as outras 3 de mogi esses leads dela".
 - ORDEM_KALYL nova (id 2026-12-09-kevelin-novo-lead-mogi): todos os cards abertos da Kevelin em Novo lead vão para quem é da Mogi com a fila aberta (Wanderleia, Elaine, Isabela), em partes iguais (rodízio, diferença máxima de 1). Fila da Kevelin continua aberta.
 - igualarNovoLeadTodos_ ganhou `tudo` (passa todos os cards de quem está em `so`) e `motivo` (texto da nota no card).
+
+## 2.1.7 (09/12/2026)
+- Pedido do Kalyl: "libera a fila do vitor henrique ele voltou". FILA_ABRIR_UMA (id 2026-12-09-vitor-volta) abre a fila dele uma vez (filaAbrirFechar_), sem mexer em card. Resultado na linha Ordem do Kalyl do _status.
