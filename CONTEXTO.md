@@ -1094,3 +1094,4 @@ Correção v273 (commit neste branch):
 - 2.1.11 (09/12): ordens do Kalyl (abrir fila, dividir Novo lead) logo após autoImplantar_ no início da rodada, com no máx. ~60 s — antes as rodadas saíam na foto/leads de prioridade sem chegar nelas.
 - 2.1.12 (09/12): conta do e-mail (CFG.CONTA_EMAIL) entrava sempre e nunca cedia (souContaEmail_ pulava vezDeOutraConta_) — josekalyl/kalyl0709 ficavam 0 min. Agora cede também; ao ceder só drena a fila de e-mails (trava de 5 s).
 - 2.1.13 (09/12): igualarNovoLeadTodos_ junta para "so" os cards da foto do funil (_funil: Novo lead, Aberta) — a API achou 0 da Kevelin às 11:51 com 9 na foto das 11:33; cada card é conferido no PipeRun antes de mover. Ordem da Kevelin reexecutada (id -2).
+- 2.1.14 (09/12): rodada da kalyl0709 morreu em "painéis (início)" (12:20); passo separado "painéis (início): TVs" para saber se trava no painelEquipes_ ou no tvAtualizarCache_.
