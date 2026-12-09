@@ -5324,7 +5324,7 @@ function hubEspelhar_(props, regs, planilha, tempoOk) {
     const id = String(r[0]); if (r[3] !== 'Verdadeiro' || !r[7] || ja[id]) continue;
     if (!(new Date(r[1]).getTime() >= desde)) continue;
     const L = planilha[id]; if (!L) continue;
-    const u = unidadeDe_(L.vendedora), eq = u && eqs[u.nome]; if (!eq) { semEq++; continue; }
+    const u = unidadeDe_(L.vendedora) || { nome: '' }, eq = eqs[u.nome] || eqs['*']; if (!eq) { semEq++; continue; }   /* "*" = uma equipe só para tudo (homologação: o MoviMenta distribui entre os vendedores de lá) */
     const fichaOrig = (L.ficha || []).find(([k]) => /origem/i.test(k));
     const dados = { id_origem: id, card_piperun: String(r[7]), vendedora_piperun: L.vendedora || '', email: String(L.email || '').trim(), cidade: L.cidade || '',
       temperatura: L.temperatura || '', contratacao: L.pj ? 'PJ' : 'PF', recebido_em: L.recebido instanceof Date ? Utilities.formatDate(L.recebido, CFG.TZ, 'dd/MM/yyyy HH:mm') : '' };
