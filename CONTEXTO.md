@@ -1128,3 +1128,5 @@ Correção v273 (commit neste branch):
 - 2.2.17 (10/12): valor mínimo — cards da importação manual vão na frente da fila; com mais de 50 pendentes a vez da tarefa parada vem a cada 15 min (era 45).
 
 - 2.2.18 (10/12, Kalyl: "toda tarefa parada precisa rodar e ficar em dia"): na principal em economia a vez da tarefa parada vale para todas menos a jornada, e vem a cada rodada (4 min, era 10).
+
+- 2.2.19 (10/12, Kalyl: "não tem como mover para implantado se não está cadastrado"): tarefa da 1264886 em dois passos — cadastrar (Em Análise) e depois mover para Implantada (vigência 09/12). O ✔ marcado antes foi desmarcado na planilha.
