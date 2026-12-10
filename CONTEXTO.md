@@ -1117,3 +1117,4 @@ Correção v273 (commit neste branch):
 - 2.2.8 (10/12): importManual_ — aba oculta _import_manual (Telefone, Nome, Cidade, UF; sem CPF). Cria card em Novo lead (origem Projeto Hapvida) para quem não tem card, sempre para quem da fila tem menos (igual). Telefone com card: não cria nem mexe. ~60 s por rodada; linha de status própria.
 - 2.2.9 (10/12): importManual_ — um para cada, e no empate vai para quem tem menos leads na fila (resumoFila_), depois a ordem da fila.
 - 2.2.10 (10/12): importManual_ fazia 1 escrita na aba por card (planilha lenta → ~17 s por card). Agora guarda cada resultado em IMPORT_BUF (Propriedades) e grava a aba uma vez no fim; rodada que morre é recuperada pelo IMPORT_BUF.
+- 2.2.11 (10/12): importManual_ contava os 60 s desde o início; com a planilha lenta a leitura do funil/fila já passava disso e a rodada não criava card. Agora os 60 s contam depois da leitura.
