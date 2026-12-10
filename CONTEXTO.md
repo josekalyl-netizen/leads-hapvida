@@ -1114,3 +1114,4 @@ Correção v273 (commit neste branch):
 - Vez da tarefa parada: escolhe pelo atraso proporcional ao prazo (atraso/limite), não pelos minutos. Antes jornada/ASI (prazo de horas) sempre ganhavam e a aba MoviMenta ficava 55 min parada.
 
 - 2.2.7 (10/12): "ler abas do mês" levou 198 s; as abas não têm fórmula nem formatação condicional. Marcas de tempo separadas (lista de abas e cada aba) para achar o que espera.
+- 2.2.8 (10/12): importManual_ — aba oculta _import_manual (Telefone, Nome, Cidade, UF; sem CPF). Cria card em Novo lead (origem Projeto Hapvida) para quem não tem card, sempre para quem da fila tem menos (igual). Telefone com card: não cria nem mexe. ~60 s por rodada; linha de status própria.
