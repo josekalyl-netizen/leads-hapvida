@@ -1136,3 +1136,5 @@ Correção v273 (commit neste branch):
 - 2.3.1 (10/12, Kalyl: "você tem acesso ao sistema e não tem o plano? é impossível"): plano da PME passa a vir dos dados brutos do Planium (campos plano/produto com nome de plano), não só do OCR do contrato. Grava em MM_CONTRATO se ainda não houver plano válido.
 
 - 2.3.2 (10/12): na vez da tarefa parada, a que está parada há 1 h+ (max(60, prazo)) passa na frente de tudo (Planium ficou 80 min sem vez porque o valor mínimo, prazo 15 min, sempre ganhava). Obs.: a versão anterior é 2.3.1 (não 2.2.21).
+
+- 2.3.3 (10/12): 1264886 continuava bloqueada pela marca de "já enviada" do envio sem confirmação de 04/12. Para propostas com ordem do Kalyl (MM_CADASTRO_MAO), marca anterior a 10/12 17h não bloqueia mais; limpeza única MM_RECAD_V2.
