@@ -1132,3 +1132,5 @@ Correção v273 (commit neste branch):
 - 2.2.19 (10/12, Kalyl: "não tem como mover para implantado se não está cadastrado"): tarefa da 1264886 em dois passos — cadastrar (Em Análise) e depois mover para Implantada (vigência 09/12). O ✔ marcado antes foi desmarcado na planilha.
 
 - 2.2.20 (10/12, Kalyl: "você tem que cadastrar, não eu; se não tiver informação me pede"): propostas em MM_CADASTRO_MAO (1264886) viram "Falta cadastrar" e a API cadastra e move para Implantada. Memória antiga (postados/status do ✔) apagada uma vez (MM_RECAD_V1). OK só com confirmação da API ou da exportação.
+
+- 2.2.21 (10/12, Kalyl: "você tem acesso ao sistema e não tem o plano? é impossível"): plano da PME passa a vir dos dados brutos do Planium (campos plano/produto com nome de plano), não só do OCR do contrato. Grava em MM_CONTRATO se ainda não houver plano válido.
