@@ -1119,3 +1119,4 @@ Correção v273 (commit neste branch):
 - 2.2.10 (10/12): importManual_ fazia 1 escrita na aba por card (planilha lenta → ~17 s por card). Agora guarda cada resultado em IMPORT_BUF (Propriedades) e grava a aba uma vez no fim; rodada que morre é recuperada pelo IMPORT_BUF.
 - 2.2.11 (10/12): importManual_ contava os 60 s desde o início; com a planilha lenta a leitura do funil/fila já passava disso e a rodada não criava card. Agora os 60 s contam depois da leitura.
 - 2.2.12 (10/12): importManual_ lia o funil inteiro e a fila em toda rodada (~230 s). Agora lê uma vez e guarda em IMPORT_PREP (telefones da lista que já têm card + contagem da fila), válido por 6 h.
+- 2.2.13 (10/12): importManual_ 60 s → 180 s por rodada enquanto houver lead pendente (pedido do Kalyl: distribuir de uma vez). Sem pendentes, não gasta tempo.
