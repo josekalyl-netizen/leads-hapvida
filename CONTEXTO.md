@@ -1124,3 +1124,5 @@ Correção v273 (commit neste branch):
 - 2.2.15 (10/12, Kalyl: "por que o supervisor não me avisou? qualquer coisa parada +1 h, avisar em horário comercial"): o e-mail do supervisor NUNCA saía — layout_ sem stats quebrava (stats.map de undefined) dentro de um try silencioso. layout_ com stats=[] por padrão. REGRA: tarefa parada há mais de max(60 min, prazo) → e-mail seg–sex 8h–18h, no máx. 1 por tarefa a cada 3 h.
 
 - 2.2.16 (10/12): valor mínimo e Planium entram na vez da tarefa parada também na principal em modo economia (as Gmail esgotam os 75 min/dia e essas tarefas ficavam 7 h paradas).
+
+- 2.2.17 (10/12): valor mínimo — cards da importação manual vão na frente da fila; com mais de 50 pendentes a vez da tarefa parada vem a cada 15 min (era 45).
