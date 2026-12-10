@@ -1130,3 +1130,5 @@ Correção v273 (commit neste branch):
 - 2.2.18 (10/12, Kalyl: "toda tarefa parada precisa rodar e ficar em dia"): na principal em economia a vez da tarefa parada vale para todas menos a jornada, e vem a cada rodada (4 min, era 10).
 
 - 2.2.19 (10/12, Kalyl: "não tem como mover para implantado se não está cadastrado"): tarefa da 1264886 em dois passos — cadastrar (Em Análise) e depois mover para Implantada (vigência 09/12). O ✔ marcado antes foi desmarcado na planilha.
+
+- 2.2.20 (10/12, Kalyl: "você tem que cadastrar, não eu; se não tiver informação me pede"): propostas em MM_CADASTRO_MAO (1264886) viram "Falta cadastrar" e a API cadastra e move para Implantada. Memória antiga (postados/status do ✔) apagada uma vez (MM_RECAD_V1). OK só com confirmação da API ou da exportação.
