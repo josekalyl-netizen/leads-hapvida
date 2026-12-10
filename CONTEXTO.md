@@ -1112,3 +1112,5 @@ Correção v273 (commit neste branch):
 
 ## 2.2.6 (09/12)
 - Vez da tarefa parada: escolhe pelo atraso proporcional ao prazo (atraso/limite), não pelos minutos. Antes jornada/ASI (prazo de horas) sempre ganhavam e a aba MoviMenta ficava 55 min parada.
+
+- 2.2.7 (10/12): "ler abas do mês" levou 198 s; as abas não têm fórmula nem formatação condicional. Marcas de tempo separadas (lista de abas e cada aba) para achar o que espera.
