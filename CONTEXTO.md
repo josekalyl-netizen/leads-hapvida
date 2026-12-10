@@ -1126,3 +1126,5 @@ Correção v273 (commit neste branch):
 - 2.2.16 (10/12): valor mínimo e Planium entram na vez da tarefa parada também na principal em modo economia (as Gmail esgotam os 75 min/dia e essas tarefas ficavam 7 h paradas).
 
 - 2.2.17 (10/12): valor mínimo — cards da importação manual vão na frente da fila; com mais de 50 pendentes a vez da tarefa parada vem a cada 15 min (era 45).
+
+- 2.2.18 (10/12, Kalyl: "toda tarefa parada precisa rodar e ficar em dia"): na principal em economia a vez da tarefa parada vale para todas menos a jornada, e vem a cada rodada (4 min, era 10).
