@@ -1154,3 +1154,5 @@ Correção v273 (commit neste branch):
 - 2.3.10 (11/12): supervisor 12:46 com aba MoviMenta 59 min, Planium 76 min e jornada 4 h. A vez da tarefa parada fazia 1 por rodada; agora faz a 1ª e, até 120 s de rodada, as próximas atrasadas (menos jornada/auditoria). Ordem por rel (atraso÷prazo) agora calculada.
 
 - 2.3.11 (11/12): "leads novos" lia Out/Nov/Dez em toda rodada (Novembro 84 s) e as tarefas paradas ficavam sem tempo (valor 72 min, aba MoviMenta 55 min). Agora lê a aba mais recente sempre e as antigas só se algum lead novo/atualizado foi criado naquele mês.
+
+- 2.3.12 (11/12, Kalyl): férias — fila da Elaine fecha 11/12 18h e a da Wanderleia 17/12 18h (FILA_AGENDADA, entrada em FILA_FECHADOS com "desde" no futuro, sem "ate"). Voltam só quando o Kalyl mandar (menu ▶ ABRIR fila).
