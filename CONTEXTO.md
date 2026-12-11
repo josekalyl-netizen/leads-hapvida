@@ -1140,3 +1140,5 @@ Correção v273 (commit neste branch):
 - 2.3.3 (10/12): 1264886 continuava bloqueada pela marca de "já enviada" do envio sem confirmação de 04/12. Para propostas com ordem do Kalyl (MM_CADASTRO_MAO), marca anterior a 10/12 17h não bloqueia mais; limpeza única MM_RECAD_V2.
 
 - 2.3.4 (11/12): Auditoria interna ficou 5 h parada. A diária das 6h marcava o dia e desistia quando a trava estava ocupada (rodada longa), e a periódica pulava 5h–6h. Agora, trava ocupada não gasta a vez (a próxima chamada tenta de novo) e a periódica só pula nesse horário se a auditoria rodou há menos de 4 h.
+
+- 2.3.5 (11/12): 1049910 e 1299153 ficaram com "faltam dados: plano". A leitura do contrato PME (OCR) só rodava nos primeiros 60/190 s da rodada e, com o início levando ~230 s, nunca rodava. Agora movimentaEnviar_ lê o contrato das PMEs sem plano antes de cadastrar, e mmCorpo_ usa o plano do contrato (MM_CONTRATO). Se o PDF não está na pasta, fica marcado semPdf.
