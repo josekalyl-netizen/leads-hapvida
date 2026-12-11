@@ -1160,3 +1160,5 @@ Correção v273 (commit neste branch):
 - 2.3.13 (11/12): TV das equipes troca sozinha para a tela do DESAFIO de 14/12 00h a 20/12 23h59 — só o geral da equipe: vendido na semana (Projeto Hapvida, Em contrato + Implantado com data de venda na semana) × meta R$ 10.000, prêmio R$ 500. Dia 21 volta à TV normal. Constante TV_DESAFIO.
 
 - 2.3.14 (11/12): 1264886 — o MoviMenta respondeu que o nº já existe (envio de 11/12 entrou sem devolver ID). A aba deixa de dizer "a automação cadastra sozinha" e vira tarefa de MOVER para Implantada (ou colar o link). Não reenvia, para não duplicar.
+
+- 2.3.15 (11/12): Kalyl procurou a 1264886 de novo (Em andamento e Implantadas): não está. Libera 1 nova tentativa (MM_RECAD_V4). "Já existe" não vale mais quando a resposta fala em "não cadastrada / inválido / obrigatório" (era erro de dado). A anotação guarda a resposta exata do MoviMenta.
