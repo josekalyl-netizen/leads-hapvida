@@ -1144,3 +1144,5 @@ Correção v273 (commit neste branch):
 - 2.3.5 (11/12): 1049910 e 1299153 ficaram com "faltam dados: plano". A leitura do contrato PME (OCR) só rodava nos primeiros 60/190 s da rodada e, com o início levando ~230 s, nunca rodava. Agora movimentaEnviar_ lê o contrato das PMEs sem plano antes de cadastrar, e mmCorpo_ usa o plano do contrato (MM_CONTRATO). Se o PDF não está na pasta, fica marcado semPdf.
 
 - 2.3.6 (11/12): Kalyl conferiu no MoviMenta que a 1264886 não existe lá. Limpeza única (MM_RECAD_V3) apaga a marca de envio dela; a automação cadastra e move para Implantada.
+
+- 2.3.7 (11/12): aba MoviMenta mostra por que a PME está sem plano (contrato ausente na pasta, ou lido sem o nome do plano).
