@@ -1148,3 +1148,5 @@ Correção v273 (commit neste branch):
 - 2.3.7 (11/12): aba MoviMenta mostra por que a PME está sem plano (contrato ausente na pasta, ou lido sem o nome do plano).
 
 - 2.3.8 (11/12): auditoria interna parada 6 h — entra na vez da tarefa parada da rodada (prazo 4 h), sem pegar/soltar a trava da rodada.
+
+- 2.3.9 (11/12): o status completo no começo da rodada levou 1423 s (09:11–09:35) e travou as 4 contas; agora o começo grava só as 3 primeiras linhas (gravarStatusLeve_). O completo continua no fim da rodada.
