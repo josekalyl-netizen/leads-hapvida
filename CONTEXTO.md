@@ -1146,3 +1146,5 @@ Correção v273 (commit neste branch):
 - 2.3.6 (11/12): Kalyl conferiu no MoviMenta que a 1264886 não existe lá. Limpeza única (MM_RECAD_V3) apaga a marca de envio dela; a automação cadastra e move para Implantada.
 
 - 2.3.7 (11/12): aba MoviMenta mostra por que a PME está sem plano (contrato ausente na pasta, ou lido sem o nome do plano).
+
+- 2.3.8 (11/12): auditoria interna parada 6 h — entra na vez da tarefa parada da rodada (prazo 4 h), sem pegar/soltar a trava da rodada.
