@@ -1158,3 +1158,5 @@ Correção v273 (commit neste branch):
 - 2.3.12 (11/12, Kalyl): férias — fila da Elaine fecha 11/12 18h e a da Wanderleia 17/12 18h (FILA_AGENDADA, entrada em FILA_FECHADOS com "desde" no futuro, sem "ate"). Voltam só quando o Kalyl mandar (menu ▶ ABRIR fila).
 
 - 2.3.13 (11/12): TV das equipes troca sozinha para a tela do DESAFIO de 14/12 00h a 20/12 23h59 — só o geral da equipe: vendido na semana (Projeto Hapvida, Em contrato + Implantado com data de venda na semana) × meta R$ 10.000, prêmio R$ 500. Dia 21 volta à TV normal. Constante TV_DESAFIO.
+
+- 2.3.14 (11/12): 1264886 — o MoviMenta respondeu que o nº já existe (envio de 11/12 entrou sem devolver ID). A aba deixa de dizer "a automação cadastra sozinha" e vira tarefa de MOVER para Implantada (ou colar o link). Não reenvia, para não duplicar.
