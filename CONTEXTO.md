@@ -1166,3 +1166,5 @@ Correção v273 (commit neste branch):
 - 2.3.16 (11/12): 1264886 entra em MM_URGENTE (tenta cadastrar no começo da próxima rodada, sem esperar a aba MoviMenta) e o resultado com a resposta exata do MoviMenta aparece no _status (🧪 último teste).
 
 - 2.3.17 (11/12): 1264886 — o MoviMenta respondeu erro 500 às 08:53 e às 19:00 (só nela). O plano ia com 3 nomes colados e "NÚMERO DO REGISTRO". Agora o cadastro manda só o 1º plano, limpo (até 120 letras). Nova tentativa (MM_RECAD_V5).
+
+- 2.3.18 (11/12): o aviso "já existe no MoviMenta — não cadastra de novo" era a TRAVA DA AUTOMAÇÃO (enviou antes e o MoviMenta deu erro 500), não resposta do MoviMenta. Texto corrigido: "já foi enviada em dd/MM HH:mm e o MoviMenta não confirmou". 1264886: as 3 recusas foram erro 500 (08:53, 19:00) + trava; 2.3.17 limpa o plano e libera nova tentativa.
