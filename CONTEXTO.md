@@ -1138,3 +1138,5 @@ Correção v273 (commit neste branch):
 - 2.3.2 (10/12): na vez da tarefa parada, a que está parada há 1 h+ (max(60, prazo)) passa na frente de tudo (Planium ficou 80 min sem vez porque o valor mínimo, prazo 15 min, sempre ganhava). Obs.: a versão anterior é 2.3.1 (não 2.2.21).
 
 - 2.3.3 (10/12): 1264886 continuava bloqueada pela marca de "já enviada" do envio sem confirmação de 04/12. Para propostas com ordem do Kalyl (MM_CADASTRO_MAO), marca anterior a 10/12 17h não bloqueia mais; limpeza única MM_RECAD_V2.
+
+- 2.3.4 (11/12): Auditoria interna ficou 5 h parada. A diária das 6h marcava o dia e desistia quando a trava estava ocupada (rodada longa), e a periódica pulava 5h–6h. Agora, trava ocupada não gasta a vez (a próxima chamada tenta de novo) e a periódica só pula nesse horário se a auditoria rodou há menos de 4 h.
