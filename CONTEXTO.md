@@ -1162,3 +1162,5 @@ Correção v273 (commit neste branch):
 - 2.3.14 (11/12): 1264886 — o MoviMenta respondeu que o nº já existe (envio de 11/12 entrou sem devolver ID). A aba deixa de dizer "a automação cadastra sozinha" e vira tarefa de MOVER para Implantada (ou colar o link). Não reenvia, para não duplicar.
 
 - 2.3.15 (11/12): Kalyl procurou a 1264886 de novo (Em andamento e Implantadas): não está. Libera 1 nova tentativa (MM_RECAD_V4). "Já existe" não vale mais quando a resposta fala em "não cadastrada / inválido / obrigatório" (era erro de dado). A anotação guarda a resposta exata do MoviMenta.
+
+- 2.3.16 (11/12): 1264886 entra em MM_URGENTE (tenta cadastrar no começo da próxima rodada, sem esperar a aba MoviMenta) e o resultado com a resposta exata do MoviMenta aparece no _status (🧪 último teste).
