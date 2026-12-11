@@ -1164,3 +1164,5 @@ Correção v273 (commit neste branch):
 - 2.3.15 (11/12): Kalyl procurou a 1264886 de novo (Em andamento e Implantadas): não está. Libera 1 nova tentativa (MM_RECAD_V4). "Já existe" não vale mais quando a resposta fala em "não cadastrada / inválido / obrigatório" (era erro de dado). A anotação guarda a resposta exata do MoviMenta.
 
 - 2.3.16 (11/12): 1264886 entra em MM_URGENTE (tenta cadastrar no começo da próxima rodada, sem esperar a aba MoviMenta) e o resultado com a resposta exata do MoviMenta aparece no _status (🧪 último teste).
+
+- 2.3.17 (11/12): 1264886 — o MoviMenta respondeu erro 500 às 08:53 e às 19:00 (só nela). O plano ia com 3 nomes colados e "NÚMERO DO REGISTRO". Agora o cadastro manda só o 1º plano, limpo (até 120 letras). Nova tentativa (MM_RECAD_V5).
