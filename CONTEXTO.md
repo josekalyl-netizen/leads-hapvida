@@ -1170,3 +1170,5 @@ Correção v273 (commit neste branch):
 - 2.3.18 (11/12): o aviso "já existe no MoviMenta — não cadastra de novo" era a TRAVA DA AUTOMAÇÃO (enviou antes e o MoviMenta deu erro 500), não resposta do MoviMenta. Texto corrigido: "já foi enviada em dd/MM HH:mm e o MoviMenta não confirmou". 1264886: as 3 recusas foram erro 500 (08:53, 19:00) + trava; 2.3.17 limpa o plano e libera nova tentativa.
 
 - 2.3.19 (12/12): a 1264886 foi aceita pelo MoviMenta em 11/12 20:03 (200, Em Análise, sem ID). A rodada seguinte sobrescrevia o status com "já estava/não confirmou". Agora status confirmado (Em Análise/Implantada) não é sobrescrito, e a tarefa diz: mover para Implantada (vigência 09/12).
+
+- 2.3.20 (13/12): aba MoviMenta — situação "Cancelado/Recusado" da Hapvida fica memorizada (MM_CANC_VISTO); leitura alternava com "Aguardando Pagamento" e a tarefa Falta marcar Cancelada aparecia/sumia. Só sai se virar processada/autorizada.
