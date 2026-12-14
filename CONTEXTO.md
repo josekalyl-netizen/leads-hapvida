@@ -1184,3 +1184,5 @@ Correção v273 (commit neste branch):
 - 2.4.5 (14/12): aba MoviMenta — proposta no MoviMenta sem assinatura há mais de 7 dias vira tarefa de CANCELAR (não mais APAGAR); nova coluna "Motivo" logo depois de "O que fazer", com o motivo separado do texto (MM_LAYOUT 216).
 
 - 2.4.6 (14/12): coluna Motivo preenchida também nas tarefas cujo texto não tem "MOTIVO:" (excluir outra promotoria, mover para Implantada, cancelar).
+
+- 2.4.7 (14/12): ordem do Kalyl — todos os cards do Guilherme em Novo lead divididos igualmente entre a Consolação (Samia, Gabrielly, Karoline, Vitor); o card muda de funil.
