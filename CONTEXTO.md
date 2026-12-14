@@ -1178,3 +1178,5 @@ Correção v273 (commit neste branch):
 - 2.4.2 (14/12): mmBaseAtualizar_ (TV × MoviMenta) também roda na vez da aba MoviMenta quando a última tem +2 h (MM_BASE_TS); só rodava no começo da rodada, que hoje passa de 110 s.
 
 - 2.4.3 (14/12): mmbase (MM_BASE_TS, prazo 120 min) entra na vez da tarefa parada; a 2.4.2 só rodava quando a aba MoviMenta estava atrasada.
+
+- 2.4.4 (14/12): importManual_ confere também as linhas da aba _import_manual que já têm card (jaNaLista). Caso: Camilla (66411065→66489550) e João Nery (66416178→66489578) ganharam 2º card na lista de 14/12 — cardsPorTel_ (foto do funil) não achou os cards de 10/12.
