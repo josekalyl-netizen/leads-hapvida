@@ -1174,3 +1174,5 @@ Correção v273 (commit neste branch):
 - 2.3.20 (13/12): aba MoviMenta — situação "Cancelado/Recusado" da Hapvida fica memorizada (MM_CANC_VISTO); leitura alternava com "Aguardando Pagamento" e a tarefa Falta marcar Cancelada aparecia/sumia. Só sai se virar processada/autorizada.
 
 - 2.4.1 (13/12, antes chamada 2.3.21): semente do MM_CANC_VISTO com 4797775, 4811744, 4823887, 4831638 (vistas canceladas antes da 2.3.20).
+
+- 2.4.2 (14/12): mmBaseAtualizar_ (TV × MoviMenta) também roda na vez da aba MoviMenta quando a última tem +2 h (MM_BASE_TS); só rodava no começo da rodada, que hoje passa de 110 s.
