@@ -1186,3 +1186,5 @@ Correção v273 (commit neste branch):
 - 2.4.6 (14/12): coluna Motivo preenchida também nas tarefas cujo texto não tem "MOTIVO:" (excluir outra promotoria, mover para Implantada, cancelar).
 
 - 2.4.7 (14/12): ordem do Kalyl — todos os cards do Guilherme em Novo lead divididos igualmente entre a Consolação (Samia, Gabrielly, Karoline, Vitor); o card muda de funil.
+
+- 2.4.8 (14/12): fila do Guilherme fechada junto com a divisão do Novo lead dele; só volta com ordem do Kalyl.
