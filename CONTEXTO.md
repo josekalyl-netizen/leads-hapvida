@@ -1176,3 +1176,5 @@ Correção v273 (commit neste branch):
 - 2.4.1 (13/12, antes chamada 2.3.21): semente do MM_CANC_VISTO com 4797775, 4811744, 4823887, 4831638 (vistas canceladas antes da 2.3.20).
 
 - 2.4.2 (14/12): mmBaseAtualizar_ (TV × MoviMenta) também roda na vez da aba MoviMenta quando a última tem +2 h (MM_BASE_TS); só rodava no começo da rodada, que hoje passa de 110 s.
+
+- 2.4.3 (14/12): mmbase (MM_BASE_TS, prazo 120 min) entra na vez da tarefa parada; a 2.4.2 só rodava quando a aba MoviMenta estava atrasada.
