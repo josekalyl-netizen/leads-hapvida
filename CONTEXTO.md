@@ -1188,3 +1188,5 @@ Correção v273 (commit neste branch):
 - 2.4.7 (14/12): ordem do Kalyl — todos os cards do Guilherme em Novo lead divididos igualmente entre a Consolação (Samia, Gabrielly, Karoline, Vitor); o card muda de funil.
 
 - 2.4.8 (14/12): fila do Guilherme fechada junto com a divisão do Novo lead dele; só volta com ordem do Kalyl.
+
+- 2.4.9 (14/12): ordem do Kalyl ampliada — Novo lead da Wanderleia também dividido igual entre a Consolação (fila dela segue fechando 17/12 18h).
