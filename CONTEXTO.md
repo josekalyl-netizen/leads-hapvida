@@ -1180,3 +1180,5 @@ Correção v273 (commit neste branch):
 - 2.4.3 (14/12): mmbase (MM_BASE_TS, prazo 120 min) entra na vez da tarefa parada; a 2.4.2 só rodava quando a aba MoviMenta estava atrasada.
 
 - 2.4.4 (14/12): importManual_ confere também as linhas da aba _import_manual que já têm card (jaNaLista). Caso: Camilla (66411065→66489550) e João Nery (66416178→66489578) ganharam 2º card na lista de 14/12 — cardsPorTel_ (foto do funil) não achou os cards de 10/12.
+
+- 2.4.5 (14/12): aba MoviMenta — proposta no MoviMenta sem assinatura há mais de 7 dias vira tarefa de CANCELAR (não mais APAGAR); nova coluna "Motivo" logo depois de "O que fazer", com o motivo separado do texto (MM_LAYOUT 216).
