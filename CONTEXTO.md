@@ -1212,3 +1212,5 @@ Correção v273 (commit neste branch):
 - 3.1.4 (15/12): DATA_VENDA_FIXA ganha 1093123 (PME Mogi, Wanderleia, R$ 575,28) com dia 15/12 — conta como venda de hoje e entra no desafio da semana (Kalyl).
 
 - 3.1.5 (15/12): IMPL_URGENTE ganha 4858964 e 4858909 (Kalyl: "faz entrar"). Enquanto houver urgente sem pasta, a tarefa das pastas vira parada após 20 min (antes 90) e ganha a vez.
+
+- 3.1.6 (15/12): 4817998 (PF, nov) marcada como outra promotoria pelo Kalyl — linha na aba _outra_promotoria (sem telefone). Propostas de outra promotoria deixam de aparecer em "DEFINIR QUAL É A EQUIPE".
