@@ -1210,3 +1210,5 @@ Correção v273 (commit neste branch):
 - 3.1.3 (15/12): MM_VEND_INFORMADA ganha 4777837 (Wanderleia) e 4814574 (Samia, venda dela de novembro) — saem do aviso "DEFINIR QUAL É A EQUIPE". 4817998 ainda aguarda o Kalyl.
 
 - 3.1.4 (15/12): DATA_VENDA_FIXA ganha 1093123 (PME Mogi, Wanderleia, R$ 575,28) com dia 15/12 — conta como venda de hoje e entra no desafio da semana (Kalyl).
+
+- 3.1.5 (15/12): IMPL_URGENTE ganha 4858964 e 4858909 (Kalyl: "faz entrar"). Enquanto houver urgente sem pasta, a tarefa das pastas vira parada após 20 min (antes 90) e ganha a vez.
