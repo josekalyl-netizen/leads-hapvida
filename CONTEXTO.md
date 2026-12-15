@@ -1190,3 +1190,5 @@ Correção v273 (commit neste branch):
 - 2.4.8 (14/12): fila do Guilherme fechada junto com a divisão do Novo lead dele; só volta com ordem do Kalyl.
 
 - 2.4.9 (14/12): ordem do Kalyl ampliada — Novo lead da Wanderleia também dividido igual entre a Consolação (fila dela segue fechando 17/12 18h).
+
+- 2.4.10 (15/12): fila do Guilherme aberta de novo (ordem do Kalyl).
