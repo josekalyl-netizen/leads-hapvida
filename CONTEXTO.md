@@ -1196,3 +1196,4 @@ Correção v273 (commit neste branch):
 - 2.4.11 (15/12): coluna "Feito? (✔)" aparecia como texto false (sem caixa). A automação agora tenta de novo bloco a bloco quando a regra única falha; caixas recolocadas à mão via API nas linhas 3–103 e ✔ marcado nas 7 que o Kalyl moveu para Implantada.
 
 - 2.4.12 (15/12): aba MoviMenta — a coluna "Feito? (✔)" estava em formato de texto, então o false era gravado como texto "false" e a caixa de seleção recusava ("Inválido"). Agora a coluna volta ao formato normal antes de gravar.
+- 2.4.13 (15/12): 1264886 — o ✔ do Kalyl na tarefa "mover para Implantada" era ignorado pela regra especial de cadastro dela; agora vale (vira Implantada; se faltar anexo, vira "Pendente anexar").
