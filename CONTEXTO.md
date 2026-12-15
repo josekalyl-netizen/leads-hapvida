@@ -1208,3 +1208,5 @@ Correção v273 (commit neste branch):
 - 3.1.2 (15/12): com a régua TV = MoviMenta (B.manda), foraPorVendedor zerava os cards feitos à mão no PipeRun (_fora_manual). Agora eles somam por cima da base. TVs refeitas 1x (TV_FORCAR_V2422).
 
 - 3.1.3 (15/12): MM_VEND_INFORMADA ganha 4777837 (Wanderleia) e 4814574 (Samia, venda dela de novembro) — saem do aviso "DEFINIR QUAL É A EQUIPE". 4817998 ainda aguarda o Kalyl.
+
+- 3.1.4 (15/12): DATA_VENDA_FIXA ganha 1093123 (PME Mogi, Wanderleia, R$ 575,28) com dia 15/12 — conta como venda de hoje e entra no desafio da semana (Kalyl).
