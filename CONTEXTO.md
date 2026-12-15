@@ -1192,3 +1192,5 @@ Correção v273 (commit neste branch):
 - 2.4.9 (14/12): ordem do Kalyl ampliada — Novo lead da Wanderleia também dividido igual entre a Consolação (fila dela segue fechando 17/12 18h).
 
 - 2.4.10 (15/12): fila do Guilherme aberta de novo (ordem do Kalyl).
+
+- 2.4.11 (15/12): coluna "Feito? (✔)" aparecia como texto false (sem caixa). A automação agora tenta de novo bloco a bloco quando a regra única falha; caixas recolocadas à mão via API nas linhas 3–103 e ✔ marcado nas 7 que o Kalyl moveu para Implantada.
