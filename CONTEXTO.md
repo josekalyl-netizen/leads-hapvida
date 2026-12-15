@@ -1205,3 +1205,4 @@ Correção v273 (commit neste branch):
 - 2.4.19 (15/12): TV do desafio — vendas FORA DO PROJETO (aba `_fora_manual`, card da vendedora em contrato/implantado) que entraram na semana também contam (vidas da `_cards_fora` quando houver). A tela agora ocupa a tela inteira (antes 1920x1080 escalado e centralizado com faixas nas laterais).
 - 2.4.20 (15/12): _status parado desde 13:51 depois da 2.4.17. Suspeita: VEZ_TS gravado na memória do script a cada etapa (57 gravações por rodada, memória perto do limite). Agora fica no CacheService (6 h), salvo 1x por rodada (status e finally); apaga VEZ_TS/VEZ_FORCADA das propriedades.
 - 2.4.21 (15/12): _status ainda parado às 14:20 com a 2.4.20. vez_() desligada (só devolve a condição de tempo original) até achar a causa.
+- 2.4.22 (15/12): com a régua TV = MoviMenta (B.manda), foraPorVendedor zerava os cards feitos à mão no PipeRun (_fora_manual). Agora eles somam por cima da base. TVs refeitas 1x (TV_FORCAR_V2422).
