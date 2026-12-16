@@ -1216,3 +1216,5 @@ Correção v273 (commit neste branch):
 - 3.1.6 (15/12): 4817998 (PF, nov) marcada como outra promotoria pelo Kalyl — linha na aba _outra_promotoria (sem telefone). Propostas de outra promotoria deixam de aparecer em "DEFINIR QUAL É A EQUIPE".
 
 - 3.1.7 (16/12): valormin entra na vaga das paradas com 30 min (antes 45, igual ao prazo do supervisor).
+
+- 3.1.8 (16/12): gravarStatus_ grava topo antes de montar o resto; STATUS_GRAVADO_TS só depois do setValues (o carimbo antecipado travava o _status).
