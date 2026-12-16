@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 3.1.9 (16/12/2026) — Relatórios por e-mail desligados: só sai aviso de problema e só para o Kalyl (EMAIL_ERRO, sem cópia). · 3.1.8: _status: grava as 3 linhas do topo antes do resto e só carimba depois de gravar (estava parado desde 11:40 com as rodadas rodando). · 3.1.7: Valor nos cards entra na vaga das paradas com 30 min (antes 45 = prazo do supervisor, ficava sempre "parada"). · 3.1.6: 4817998 marcada como outra promotoria (Kalyl); outra promotoria sai do aviso de equipe a definir. · 3.1.5: Propostas 4858964 e 4858909 urgentes (pasta + MoviMenta já); pastas com urgente pendente entram na vez da tarefa parada em 20 min. · 3.1.4: 1093123 conta com data de hoje (15/12) na TV e no desafio da semana. · 3.1.3: Propostas sem card com dona informada: 4777837 Wanderleia, 4814574 Samia. · 3.1.2: TV: cards fora da carteira do PipeRun somam por cima da base do MoviMenta · 3.1.1: vez_ desligada (volta como antes da 2.4.17) · 2.4.20: controle das etapas da rodada vai para o cache (status parado desde 13:51) · 2.4.19: desafio da semana: conta venda fora do projeto + tela cheia · 2.4.18: etapa forçada só com a rodada até 2 min · 2.4.17: supervisor vigia TODAS as etapas da rodada e força a que ficar sem tempo · 2.4.16: vendas fora do projeto voltam a rodar (vez da tarefa parada + supervisor) · 2.4.15: _cards_fora com telefone e e-mail · 2.4.14: card de venda fora da carteira (aba _cards_fora) · 2.4.13: 1264886: o ✔ de "movi para Implantada" passa a valer · 2.4.12: aba MoviMenta: coluna Feito em formato normal (o texto "false" travava a caixa) · 2.4.11: aba MoviMenta: se a caixa do Feito falhar, põe a caixa bloco a bloco · 2.4.10: fila do Guilherme aberta de novo · 2.4.9: Novo lead da Wanderleia também vai para a Consolação · 2.4.8: fila do Guilherme fechada (só volta com ordem do Kalyl) · 2.4.7: Novo lead do Guilherme (Gileade) dividido igual entre a Consolação · 2.4.6: aba MoviMenta: coluna Motivo preenchida também em excluir (outra promotoria) e mover sem "MOTIVO:" no texto · 2.4.5: aba MoviMenta: sem assinatura há 7 dias vira CANCELAR e o motivo ganha coluna própria (Motivo) · 2.4.4: Importação manual não duplica telefone que já recebeu card pela própria lista · 2.4.3: Conferência TV × MoviMenta vira tarefa própria (a cada 2 h) · 2.4.2: Conferência TV × MoviMenta volta a rodar (vez da aba MoviMenta, a cada 2 h) · 2.4.1: Canceladas de 11–13/12 ficam fixas · 2.3.20: Cancelamento da Hapvida fica fixo (tarefa CANCELAR não some sozinha) · 2.3.19: Aba MoviMenta: 1264886 aparece como cadastrada (Em Análise) → mover; não sobrescreve status confirmado · 2.3.18: Aba MoviMenta: "já existe" só quando o MoviMenta disser; envio sem confirmação aparece como tal · 2.3.17: MoviMenta: plano com vários nomes colados vira 1 só (1264886 dava erro 500) · 2.3.16: 1264886 vira urgente (tenta já na próxima rodada e mostra a resposta exata no _status) · 2.3.15: 1264886: nova tentativa no MoviMenta (Kalyl conferiu: não está) + guarda a resposta exata · 2.3.14: Aba MoviMenta: 1264886 já existe no MoviMenta → tarefa de mover, não "automação cadastra" · 2.3.13: TV: desafio da semana 14–20/12 (R$ 10 mil por equipe, prêmio R$ 500) · 2.3.12: Férias: fila da Elaine fecha 11/12 18h e da Wanderleia 17/12 18h (voltam só com ordem do Kalyl) · 2.3.11: Busca de leads só lê aba de mês antigo quando precisa (Novembro levava 84 s por rodada) · 2.3.10: Vez da tarefa parada faz várias atrasadas por rodada (enquanto houver tempo) · 2.3.9: Começo da rodada grava só o status leve (o completo levou 24 min e travou tudo) · 2.3.8: Auditoria interna entra na vez da tarefa parada (o gatilho próprio não pegava a trava) · 2.3.7: PME sem plano: a aba diz o motivo (sem PDF / lido sem plano) · 2.3.6: 1264886 liberada para cadastro (Kalyl conferiu que não está no MoviMenta) · 2.3.5: Plano da PME volta a ser lido do contrato antes de cadastrar (rodada lenta pulava a leitura) · 2.3.4: Auditoria interna não perde a vez quando a rodada ocupa a trava · 2.3.3: 1264886: some a marca antiga de "já enviada" e a automação cadastra · 2.3.2: Tarefa parada há 1 h+ passa na frente na vez da tarefa parada · 2.3.1: Plano da PME lido direto do Planium (1049910) · 2.2.20: 1264886: a automação cadastra sozinha (API, já Implantada) · 2.2.19: Tarefa da 1264886 em dois passos (cadastrar, depois mover para Implantada) · 2.2.18: Toda tarefa parada roda também na principal em economia (menos a jornada), a cada 5 min · 2.2.17: Valor nos cards: leads importados primeiro e a cada 15 min com fila grande · 2.2.16: Valor nos cards e Planium também na conta principal em economia · 2.2.15: Supervisor volta a mandar e-mail; regra: parada há +1 h avisa em horário comercial · 2.2.14: Valor nos cards na vez da tarefa parada + cards da importação recebem valor sem esperar a foto · 2.2.13: Importação manual com 180 s por rodada (Kalyl: entrar rápido) · 2.2.12: Importação manual lê o funil uma vez só · 2.2.11: Importação manual: tempo de criar cards conta depois da leitura · 2.2.10: Importação manual grava a aba uma vez só (Propriedades no meio) · 2.2.9: Importação manual: empate vai para quem tem menos na fila · 2.2.8: Leads da Hapvida por WhatsApp (aba _import_manual) divididos igual na fila · 2.2.7: Marcas de tempo por aba na leitura das abas do mês · 2.2.6: Vez da tarefa parada vai para a mais atrasada em proporção ao prazo · 2.2.5: Tudo rodando: tarefa atrasada ganha a vez a cada 10 min por conta e a aba MoviMenta entra com 25 min · 2.2.4: Regra: proposta de mês anterior que não subiu e implantou entra no mês atual já IMPLANTADA (MoviMenta e TV) · 2.2.3: 1264886: cadastrar à mão como Implantada e contar em dezembro (TV também); "Já estava no MoviMenta" sem confirmação ganha aviso · 2.2.2: TVs passam para a versão nova (Kalyl liberou espaço no histórico de versões) · 2.2.1: Aba MoviMenta usa o nome do cliente como está no MoviMenta · 2.1.20: Anderson: tarefa mover para Implantada (único registro no MoviMenta) · 2.1.19: Teste do CRM do MoviMenta: lead novo vai para PipeRun e MoviMenta (desligado até configurar) · 2.1.18: Par repetido só vira CANCELAR se as duas estão no MoviMenta · 2.1.17: Proposta de mês anterior já excluída pelo Kalyl não vira "mover para Implantada" (4831066). · 2.1.16: Contas Gmail esperam até 45 s pela vez. · 2.1.15: TVs e aba MoviMenta também na vez da principal em economia (2 h paradas). · 2.1.14: Painéis do início com passo separado para as TVs (diagnóstico). · 2.1.13: Ordem da Kevelin de novo, usando também a foto do funil (a API achou 0). · 2.1.12: Conta do e-mail também cede a vez para quem rodou menos (josekalyl e kalyl0709 voltam a rodar). · 2.1.11: Ordens do Kalyl logo no início da rodada (até ~60 s). · 2.1.10: Busca de leads sem flush antes de ler o _registros (270 s parados) e tempo separado por parte. · 2.1.9: Minutos de cada conta somados a cada passo (rodada morta não zera mais). · 2.1.8: Ordens do Kalyl rodam antes do revezamento (não esperam a vez da conta). · 2.1.7: Fila do Vitor Henrique aberta de novo (ele voltou). · 2.1.6: Novo lead da Kevelin (todos) dividido igual entre Wanderleia, Elaine e Isabela (pedido do Kalyl). · 2.1.5: Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 3.1.10 (16/12/2026) — Limpeza: saíram ~1.250 linhas sem uso (relatórios por e-mail, aviso de lead novo, relatório semanal Hapvida, menus de teste, fila Gileade antiga). · 3.1.9: Relatórios por e-mail desligados: só sai aviso de problema e só para o Kalyl (EMAIL_ERRO, sem cópia). · 3.1.8: _status: grava as 3 linhas do topo antes do resto e só carimba depois de gravar (estava parado desde 11:40 com as rodadas rodando). · 3.1.7: Valor nos cards entra na vaga das paradas com 30 min (antes 45 = prazo do supervisor, ficava sempre "parada"). · 3.1.6: 4817998 marcada como outra promotoria (Kalyl); outra promotoria sai do aviso de equipe a definir. · 3.1.5: Propostas 4858964 e 4858909 urgentes (pasta + MoviMenta já); pastas com urgente pendente entram na vez da tarefa parada em 20 min. · 3.1.4: 1093123 conta com data de hoje (15/12) na TV e no desafio da semana. · 3.1.3: Propostas sem card com dona informada: 4777837 Wanderleia, 4814574 Samia. · 3.1.2: TV: cards fora da carteira do PipeRun somam por cima da base do MoviMenta · 3.1.1: vez_ desligada (volta como antes da 2.4.17) · 2.4.20: controle das etapas da rodada vai para o cache (status parado desde 13:51) · 2.4.19: desafio da semana: conta venda fora do projeto + tela cheia · 2.4.18: etapa forçada só com a rodada até 2 min · 2.4.17: supervisor vigia TODAS as etapas da rodada e força a que ficar sem tempo · 2.4.16: vendas fora do projeto voltam a rodar (vez da tarefa parada + supervisor) · 2.4.15: _cards_fora com telefone e e-mail · 2.4.14: card de venda fora da carteira (aba _cards_fora) · 2.4.13: 1264886: o ✔ de "movi para Implantada" passa a valer · 2.4.12: aba MoviMenta: coluna Feito em formato normal (o texto "false" travava a caixa) · 2.4.11: aba MoviMenta: se a caixa do Feito falhar, põe a caixa bloco a bloco · 2.4.10: fila do Guilherme aberta de novo · 2.4.9: Novo lead da Wanderleia também vai para a Consolação · 2.4.8: fila do Guilherme fechada (só volta com ordem do Kalyl) · 2.4.7: Novo lead do Guilherme (Gileade) dividido igual entre a Consolação · 2.4.6: aba MoviMenta: coluna Motivo preenchida também em excluir (outra promotoria) e mover sem "MOTIVO:" no texto · 2.4.5: aba MoviMenta: sem assinatura há 7 dias vira CANCELAR e o motivo ganha coluna própria (Motivo) · 2.4.4: Importação manual não duplica telefone que já recebeu card pela própria lista · 2.4.3: Conferência TV × MoviMenta vira tarefa própria (a cada 2 h) · 2.4.2: Conferência TV × MoviMenta volta a rodar (vez da aba MoviMenta, a cada 2 h) · 2.4.1: Canceladas de 11–13/12 ficam fixas · 2.3.20: Cancelamento da Hapvida fica fixo (tarefa CANCELAR não some sozinha) · 2.3.19: Aba MoviMenta: 1264886 aparece como cadastrada (Em Análise) → mover; não sobrescreve status confirmado · 2.3.18: Aba MoviMenta: "já existe" só quando o MoviMenta disser; envio sem confirmação aparece como tal · 2.3.17: MoviMenta: plano com vários nomes colados vira 1 só (1264886 dava erro 500) · 2.3.16: 1264886 vira urgente (tenta já na próxima rodada e mostra a resposta exata no _status) · 2.3.15: 1264886: nova tentativa no MoviMenta (Kalyl conferiu: não está) + guarda a resposta exata · 2.3.14: Aba MoviMenta: 1264886 já existe no MoviMenta → tarefa de mover, não "automação cadastra" · 2.3.13: TV: desafio da semana 14–20/12 (R$ 10 mil por equipe, prêmio R$ 500) · 2.3.12: Férias: fila da Elaine fecha 11/12 18h e da Wanderleia 17/12 18h (voltam só com ordem do Kalyl) · 2.3.11: Busca de leads só lê aba de mês antigo quando precisa (Novembro levava 84 s por rodada) · 2.3.10: Vez da tarefa parada faz várias atrasadas por rodada (enquanto houver tempo) · 2.3.9: Começo da rodada grava só o status leve (o completo levou 24 min e travou tudo) · 2.3.8: Auditoria interna entra na vez da tarefa parada (o gatilho próprio não pegava a trava) · 2.3.7: PME sem plano: a aba diz o motivo (sem PDF / lido sem plano) · 2.3.6: 1264886 liberada para cadastro (Kalyl conferiu que não está no MoviMenta) · 2.3.5: Plano da PME volta a ser lido do contrato antes de cadastrar (rodada lenta pulava a leitura) · 2.3.4: Auditoria interna não perde a vez quando a rodada ocupa a trava · 2.3.3: 1264886: some a marca antiga de "já enviada" e a automação cadastra · 2.3.2: Tarefa parada há 1 h+ passa na frente na vez da tarefa parada · 2.3.1: Plano da PME lido direto do Planium (1049910) · 2.2.20: 1264886: a automação cadastra sozinha (API, já Implantada) · 2.2.19: Tarefa da 1264886 em dois passos (cadastrar, depois mover para Implantada) · 2.2.18: Toda tarefa parada roda também na principal em economia (menos a jornada), a cada 5 min · 2.2.17: Valor nos cards: leads importados primeiro e a cada 15 min com fila grande · 2.2.16: Valor nos cards e Planium também na conta principal em economia · 2.2.15: Supervisor volta a mandar e-mail; regra: parada há +1 h avisa em horário comercial · 2.2.14: Valor nos cards na vez da tarefa parada + cards da importação recebem valor sem esperar a foto · 2.2.13: Importação manual com 180 s por rodada (Kalyl: entrar rápido) · 2.2.12: Importação manual lê o funil uma vez só · 2.2.11: Importação manual: tempo de criar cards conta depois da leitura · 2.2.10: Importação manual grava a aba uma vez só (Propriedades no meio) · 2.2.9: Importação manual: empate vai para quem tem menos na fila · 2.2.8: Leads da Hapvida por WhatsApp (aba _import_manual) divididos igual na fila · 2.2.7: Marcas de tempo por aba na leitura das abas do mês · 2.2.6: Vez da tarefa parada vai para a mais atrasada em proporção ao prazo · 2.2.5: Tudo rodando: tarefa atrasada ganha a vez a cada 10 min por conta e a aba MoviMenta entra com 25 min · 2.2.4: Regra: proposta de mês anterior que não subiu e implantou entra no mês atual já IMPLANTADA (MoviMenta e TV) · 2.2.3: 1264886: cadastrar à mão como Implantada e contar em dezembro (TV também); "Já estava no MoviMenta" sem confirmação ganha aviso · 2.2.2: TVs passam para a versão nova (Kalyl liberou espaço no histórico de versões) · 2.2.1: Aba MoviMenta usa o nome do cliente como está no MoviMenta · 2.1.20: Anderson: tarefa mover para Implantada (único registro no MoviMenta) · 2.1.19: Teste do CRM do MoviMenta: lead novo vai para PipeRun e MoviMenta (desligado até configurar) · 2.1.18: Par repetido só vira CANCELAR se as duas estão no MoviMenta · 2.1.17: Proposta de mês anterior já excluída pelo Kalyl não vira "mover para Implantada" (4831066). · 2.1.16: Contas Gmail esperam até 45 s pela vez. · 2.1.15: TVs e aba MoviMenta também na vez da principal em economia (2 h paradas). · 2.1.14: Painéis do início com passo separado para as TVs (diagnóstico). · 2.1.13: Ordem da Kevelin de novo, usando também a foto do funil (a API achou 0). · 2.1.12: Conta do e-mail também cede a vez para quem rodou menos (josekalyl e kalyl0709 voltam a rodar). · 2.1.11: Ordens do Kalyl logo no início da rodada (até ~60 s). · 2.1.10: Busca de leads sem flush antes de ler o _registros (270 s parados) e tempo separado por parte. · 2.1.9: Minutos de cada conta somados a cada passo (rodada morta não zera mais). · 2.1.8: Ordens do Kalyl rodam antes do revezamento (não esperam a vez da conta). · 2.1.7: Fila do Vitor Henrique aberta de novo (ele voltou). · 2.1.6: Novo lead da Kevelin (todos) dividido igual entre Wanderleia, Elaine e Isabela (pedido do Kalyl). · 2.1.5: Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -138,7 +138,7 @@ const COLUNAS = ['ID', 'Recebido em', 'Nome', 'Telefone', 'E-mail', 'Cidade', 'U
   'Contratação', 'Produto', 'Segmentação', 'Acomodação', 'Abrangência', 'Coparticipação',
   'Copart. parcial', 'Status', 'Prioridade', 'Temperatura', 'Região', 'Campanha',
   'Resumo da conversa (bot)', 'Vendedora', 'Observações'];
-const COL_VENDEDORA = 25, COL_OBS = 26, COLS_DADOS = 24;
+const COLS_DADOS = 24;
 
 // ===================== MENU NA PLANILHA =====================
 
@@ -157,7 +157,6 @@ function onOpen() {
     .addItem('Qual conta está rodando a automação?', 'contaRodandoMenu')
     .addSeparator()
     .addItem('E-mail: teste de entrega (só para mim)', 'testeEntregaMenu')
-    .addItem('Enviar e-mails de teste', 'enviarTestesMenu')
     .addItem('Rodar auditoria agora', 'auditoriaMenu')
     .addSeparator()
     .addItem('PipeRun: configurar', 'configurarPipeRun')
@@ -177,12 +176,8 @@ function onOpen() {
     .addItem('Planium (propostas): configurar login do portal de vendas', 'planiumPropLoginMenu')
     .addItem('TV: links dos painéis de vendas (Mogi e Consolação)', 'tvLinksMenu')
     .addItem('TV: links de APP para o iPhone (ícone OPTAS, abre sem navegador)', 'tvLinksAppMenu')
-    .addItem('Equipes: enviar teste do e-mail de desempenho para mim', 'testarPainelEquipesMenu')
-    .addItem('Hapvida: relatório semanal de retorno dos leads — teste (só para mim)', 'relSemanalTesteMenu')
-    .addItem('Hapvida: relatório semanal de retorno dos leads — enviar agora (semana passada)', 'relSemanalAgoraMenu')
     .addItem('Equipes: salvar o desempenho de um mês (aba fixa)', 'salvarPainelMesMenu')
     .addItem('Equipes: e-mail do(a) gestor(a)', 'gestoraConsolacaoMenu')
-    .addItem('Gestores: enviar teste do aviso "+5 dias em Aguardando documentação" para mim', 'avisoAgDoc5Menu')
     .addItem('▶ RODADA EXTRA: atualizar tudo agora (funil, TV, desempenho e correções)', 'rodadaExtraAgora')
     .addItem('Autocorreções: verificar e corrigir agora', 'autoCorrecoesAgora')
     .addItem('Outra promotoria: conferir no ASI e mover agora', 'outraAgora')
@@ -191,9 +186,7 @@ function onOpen() {
     .addItem('Fora do projeto: buscar agora os cards fechados que não são Hapvida', 'foraManualAgora')
     .addItem('Equipes: escolher o funil no PipeRun', 'funilConsolacaoMenu')
     .addItem('Drive: autorizar e criar a pasta de implantações', 'autorizarDrive')
-    .addItem('PipeRun: enviar teste do relatório do funil', 'testarRelatorioFunilMenu')
     .addItem('PipeRun: colocar a ficha do lead nos cards antigos', 'fichasAntigasMenu')
-    .addItem('Desempenho da equipe (interno): enviar teste para mim', 'testarRelatorioInternoMenu')
     .addSeparator()
     .addItem('▶ ABRIR fila para retrabalho Hapvida', 'abrirFilaHapvidaMenu')
     .addItem('⏹ FECHAR fila para retrabalho Hapvida', 'fecharFilaHapvidaMenu')
@@ -274,13 +267,6 @@ function testeEntregaMenu() {
   const ok = enviar_(destinatarios_('EMAIL_ERRO'), '✅ Teste de entrega — automação de leads (' + Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm') + ')',
     layout_({ rotulo: 'W3G CONSULTORIA · AUTOMAÇÃO', titulo: 'Teste de entrega', subtitulo: 'Enviado por ' + conta, stats: [['OK', 'ENVIO']], corpo: '<p style="font-size:14px;color:#444;">Se este e-mail chegou na sua caixa de entrada (não no spam), os relatórios automáticos voltaram a ser entregues.</p>', rodape: 'Teste manual.' }));
   try { SpreadsheetApp.getUi().alert(ok ? '📧 Teste enviado de ' + conta + ' para ' + destinatarios_('EMAIL_ERRO') + '. Confira a caixa de entrada e o spam.' : '❌ Não consegui enviar (veja a aba _emails).'); } catch (e) {}
-}
-function enviarTestesMenu() {
-  const ui = SpreadsheetApp.getUi();
-  try {
-    testarEmailAviso(); testarRelatorio(); testarRelatorioMensal();
-    ui.alert('📧 3 e-mails de teste enviados para ' + destinatarios_('EMAIL_ERRO') + ' (só para você; a equipe não recebe testes).');
-  } catch (e) { ui.alert('❌ ' + e.message + '\n\nInstale a automação primeiro (opção 3) para ter leads de exemplo.'); }
 }
 
 // ===================== FUNÇÕES QUE VOCÊ RODA =====================
@@ -374,16 +360,6 @@ function instalarSemTrava_() {
   Logger.log('✅ Instalado. Leads a cada ' + CFG.INTERVALO_MIN + ' min; aviso a cada ' + janelaAviso_() + ' min; relatório às ' + CFG.HORA_RELATORIO + '.');
 }
 
-/** Testes manuais de layout — vão SÓ para EMAIL_ERRO (Kalyl), nunca para a equipe. */
-function testarEmailAviso() {
-  const aba = abasMes_().pop();
-  const ult = aba ? aba.getLastRow() : 0;
-  if (ult < 2) throw new Error('Planilha sem leads para usar no teste.');
-  const d = lerCanonica_(aba, ult, mapaColunas_(aba));
-  enviarAviso_([{ dados: d }], SpreadsheetApp.getActive().getUrl(), true);
-}
-function testarRelatorio() { enviarRelatorio_(addDias_(hojeStr_(), -1), true); }
-function testarRelatorioMensal() { enviarRelatorioMensal_(addDias_(hojeStr_(), -1), true); }
 
 /** Executada pelo gatilho a cada 5 min. */
 /* 2.4.17 (Kalyl 15/12: "isso nunca pode ocorrer, o supervisor precisa pegar antes que aconteça" — vendas fora do projeto ficaram 2 dias sem rodar
@@ -603,8 +579,6 @@ function rodar() {
     CFG.TEMPO_MAX_BUSCA_SEG = Math.max(25, Math.min(240, 230 - (Date.now() - t0) / 1000));   // 1.3.13: 270 → 230 (morria em "sincronizar leads")
     try { sincronizar_(true); props0.setProperty('SYNC_TS', String(Date.now())); } catch (e) { erro = e; }
     if (!erro) try { recuperarForaDoFluxo_(); } catch (e) { Logger.log('Recuperar leads fora do fluxo: ' + e); }
-    try { verificarRelatorio_(); } catch (e) { erro = erro || e; }
-    if (vez_('relSemanalVerificar_', Date.now() - t0 < 285000)) try { relSemanalVerificar_(); } catch (e) { Logger.log('Relatório semanal Hapvida: ' + e); }
     const props = PropertiesService.getScriptProperties();
     let criados = 0;
     passo('enviar ao PipeRun');
@@ -644,7 +618,6 @@ function rodar() {
     if (vez_('wppReenviarFalhas_', Date.now() - t0 < 285000)) try { wppReenviarFalhas_(props, t0); } catch (e) { Logger.log('WhatsApp reenvio: ' + e); }
     if (vez_('retrabRodada_', Date.now() - t0 < 285000)) try { retrabRodada_(props, t0); } catch (e) { Logger.log('Retrabalho: ' + e); }
     passo('relatório do funil / TVs / ASI / implantação / valores');
-    if (vez_('verificarRelatorioFunil_', Date.now() - t0 < 285000)) try { verificarRelatorioFunil_(); } catch (e) { Logger.log('Relatório do funil: ' + e); }
     passo('TV (cache)');   // 1.3.5
     try { if (props.getProperty('FUNIL_ULTIMA_FOTO') && Date.now() - Number(props.getProperty('TV_CACHE_TS') || 0) >= 4 * 60000 && vez_('tvAtualizarCache_', Date.now() - t0 < 240000)) tvAtualizarCache_(); } catch (e) { Logger.log('Painel TV: ' + e); }
     passo('painel das equipes');   // 1.3.5
@@ -860,110 +833,6 @@ function gravarStatus_() {
 /** Entre 23h e 6h (Brasília) nenhum e-mail sai; o fluxo de leads continua normalmente. */
 // ===================== v185: RELATÓRIO SEMANAL DE RETORNO DOS LEADS (Ettore / Hapvida) =====================
 
-const REL_SEM_DESC = { '1': 'Sem retorno', '2': 'Declinado (sem interesse)', '3': 'Declinado Comercial (valor/abrangência)', '4': 'Em negociação', '5': 'Implantação', '6': 'Fechado', 'OP': 'Fechado com outra promotoria' };
-const REL_SEM_EXPL = {
-  '1': 'Ainda sem conversa com o cliente: lead novo, tentativa de contato em andamento ou perdido porque o cliente não respondeu (telefone inválido, não atende, não retorna).',
-  '2': 'O cliente foi atendido e não quis seguir: desistiu, já tinha plano, fechou com outra operadora/corretor ou só queria tirar dúvidas.',
-  '3': 'O cliente não seguiu por condição comercial: valor acima do orçamento, cidade/região fora da área de comercialização, rede, carência ou cobertura.',
-  '4': 'Em atendimento ativo: cliente qualificado, com estudo/cotação apresentada, em follow-up ou enviando documentação.',
-  '5': 'Venda fechada em processo de implantação: proposta em contrato, aguardando pagamento ou com vigência futura (standby).',
-  '6': 'Contrato implantado na Hapvida.',
-  'OP': 'O cliente fechou na Hapvida, mas com outro corretor/promotoria (não entra no resultado da Optas).' };
-/** Feriados nacionais (fixos + Carnaval, Sexta-feira Santa e Corpus Christi) + CFG.FERIADOS_EXTRA ('yyyy-MM-dd'). */
-function feriadosBR_(ano) {
-  const pad = n => String(n).padStart(2, '0'), f = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'].map(x => ano + '-' + x);
-  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30,
-    i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433), mes = Math.floor((h + l - 7 * m + 90) / 25), dia = (h + l - 7 * m + 33 * mes + 19) % 32;
-  const pascoa = new Date(Date.UTC(ano, mes - 1, dia)), desl = n => { const x = new Date(pascoa.getTime() + n * 86400000); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); };
-  [-48, -47, -2, 60].forEach(n => f.push(desl(n)));
-  return f.concat(CFG.FERIADOS_EXTRA || []);
-}
-function relSemDiaUtil_(ymd) { const d = new Date(ymd + 'T12:00:00-03:00'), w = Number(Utilities.formatDate(d, CFG.TZ, 'u')); return w >= 1 && w <= 5 && feriadosBR_(Number(ymd.slice(0, 4))).indexOf(ymd) < 0; }
-/** Semana anterior a "ref": segunda a domingo (yyyy-MM-dd). */
-function relSemPeriodo_(ref) {
-  const r = ref || new Date(), w = Number(Utilities.formatDate(r, CFG.TZ, 'u'));
-  const seg = new Date(r.getTime() - (w - 1 + 7) * 86400000), dom = new Date(seg.getTime() + 6 * 86400000);
-  return { ini: Utilities.formatDate(seg, CFG.TZ, 'yyyy-MM-dd'), fim: Utilities.formatDate(dom, CFG.TZ, 'yyyy-MM-dd') };
-}
-function relSemDados_(ini, fim) {
-  const ss = SpreadsheetApp.getActive(), reg = ss.getSheetByName(CFG.ABA_REG), pl = leadsDaPlanilha_();
-  const dt = x => x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : (() => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(x || '').slice(0, 10); })();
-  const fa = ss.getSheetByName(ABA_FUNIL), fn = fa ? fa.getLastRow() : 0, foto = fn > 1 ? fa.getRange(2, 1, fn - 1, 9).getValues().filter(r => r[0]) : [];
-  const F = {}, porTel = {}; foto.forEach(f => { F[String(f[0])] = f; const m = String(f[1] || '').match(/\(\d{2}\)\s*[\d-]{8,10}/); const k = m ? telChave_(m[0]) : ''; if (k) (porTel[k] = porTel[k] || []).push(f); });
-  const cls = {}, pm = ss.getSheetByName(ABA_PERD_MOT); if (pm && pm.getLastRow() > 1) pm.getRange(2, 1, pm.getLastRow() - 1, 8).getValues().forEach(r => { cls[String(r[0])] = String(r[7] || '').trim().charAt(0); });
-  const st = f => { const e = semAcento_(String(f[3] || '')), sit = String(f[6] || '');
-    if (/outra\s*promotoria/.test(e)) return 'OP';
-    if (/implant|pos.?venda/.test(e)) return '6';
-    if (/perdid/i.test(sit)) { if (/sem\s*retorno/.test(e)) return '1'; if (/sem\s*interesse/.test(e)) return '2'; if (/fora\s*de\s*preco|preco\s*ou\s*regiao/.test(e)) return '3'; const c = cls[String(f[0])]; return /[123]/.test(c) ? c : '1'; }
-    if (/em\s*contrato|stand\s*-?\s*by/.test(e) || /ganh/i.test(sit)) return '5';
-    if (/qualific|negocia|follow|aguardando\s*doc/.test(e)) return '4';
-    return '1'; };
-  const rank = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, 'OP': 7 }, linhas = [], vistos = {};
-  lerRegistros_(reg).forEach(r => {
-    if (r[3] !== 'Verdadeiro') return; const d = dt(r[1]); if (!d || d < ini || d > fim || !relSemDiaUtil_(d)) return;
-    const id = String(r[0]); if (vistos[id]) return; vistos[id] = 1;
-    const L = pl[id] || {}, k = telChave_(L.tel || L.telFmt || r[2]), cards = (porTel[k] || []).slice(); if (F[String(r[7])] && cards.indexOf(F[String(r[7])]) < 0) cards.push(F[String(r[7])]);
-    let best = null; cards.forEach(c => { const s = st(c); if (!best || rank[s] > rank[best.s]) best = { s, c }; });
-    const s = best ? best.s : '1', vid = (L.ficha || []).find(x => x[0] === 'Vidas');
-    linhas.push([id, L.recebido instanceof Date ? Utilities.formatDate(L.recebido, CFG.TZ, 'dd/MM/yyyy HH:mm') : String(L.recebido || d.split('-').reverse().join('/')), String(L.nome || ''), String(L.telFmt || r[2] || ''),
-      String(L.cidade || ''), L.pj ? 'PJ' : 'PF', vid ? vid[1] : '', best ? (nomeVendedora_(String(best.c[4] || '')) || String(best.c[4] || '')) : String(r[8] || ''), s === 'OP' ? '—' : s, REL_SEM_DESC[s], s]);
-  });
-  linhas.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
-  return linhas;
-}
-function relSemXlsx_(linhas, ini, fim, nome) {
-  const ssT = SpreadsheetApp.create(nome), cont = {}; linhas.forEach(l => { cont[l[10]] = (cont[l[10]] || 0) + 1; });
-  const r = ssT.getSheets()[0]; r.setName('Resumo');
-  const fd = x => x.split('-').reverse().join('/');
-  const res = [['Retorno dos leads com a qualificação — leads recebidos de ' + fd(ini) + ' a ' + fd(fim) + ' (segunda a sexta, sem feriados)', '', ''], ['Status na data do envio: ' + Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM/yyyy'), '', ''], ['', '', ''], ['Nº', 'Status', 'Leads']];
-  ['1', '2', '3', '4', '5', '6', 'OP'].forEach(k => res.push([k === 'OP' ? '—' : k, REL_SEM_DESC[k], cont[k] || 0])); res.push(['', 'TOTAL', linhas.length]);
-  r.getRange(1, 1, res.length, 3).setValues(res); r.getRange(1, 1).setFontWeight('bold').setFontSize(12); r.getRange(4, 1, 1, 3).setBackground('#1F3864').setFontColor('#FFFFFF').setFontWeight('bold'); r.getRange(res.length, 1, 1, 3).setFontWeight('bold');
-  r.setColumnWidth(1, 50); r.setColumnWidth(2, 300); r.setColumnWidth(3, 80);
-  const l = ssT.insertSheet('Leads'), cab = ['ID do lead', 'Recebido em', 'Nome', 'Telefone', 'Cidade/UF', 'PF/PJ', 'Vidas', 'Vendedor(a)', 'Status (nº)', 'Status'];
-  l.getRange(1, 1, 1, cab.length).setValues([cab]).setBackground('#1F3864').setFontColor('#FFFFFF').setFontWeight('bold'); l.setFrozenRows(1);
-  if (linhas.length) { l.getRange(2, 4, linhas.length, 1).setNumberFormat('@'); l.getRange(2, 1, linhas.length, cab.length).setValues(linhas.map(x => x.slice(0, 10))); }
-  [90, 120, 220, 130, 170, 60, 60, 200, 80, 260].forEach((w, i) => l.setColumnWidth(i + 1, w));
-  SpreadsheetApp.flush();
-  const blob = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ssT.getId() + '/export?format=xlsx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }).getBlob().setName(nome + '.xlsx');
-  try { DriveApp.getFileById(ssT.getId()).setTrashed(true); } catch (e) {}
-  return { blob, cont };
-}
-function relSemEnviar_(teste, ref) {
-  if (!teste) return { leads: 0, cont: {}, periodo: null, desligado: true };   // 3.1.9: relatório semanal desligado (Kalyl 16/12)
-  const P = relSemPeriodo_(ref), linhas = relSemDados_(P.ini, P.fim), fd = x => x.split('-').reverse().join('/');
-  const nome = 'Retorno dos leads Hapvida ' + fd(P.ini).slice(0, 5).replace('/', '-') + ' a ' + fd(P.fim).slice(0, 5).replace('/', '-');
-  const { blob, cont } = relSemXlsx_(linhas, P.ini, P.fim, nome);
-  const dias = []; for (let t = new Date(P.ini + 'T12:00:00-03:00').getTime(); t <= new Date(P.fim + 'T12:00:00-03:00').getTime(); t += 86400000) { const y = Utilities.formatDate(new Date(t), CFG.TZ, 'yyyy-MM-dd'); if (relSemDiaUtil_(y)) dias.push(y); }
-  const fer = feriadosBR_(Number(P.ini.slice(0, 4))).concat(feriadosBR_(Number(P.fim.slice(0, 4)))).filter(y => y >= P.ini && y <= P.fim && Number(Utilities.formatDate(new Date(y + 'T12:00:00-03:00'), CFG.TZ, 'u')) <= 5);
-  const linhaSt = k => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:center;font-weight:bold;">${k === 'OP' ? '—' : k}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;"><b>${REL_SEM_DESC[k]}</b><br><span style="color:#555;font-size:12px;">${REL_SEM_EXPL[k]}</span></td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;">${cont[k] || 0}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;color:#555;">${linhas.length ? Math.round((cont[k] || 0) / linhas.length * 1000) / 10 : 0}%</td></tr>`;
-  const html = `<!DOCTYPE html><html><body style="margin:0;background:#F3F4F6;font-family:Arial,sans-serif;"><div style="max-width:680px;margin:0 auto;padding:20px 12px;"><div style="background:#fff;border-radius:10px;padding:22px;">
-    <div style="font-size:11px;letter-spacing:2px;color:#6B7280;">W3G · OPTAS · LEADS HAPVIDA</div>
-    <h2 style="margin:6px 0 4px 0;color:#111;">Retorno semanal dos leads</h2>
-    <p style="font-size:13px;color:#333;line-height:1.6;margin:0 0 12px 0;">Olá! Segue o retorno dos <b>${linhas.length} leads</b> recebidos de <b>${fd(P.ini)} a ${fd(P.fim)}</b>, considerando apenas os dias úteis (segunda a sexta${fer.length ? ', sem o(s) feriado(s) ' + fer.map(y => fd(y).slice(0, 5)).join(', ') : ''}), com a qualificação de cada um na data deste envio. A planilha completa, lead a lead, vai em anexo.</p>
-    <table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="background:#1F3864;color:#fff;"><th style="padding:6px 8px;">Nº</th><th style="padding:6px 8px;text-align:left;">Status — o que significa</th><th style="padding:6px 8px;text-align:right;">Leads</th><th style="padding:6px 8px;text-align:right;">%</th></tr>
-    ${['1', '2', '3', '4', '5', '6', 'OP'].map(linhaSt).join('')}<tr><td></td><td style="padding:6px 8px;font-weight:bold;">TOTAL</td><td style="padding:6px 8px;text-align:right;font-weight:bold;">${linhas.length}</td><td></td></tr></table>
-    <p style="font-size:12px;color:#555;line-height:1.6;margin:14px 0 0 0;"><b>Como ler a planilha:</b> aba <b>Resumo</b> com o total por status e aba <b>Leads</b> com cada lead (ID, data de recebimento, nome, telefone, cidade/UF, PF/PJ, vidas, vendedor(a) e status). Quando o mesmo cliente tem mais de um atendimento, vale o status mais avançado. Dias úteis da semana: ${dias.map(y => fd(y).slice(0, 5)).join(', ') || '—'}.</p>
-    </div></div></body></html>`;
-  const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_SEMANAL_HAPVIDA');
-  const msg = { to: para, subject: `${teste ? '[TESTE] ' : ''}📋 Retorno semanal dos leads — ${fd(P.ini).slice(0, 5)} a ${fd(P.fim).slice(0, 5)}`, htmlBody: html, name: 'W3G · Leads Hapvida', attachments: [blob] };
-  MailApp.sendEmail(msg);
-  try { logEmail_(para, '', msg.subject, '✅ enviado (com a planilha anexa)', MailApp.getRemainingDailyQuota()); } catch (e) {}
-  return { leads: linhas.length, cont, periodo: P };
-}
-/** Toda segunda a partir das 8h, 1x por semana, só pela conta que envia os e-mails. */
-function relSemanalVerificar_() {
-  if (CFG.RELATORIO_SEMANAL_LIGADO === false) return;
-  const agora = new Date(); if (Utilities.formatDate(agora, CFG.TZ, 'u') !== '1' || Utilities.formatDate(agora, CFG.TZ, 'HH') < '08') return;
-  if (CFG.CONTA_EMAIL && contaAtual_() !== String(CFG.CONTA_EMAIL).toLowerCase()) return;
-  const props = PropertiesService.getScriptProperties(), chave = relSemPeriodo_(agora).ini;
-  if (props.getProperty('REL_SEMANAL_ULTIMO') === chave) return;
-  props.setProperty('REL_SEMANAL_ULTIMO', chave);
-  try { const r = relSemEnviar_(false, agora); props.setProperty('REL_SEMANAL_RESUMO', `${Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm')}: enviado (${r.leads} leads de ${r.periodo.ini.split('-').reverse().join('/')} a ${r.periodo.fim.split('-').reverse().join('/')})`); }
-  catch (e) { props.deleteProperty('REL_SEMANAL_ULTIMO'); props.setProperty('REL_SEMANAL_RESUMO', 'erro: ' + String(e.message || e).slice(0, 150) + ' — tenta de novo na próxima rodada'); throw e; }
-}
-function relSemanalTesteMenu() { const ui = SpreadsheetApp.getUi(); try { const r = relSemEnviar_(true); ui.alert(`✅ Teste enviado só para você: ${r.leads} leads de ${r.periodo.ini.split('-').reverse().join('/')} a ${r.periodo.fim.split('-').reverse().join('/')}.`); } catch (e) { ui.alert('❌ ' + e.message); } }
-function relSemanalAgoraMenu() { const ui = SpreadsheetApp.getUi(); if (ui.alert('Enviar agora para Ettore, Jhon e Kalyl o retorno dos leads da semana passada?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
-  try { const r = relSemEnviar_(false); PropertiesService.getScriptProperties().setProperty('REL_SEMANAL_ULTIMO', r.periodo.ini); ui.alert(`✅ Enviado: ${r.leads} leads.`); } catch (e) { ui.alert('❌ ' + e.message); } }
 
 function silencio_(d) {
   const h = Number(Utilities.formatDate(d || new Date(), CFG.TZ, 'HH'));
@@ -1103,45 +972,7 @@ function auditoriaDiaria(modo) {
     if (apagadas.length) add('Leads apagados da planilha', `${apagadas.length} lead(s) dos últimos 7 dias estão registrados mas não aparecem em nenhuma aba (IDs: ${apagadas.slice(0, 10).map(r => r[0]).join(', ')}${apagadas.length > 10 ? '…' : ''}).`, false,
       'Se foi intencional, ignore. Se não, restaure pelo histórico de versões da planilha.');
 
-    const pend = lerPendentes_();
-    const ultAviso = Number(props.getProperty('ULTIMO_AVISO_TS') || 0);
-    const loteMadrugada = Number(Utilities.formatDate(new Date(), CFG.TZ, 'HHmm')) < CFG.SILENCIO_FIM * 100 + 40;
-    if (pend.length && !silencio_() && loteMadrugada) {
-      const ok = enviarAviso_(pend.map(d => ({ dados: d })), ss.getUrl(), false, null, new Date());
-      if (ok) { salvarPendentes_([]); props.setProperty('ULTIMO_AVISO_TS', String(Date.now())); }
-    } else if (pend.length && !silencio_() && agora - ultAviso > 30 * 60000) {
-      const ok = enviarAviso_(pend.map(d => ({ dados: d })), ss.getUrl(), false, null, new Date());
-      if (ok) { salvarPendentes_([]); props.setProperty('ULTIMO_AVISO_TS', String(Date.now())); }
-      add('Avisos de lead novo não enviados', `${pend.length} lead(s) aguardavam na fila há mais de 30 min.`, ok, ok ? 'Aviso enviado agora.' : 'Cota de e-mail do Google esgotada; sai assim que a cota renovar.');
-    }
-
-    const anteontem = diaStr_(addDias_(hojeStr_(), -2));
-    const ultRel = props.getProperty('RELATORIO_ULTIMO_DIA') || '';
-    if (ultRel && ultRel < anteontem) {
-      const ok = enviarRelatorio_(addDias_(hojeStr_(), -2), false);
-      if (ok) props.setProperty('RELATORIO_ULTIMO_DIA', anteontem);
-      add('Relatório diário atrasado', `Último relatório enviado: ${ultRel.split('-').reverse().join('/')}.`, ok, ok ? `Relatório de ${anteontem.split('-').reverse().join('/')} enviado agora; o de ontem sai às 7h.` : 'Não consegui enviar (cota de e-mail).');
-    }
-
-    if (props.getProperty('FUNIL_INICIO') && Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') >= '08:00') {
-      const ontemF = diaStr_(addDias_(hojeStr_(), -1));
-      const falta = [['RELATORIO_FUNIL_ULTIMO_DIA', 'Movimentações do funil'], ['RELATORIO_COBRANCA_ULTIMO_DIA', 'Pendências da equipe (Valdecir)'], ['RELATORIO_INTERNO_ULTIMO_DIA', 'Desempenho da equipe (interno)']]
-        .filter(([k]) => props.getProperty(k) !== ontemF).map(([, n]) => n);
-      if (falta.length && Number(props.getProperty('FUNIL_INICIO')) < new Date(ontemF + 'T23:59:59-03:00').getTime()) {
-        let ok = true; try { verificarRelatorioFunil_(); } catch (e) { ok = false; }
-        const ainda = [['RELATORIO_FUNIL_ULTIMO_DIA', 'Movimentações do funil'], ['RELATORIO_COBRANCA_ULTIMO_DIA', 'Pendências da equipe (Valdecir)'], ['RELATORIO_INTERNO_ULTIMO_DIA', 'Desempenho da equipe (interno)']]
-          .filter(([k]) => props.getProperty(k) !== ontemF).map(([, n]) => n);
-        add('E-mail das 7h não saiu', `Não tinham saído: ${falta.join(', ')}.`, ok && !ainda.length, ainda.length ? `Ainda não saiu: ${ainda.join(', ')} — provavelmente cota de e-mail; tenta de novo na próxima rodada.` : 'Enviado agora.');
-      }
-    }
-    const iniMes = meioDia_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-01'));
-    const mesAnterior = diaStr_(addDias_(iniMes, -1)).slice(0, 7);
-    const ultMes = props.getProperty('RELATORIO_ULTIMO_MES') || '';
-    if (ultMes && ultMes < mesAnterior && diaStr_(hojeStr_()).slice(8) !== '01') {
-      const ok = enviarRelatorioMensal_(addDias_(iniMes, -1), false);
-      if (ok) props.setProperty('RELATORIO_ULTIMO_MES', mesAnterior);
-      add('Fechamento mensal não enviado', `Fechamento de ${nomeAbaMes_(addDias_(iniMes, -1))} estava pendente.`, ok, ok ? 'Enviado agora.' : 'Não consegui enviar (cota de e-mail).');
-    }
+    try { if (lerPendentes_().length) salvarPendentes_([]); } catch (e) {}   // 3.1.10: avisos e relatórios por e-mail desligados (Kalyl 16/12)
 
     const fila = resumoFila_();
     if (fila.diferenca > 1) add('Fila de distribuição desequilibrada', 'Leads distribuídos pela fila: ' + CFG.VENDEDORAS.map(v => `${v} ${fila.porVendedora[v]}`).join(', ') + '.', false, 'Não deveria acontecer; me envie esta mensagem.');
@@ -2165,11 +1996,6 @@ function gravarHistoricoCot_(itens) {
   ordem.sort((a, b) => atual[a][1].localeCompare(atual[b][1]));
   if (ordem.length) aba.getRange(2, 1, ordem.length, 6).setNumberFormat('@').setValues(ordem.map(k => atual[k]));
   return ordem.length;
-}
-function linhasCotHist_() {
-  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_COT_HIST);
-  if (!aba) return null;
-  return aba.getLastRow() > 1 ? aba.getRange(2, 1, aba.getLastRow() - 1, 6).getValues() : [];
 }
 
 // ===================== JORNADA NO ASI → ABORDAGEM NO CARD =====================
@@ -3906,45 +3732,6 @@ function painelEquipesSimples_(a) {
   return L.length;
 }
 
-/** E-mail diário (7h) com o desempenho por equipe e vendedora do DIA ANTERIOR (semana e mês até ele; etapas = posição na hora do envio). */
-function enviarPainelEquipes_(dRef, teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_EQUIPES');
-  if (!para) return true;
-  const { V, hoje, semIni, mesIni, ciclo } = painelDados_(dRef);
-  const fmtD = x => x.slice(8, 10) + '/' + x.slice(5, 7);
-  const brl = v => 'R$ ' + (Math.round(v * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const td = 'padding:6px 6px;border-bottom:1px solid #EEF0F4;font-size:11px;text-align:center;white-space:nowrap;';
-  const cel = p => p[0] ? `<b>${p[0]}</b><br><span style="color:#6B7280;font-size:10px;">${brl(p[1])}</span>` : '<span style="color:#C0C4CC;">0</span>';
-  const media = t => t.length ? (Math.round(t.reduce((a, b) => a + b, 0) / t.length * 10) / 10).toString().replace('.', ',') + 'h' : '—';
-  const conv = x => pctC_((x.fat || [0])[0], x.leadsC) + ' · ' + pctC_(x.convT, x.leadsT);
-  const curto = { 'Novo lead': 'Novo lead', 'Tratativa iniciada': 'Tratativa', 'Negociação com estudo': 'Negociação', 'Follow up': 'Follow up', 'Ponto de atenção': 'P. atenção', 'Aguardando documentação': 'Ag. doc.', 'Em contrato': 'Em contrato', 'Standby': 'Standby', 'Implantado': 'Implantado' };
-  const cab = ['Vendedora', `Dia<br>${fmtD(hoje)}`, `Semana<br>desde ${fmtD(semIni)}`, 'Leads<br>no mês', 'Leads<br>desde out/26'].concat(PAINEL_ETAPAS.map(e => curto[e])).concat(['Perdidos', 'Positivos', 'Vidas<br>fechadas', 'Conversão<br>mês · projeto', 'Tempo p/ sair de Novo lead', `Positivos no mês<br>${esc_(ciclo.rotulo.replace(/ \(.*/, ''))}`, `Implantados no mês<br>${esc_(ciclo.rotulo.replace(/ \(.*/, ''))}`, 'Previsão p/ implantar<br>Ag. doc + Em contrato', 'Implantados<br>desde o início']);
-  const tot = () => ({ ag5: [0, 0], ecPag: [0, 0], ecVig: [0, 0], dia: 0, sem: 0, mes: 0, et: PAINEL_ETAPAS.reduce((o, e) => { o[e] = [0, 0]; return o; }, {}), perd: [0, 0], pos: [0, 0], total: 0, tempos: [], vidas: 0, impC: [0, 0, 0], impT: [0, 0, 0], posC: [0, 0, 0], vAg: 0, vEc: 0, vSb: 0, leadsC: 0, leadsT: 0, convT: 0, fat: [0, 0, 0] });
-  const soma = (T, x) => { ['ag5', 'ecPag', 'ecVig'].forEach(k => { T[k][0] += (x[k] || [0, 0])[0]; T[k][1] += (x[k] || [0, 0])[1]; }); ['dia', 'sem', 'mes', 'total', 'leadsC', 'leadsT', 'convT'].forEach(k => { T[k] += x[k] || 0; }); [0, 1, 2].forEach(k => { T.fat[k] += (x.fat || [0, 0, 0])[k]; }); PAINEL_ETAPAS.forEach(e => { T.et[e][0] += x.et[e][0]; T.et[e][1] += x.et[e][1]; }); T.perd[0] += x.perd[0]; T.perd[1] += x.perd[1]; T.pos[0] += x.pos[0]; T.pos[1] += x.pos[1]; T.vidas += x.vidas || 0; T.tempos = T.tempos.concat(x.tempos); [0, 1, 2].forEach(k => { T.impC[k] += (x.impC || [0, 0, 0])[k]; T.impT[k] += (x.impT || [0, 0, 0])[k]; T.posC[k] += (x.posC || [0, 0, 0])[k]; }); T.vAg += x.vAg || 0; T.vEc += x.vEc || 0; T.vSb = (T.vSb || 0) + (x.vSb || 0); };
-  const linha = (nome, x, forte) => `<tr style="${forte ? 'background-color:#ECFDF5;font-weight:bold;' : ''}"><td style="${td}text-align:left;">${esc_(nome)}</td><td style="${td}">${x.dia}</td><td style="${td}">${x.sem}</td><td style="${td}">${x.leadsC || 0}</td><td style="${td}">${x.leadsT || 0}</td>` +
-    PAINEL_ETAPAS.map(e => `<td style="${td}${PAINEL_POSITIVAS.indexOf(e) >= 0 ? 'background-color:#F0FDF4;' : ''}">${cel(x.et[e])}</td>`).join('') +
-    `<td style="${td}color:#B91C1C;">${cel(x.perd)}</td><td style="${td}color:#047857;">${cel(x.pos)}</td><td style="${td}color:#047857;"><b>${x.vidas || 0}</b></td><td style="${td}"><b>${conv(x)}</b></td><td style="${td}">${media(x.tempos)}</td><td style="${td}">${cel(x.posC)}<br><span style="font-size:10px;color:#047857;">${x.posC[2]} vida(s)</span></td><td style="${td}background-color:#F0FDF4;">${cel(x.impC)}<br><span style="font-size:10px;color:#047857;">${x.impC[2]} vida(s)</span></td><td style="${td}">${cel([x.et['Aguardando documentação'][0] + x.et['Em contrato'][0], x.et['Aguardando documentação'][1] + x.et['Em contrato'][1]])}<br><span style="font-size:10px;color:#047857;">${x.vAg || 0} vida(s) Ag. doc · ${x.vEc || 0} Em contrato</span></td><td style="${td}">${cel(x.impT)}<br><span style="font-size:10px;color:#047857;">${x.impT[2]} vida(s)</span></td></tr>`;
-  const G = tot(); let blocos = '';
-  (CFG.UNIDADES || []).forEach(u => {
-    const T = tot(); let corpoT = '';
-    vendTela_(u).forEach(v => { if (V[v]) { corpoT += linha(v.split(' ').slice(0, 2).join(' '), V[v]); soma(T, V[v]); } });
-    soma(G, T);
-    blocos += `<div style="margin:22px 0 6px 0;font-size:14px;font-weight:bold;color:#1F3864;">EQUIPE ${esc_(u.nome.toUpperCase())} <span style="font-weight:normal;color:#6B7280;">· gestor(a): ${esc_(u.gestor || '—')}</span></div>
-      <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #E5E7EB;"><tr>${cab.map(c => `<td style="${td}background-color:#1F3864;color:#FFFFFF;font-weight:bold;">${c}</td>`).join('')}</tr>${corpoT}${linha('Total da equipe', T, true)}</table>`;
-  });
-  blocos += `<div style="margin:22px 0 6px 0;font-size:14px;font-weight:bold;color:#1F3864;">TOTAL GERAL (3 equipes)</div>
-    <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #E5E7EB;"><tr>${cab.map(c => `<td style="${td}background-color:#1F3864;color:#FFFFFF;font-weight:bold;">${c}</td>`).join('')}</tr>${linha('Total geral', G, true)}</table>`;
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:20px;background-color:${CFG.FUNDO};font-family:Arial,Helvetica,sans-serif;">
-    <div style="background-color:#FFFFFF;border-radius:10px;padding:22px;">
-    <div style="background-color:${CFG.AZUL};color:#FFFFFF;padding:18px 20px;border-radius:8px;"><div style="font-size:11px;letter-spacing:2px;">W3G CONSULTORIA · HAPVIDA</div>
-    <div style="font-size:22px;font-weight:bold;margin-top:6px;">Desempenho por equipe e vendedora</div><div style="font-size:13px;margin-top:4px;">Referente a ${fmtD(hoje)} · etapas na posição de ${Utilities.formatDate(new Date(), CFG.TZ, "dd/MM 'às' HH:mm")}</div></div>
-    <p style="font-size:12px;color:#6B7280;line-height:1.5;margin:14px 0 0 0;"><b>Dia / Semana / Mês</b> = leads recebidos (pela data em que caíram). <b>Etapas</b> = posição atual no PipeRun (quantidade e valor). <b>Perdido</b> em qualquer etapa (até Implantado) conta só em Perdidos. <b>Positivos</b> = Aguardando documentação, Em contrato ou Implantado, ou marcado como Ganha — contado 1 vez. <b>Conversão</b> = positivos ÷ cards da vendedora. <b>Tempo</b> = média de horas úteis até sair de Novo lead.</p>
-    ${blocos}
-    <p style="font-size:11px;color:#9CA3AF;margin-top:18px;">Envio automático diário às 7h. A mesma visão fica na aba "Desempenho por equipe" da planilha (atualizada a cada 1h).</p></div></body></html>`;
-  return enviar_(para, `${teste ? '[TESTE] ' : ''}👥 Desempenho por equipe — ${fmtD(hoje)}`, html);
-}
-function testarPainelEquipesMenu() { enviarPainelEquipes_(addDias_(hojeStr_(), -1), true); try { SpreadsheetApp.getUi().alert('📧 Teste enviado para ' + destinatarios_('EMAIL_ERRO')); } catch (e) {} }
 function painelEquipesMenu() { try { if (PropertiesService.getScriptProperties().getProperty('RETRAB_PLANILHA')) painelNaoHapvida_(); } catch (e) { Logger.log('Não Hapvida: ' + e); } const n = painelEquipes_(); try { SpreadsheetApp.getUi().alert('✅ Aba "' + ABA_PAINEL_EQ + '" atualizada (' + n + ' linhas).'); } catch (e) {} }
 
 // ===================== DECLARAÇÃO DE SAÚDE (DS) =====================
@@ -4765,104 +4552,12 @@ function gravarHistoricoOrc_(contratos) {
   ordem.sort((a, b) => atual[a][1].localeCompare(atual[b][1]));
   if (ordem.length) aba.getRange(2, 1, ordem.length, 9).setNumberFormat('@').setValues(ordem.map(k => atual[k]));
 }
-/** Orçamentos com data entre a e b ('yyyy-MM-dd'): clientes orçados, emitidos e assinados. null = Assistente não configurado. */
-function contarOrcamentos_(a, b, cacheLinhas, cacheCot) {
-  let linhas = cacheLinhas;
-  if (!linhas) {
-    const aba = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);
-    if (!aba) return null;
-    linhas = aba.getLastRow() > 1 ? aba.getRange(2, 1, aba.getLastRow() - 1, 8).getValues() : [];
-  }
-  const cli = {}, ass = {}; let emitidos = 0;
-  const assinado = [12, 3, 8, 9];
-  linhas.forEach(r => {
-    const d = String(r[1]).slice(0, 10); if (d < a || d > b) return;
-    emitidos++; const k = String(r[2] || r[3]); cli[k] = 1;
-    if (assinado.indexOf(Number(r[4])) >= 0) ass[k] = 1;
-  });
 
-  const cot = cacheCot !== undefined ? cacheCot : linhasCotHist_();
-  const est = {};
-  (cot || []).forEach(r => { const d = String(r[1]).slice(0, 10); if (d < a || d > b) return; const k = String(r[2] || r[3]); if (k && !cli[k]) est[k] = 1; });
-  const nOrc = Object.keys(cli).length, nEst = Object.keys(est).length;
-  return { clientes: nOrc, estudos: nEst, cotados: nOrc + nEst, emitidos, assinados: Object.keys(ass).length, temCot: !!cot };
-}
-function linhasOrcHist_() {
-  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_ORC_HIST);
-  if (!aba) return null;
-  return aba.getLastRow() > 1 ? aba.getRange(2, 1, aba.getLastRow() - 1, 9).getValues() : [];
-}
-/** Linha "dos verdadeiros: PF × PJ" nos relatórios de leads. */
-function linhaPFPJ_(k) {
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;border-top:1px dashed #E5E7EB;padding-top:10px;"><tr>
-    ${celula_(k.pf, 'PESSOA FÍSICA', '#2563EB')}${celula_(pct_(k.pf, k.ver), '% PF', '#6B7280')}${celula_(k.pj, '🏢 PESSOA JURÍDICA', '#7C3AED')}${celula_(pct_(k.pj, k.ver), '% PJ', '#6B7280')}</tr></table>`;
-}
-function celulasOrc_(O, ver) {
-  if (O.temCot) return `${celula_(O.clientes, 'ORÇAMENTOS', '#7C3AED')}${celula_(O.estudos, 'ESTUDOS (SÓ COTAÇÃO)', '#B45309')}${celula_(ver ? pct_(O.cotados, ver) : '—', 'COTADOS / LEADS', '#7C3AED')}${celula_(O.assinados, 'ASSINADOS', '#059669')}`;
-  return `${celula_(O.clientes, 'ORÇAMENTOS', '#7C3AED')}${celula_(ver ? pct_(O.clientes, ver) : '—', 'ORÇADOS / LEADS', '#7C3AED')}${celula_(O.assinados, 'ASSINADOS', '#059669')}${celula_(O.emitidos, 'EMITIDOS NO SISTEMA', '#6B7280')}`;
-}
-const NOTA_ORC = '📝 <b>Orçamentos</b> = clientes com orçamento no Assistente de Vendas no período. <b>Estudos</b> = clientes que só fizeram cotação (sem orçamento). Cada cliente conta uma vez só. <b>Cotados / leads</b> = (orçamentos + estudos) ÷ leads verdadeiros do mesmo período.';
-
-/** Leads verdadeiros entre a e b ('yyyy-MM-dd'). */
-function leadsVerdadeiros_(regs, a, b) {
-  let n = 0;
-  regs.forEach(r => { if (r[3] !== 'Verdadeiro') return; const d = Utilities.formatDate(new Date(r[1]), CFG.TZ, 'yyyy-MM-dd'); if (d >= a && d <= b) n++; });
-  return n;
-}
 /**
  * Bloco "Orçamentos × entrada de leads" do relatório do funil.
  * periodos: [[rótulo, 'yyyy-MM-dd' início, 'yyyy-MM-dd' fim, subtítulo]]; listaDia: 'yyyy-MM-dd' para listar os orçamentos do dia (ou '').
  * Devolve null se o Assistente de Vendas não estiver configurado.
  */
-function secaoOrcamentos_(periodos, listaDia) {
-  const hist = linhasOrcHist_(); if (!hist) return null;
-  const regs = lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG));
-  const th = t => `<td align="center" bgcolor="#7C3AED" style="background-color:#7C3AED;padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const td = (v, cor, sub) => `<td align="center" style="padding:9px 6px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:${cor};">${v}${sub ? `<br><span style="font-size:11px;font-weight:normal;color:#6B7280;">${sub}</span>` : ''}</td>`;
-  const cotH = linhasCotHist_();
-  const res = periodos.map(([rot, a, b, sub]) => ({ rot, sub, leads: leadsVerdadeiros_(regs, a, b), o: contarOrcamentos_(a, b, hist, cotH) }));
-  const tabela = `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E9D5FF;">
-    <tr>${th('PERÍODO')}${th('LEADS<br>RECEBIDOS')}${th('ORÇAMENTOS<br>(clientes)')}${th('ESTUDOS<br>(só cotação)')}${th('TOTAL<br>COTADOS')}${th('COTADOS /<br>LEADS')}${th('ASSINADOS')}</tr>
-    ${res.map(x => `<tr><td style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b>${x.rot}</b>${x.sub ? `<br><span style="color:#6B7280;font-size:11px;">${x.sub}</span>` : ''}</td>
-      ${td(x.leads, CFG.AZUL)}${td(x.o.clientes, '#7C3AED')}${td(x.o.estudos, '#B45309')}${td(x.o.cotados, '#111')}${td(x.leads ? pct_(x.o.cotados, x.leads) : '—', '#7C3AED')}${td(x.o.assinados, '#059669')}</tr>`).join('')}
-  </table>`;
-
-  let lista = '', doDia = [];
-  if (listaDia) {
-    const porCli = {};
-    hist.forEach(r => { if (String(r[1]).slice(0, 10) !== listaDia) return; const k = String(r[2] || r[3]); (porCli[k] = porCli[k] || []).push(r); });
-    const resp = {}, nomeReg = {}, mt = mapaTelDeal_();
-    Object.keys(mt).forEach(k => { if (mt[k].vend) resp[k] = mt[k].vend; });
-    try { const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-      Object.keys(mt).forEach(k => { const f = foto[mt[k].deal]; if (f) { resp[k] = String(f[4] || resp[k] || ''); nomeReg[k] = nomeLeadDeal_(String(f[1] || '')).split(' | ')[0]; } }); } catch (e) {}
-    const canc = CFG.ASI_STATUS_CANCELADOS, ordem = CFG.ASI_ORDEM_STATUS;
-    const rk = r => { const i = ordem.indexOf(Number(r[4])); return i < 0 ? 1 : i; };
-    doDia = Object.keys(porCli).map(k => {
-      const rs = porCli[k], val = rs.filter(r => canc.indexOf(Number(r[4])) < 0).sort((a, b) => rk(b) - rk(a) || String(b[1]).localeCompare(String(a[1])));
-      const v = val[0] || rs[0];
-      return { k, cliente: (rs.find(r => r[8]) || [])[8] || nomeReg[k] || '—', tel: v[3], status: (Number(v[4]) ? v[4] + ' – ' : '') + (v[5] || 'Sem status'), valor: Number(v[6]) || 0,
-        resp: resp[k] || 'fora da planilha', qtd: rs.length, cancelado: !val.length, hora: String(v[1]).slice(11, 16) };
-    });
-
-    const jaOrc = {}; doDia.forEach(x => { jaOrc[x.k] = 1; });
-    const porCot = {}; (cotH || []).forEach(r => { if (String(r[1]).slice(0, 10) !== listaDia) return; const k = String(r[2] || r[3]); if (k && !jaOrc[k]) (porCot[k] = porCot[k] || []).push(r); });
-    Object.keys(porCot).forEach(k => { const rs = porCot[k], v = rs[rs.length - 1];
-      doDia.push({ k, cliente: String(v[4] || '') || nomeReg[k] || '—', tel: /^\d+$/.test(String(v[3])) ? formatarTelefone_(String(v[3])) : v[3], status: 'Estudo (cotação, sem orçamento)', valor: 0, resp: resp[k] || 'fora da planilha', qtd: rs.length, cancelado: false, hora: String(v[1]).slice(11, 16), estudo: true }); });
-    doDia.sort((a, b) => a.hora.localeCompare(b.hora));
-    const thL = t => `<td bgcolor="#F5F3FF" style="background-color:#F5F3FF;padding:7px 6px;font-size:11px;color:#5B21B6;font-weight:bold;">${t}</td>`;
-    const tdL = (t, extra) => `<td style="padding:8px 6px;border-bottom:1px solid #F3F4F6;font-size:12px;color:#111;${extra || ''}">${t}</td>`;
-    lista = doDia.length ? `<div style="font-size:13px;font-weight:bold;color:#111;margin:16px 0 6px 0;">Orçamentos e estudos do dia (${doDia.length})</div>
-      <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E9D5FF;">
-        <tr>${thL('HORA')}${thL('CLIENTE')}${thL('TELEFONE')}${thL('STATUS HAPVIDA')}${thL('VALOR')}${thL('RESPONSÁVEL')}</tr>
-        ${doDia.map(x => `<tr>${tdL(x.hora)}${tdL(esc_(x.cliente) + (x.qtd > 1 ? ` <span style="color:#6B7280;">(${x.qtd} ${x.estudo ? 'cotações' : 'emitidos'})</span>` : ''))}${tdL(esc_(x.tel), 'white-space:nowrap;')}${tdL(esc_(x.status), x.cancelado ? 'color:#DC2626;' : x.estudo ? 'color:#B45309;' : '')}${tdL(x.valor ? brl_(x.valor) : '—', 'white-space:nowrap;color:#059669;font-weight:bold;')}${tdL(esc_(x.resp))}</tr>`).join('')}
-      </table>` : destaque_('Nenhum orçamento ou estudo no dia.');
-  }
-  const html = `<div style="font-size:14px;font-weight:bold;color:#111;margin:24px 0 8px 0;">📝 Orçamentos e estudos × entrada de leads</div>
-    ${tabela}
-    <div style="font-size:11px;color:#6B7280;margin:6px 0 0 0;line-height:1.5;"><b>Orçamentos</b> = clientes com orçamento no Assistente de Vendas no período. <b>Estudos</b> = clientes que só fizeram cotação, sem orçamento no período. Cada cliente conta uma vez só (refeito não repete). <b>Total cotados</b> = orçamentos + estudos. Leads recebidos = leads verdadeiros (sem repetidos) do mesmo período.</div>
-    ${lista}`;
-  return { html, res, doDia };
-}
 
 function asiResumo_() {
   const p = PropertiesService.getScriptProperties();
@@ -5551,15 +5246,6 @@ function gravarExtras_(alvos) {
 
 const ABA_FUNIL = '_funil', ABA_MOV = 'Movimentações do funil';
 
-const ETAPAS_CHAVE = [
-  { nome: 'Tratativa iniciada' },
-  { nome: 'Negociação com estudo' },
-  { nome: 'Follow up' },
-  { nome: 'Aguardando documentação' },
-  { nome: 'Em contrato' },
-  { nome: 'Standby' },
-  { nome: 'Implantado' },
-];
 function etapaChave_(nomeEtapa) {
   const bruto = String(nomeEtapa || ''), n = semAcento_(bruto);
   if (!n || /ponto\s*de\s*atencao|perdid|^\(entrou no funil\)$/.test(n)) return '';
@@ -5581,15 +5267,6 @@ function ehNovoLead_(nomeEtapa) {
     const ids = Object.keys(et); if (ids.length) { const om = Math.min.apply(null, ids.map(k => et[k].ordem)); const id = ids.find(k => et[k].ordem === om); primeira = semAcento_(et[id].nome); } } catch (e) {}
   __PRIM_NL = primeira;
   return n === primeira || /novo\s*lead/.test(n);
-}
-/** O que um movimento conta na visão da Hapvida: saída de Novo lead = "Tratativa iniciada"; entrada num grupo de negociação = aquele grupo. */
-function eventosHapvida_(m) {
-  const de = String(m[3] || ''), para = String(m[4] || ''), out = [];
-  const veioDoInicio = ehNovoLead_(de) || /^\(entrou no funil\)$/.test(de);
-  if (veioDoInicio && !ehNovoLead_(para) && !/ponto\s*de\s*atencao/.test(semAcento_(para))) out.push('Tratativa iniciada');
-  const g = etapaChave_(para);
-  if (g && g !== 'Tratativa iniciada' && g !== etapaChave_(de)) out.push(g);
-  return out;
 }
 function valorDeal_(d) { return Number(d.value) || Number(d.value_mrr) || 0; }
 function situacaoDeal_(d) {
@@ -5812,60 +5489,11 @@ function observacaoDeal_(dealId) {
   } catch (e) {}
   return { texto: '', quando: '' };
 }
-/** Casos em PONTO DE ATENÇÃO (abertos), com dados do cliente e o que aconteceu. */
-function chavePA_(c) { return String(c.id) + '|' + (c.desde ? diaStr_(new Date(c.desde)) : ''); }
 /**
  * Casos em PONTO DE ATENÇÃO, com dados do cliente e o que aconteceu.
  * modo 'dia' (relatório diário): só os que ainda NÃO foram reportados à Hapvida e entraram na etapa até o fim de `dia`.
  * modo 'mes' (fechamento): todos que entraram em Ponto de atenção entre ini e fim ('yyyy-MM-dd'), mesmo já reportados.
  */
-function casosPontoAtencao_(foto, movs, dia, modo, ini, fim) {
-  modo = modo || 'dia';
-  const porDeal = {};
-  foto.filter(r => ehPontoAtencao_(r[3])).forEach(r => { porDeal[String(r[0])] = { r, atual: true }; });
-
-  try { casosPARegistrados_().forEach(x => { const id = String(x[0]); if (porDeal[id] || !x[6]) return;
-
-    porDeal[id] = { r: [id, x[1], '', 'PONTO DE ATENÇÃO', x[2], x[3], 'Perdida', '', x[4]], atual: true }; }); } catch (e) {}
-  if (modo === 'mes') movs.filter(m => ehPontoAtencao_(m[4])).forEach(m => {
-    const d = diaStr_(new Date(m[0])); if (d < ini || d > fim) return;
-    if (!porDeal[String(m[1])]) { const f = foto.find(x => String(x[0]) === String(m[1])); porDeal[String(m[1])] = { r: f || [m[1], m[2], '', m[4], m[5], m[6], '', '', m[0]], atual: false }; }
-  });
-  const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
-  const leadPorDeal = {}; if (reg) lerRegistros_(reg).forEach(r => { if (r[7]) leadPorDeal[String(r[7])] = String(r[0]); });
-  let pl = null;
-  const reportados = (() => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('PA_REPORTADOS') || '{}'); } catch (e) { return {}; } })();
-  const lista = [];
-  Object.keys(porDeal).forEach(id => {
-    const { r, atual } = porDeal[id];
-    const entrada = movs.filter(m => String(m[1]) === id && ehPontoAtencao_(m[4])).pop();
-    const desde = (atual && r[8]) || (entrada && entrada[0]) || r[8] || '';
-    const dDesde = desde ? diaStr_(new Date(desde)) : '';
-    const c = { id, desde, situacao: String(r[6] || ''), saiu: !atual ? true : false };
-    if (modo === 'dia') {
-      if (!atual || reportados[chavePA_(c)] || (dDesde && dDesde > dia)) return;
-    } else if (!dDesde || dDesde < ini || dDesde > fim) {
-      if (!(entrada && diaStr_(new Date(entrada[0])) >= ini && diaStr_(new Date(entrada[0])) <= fim)) return;
-    }
-    if (!pl) { try { pl = leadsDaPlanilha_(); } catch (e) { pl = {}; } }
-    const L = pl[leadPorDeal[id]] || {};
-    const obs = observacaoDeal_(id);
-    lista.push(Object.assign(c, { nome: L.nome || nomeLeadDeal_(String(r[1] || '')).split(' | ')[0], tel: L.telFmt || '', email: L.email || '', cidade: L.cidade || '', recebido: L.recebido || '',
-      responsavel: r[4], veioDe: entrada ? entrada[3] : '', novo: !!(dDesde && dDesde === dia), obs: obs.texto, obsPlanilha: L.obs || '',
-      reportado: !!reportados[chavePA_(c)] }));
-  });
-  return lista.sort((a, b) => new Date(a.desde) - new Date(b.desde));
-}
-/** Marca os casos como já enviados à Hapvida (não repetem no relatório diário). */
-function marcarPAReportados_(casos) {
-  if (!casos.length) return;
-  const props = PropertiesService.getScriptProperties();
-  let rep = {}; try { rep = JSON.parse(props.getProperty('PA_REPORTADOS') || '{}'); } catch (e) {}
-  const hoje = diaStr_(new Date());
-  casos.forEach(c => { rep[chavePA_(c)] = hoje; });
-  const ks = Object.keys(rep).sort((a, b) => rep[a].localeCompare(rep[b])); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete rep[k]);
-  props.setProperty('PA_REPORTADOS', JSON.stringify(rep));
-}
 /**
  * CRM automático (v90): card em PERDIDO ainda "Aberta" → marca a oportunidade como PERDIDA.
  * Card em PONTO DE ATENÇÃO → registra o caso (para o relatório da Hapvida/Ettore), move para PERDIDO e marca como perdida.
@@ -6035,24 +5663,6 @@ function fecharPerdidosMenu() {
     `\n\nComo grava perdida: status ${m.status}${m.campo ? `, ${m.campo} = ${m.motivo}` : ' (sem motivo de perda)'}`, ui.ButtonSet.OK);
 }
 
-/** Bloco visual dos casos de Ponto de atenção (relatório diário e fechamento do mês). */
-function blocoAtencao_(atencao, titulo, sub) {
-  if (!atencao.length) return '';
-  const fmtDH = d => { const t = d instanceof Date ? d : new Date(d); return isNaN(t) ? '' : Utilities.formatDate(t, CFG.TZ, "dd/MM/yyyy 'às' HH:mm"); };
-  return `
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border:2px solid #DC2626;border-radius:8px;"><tr><td bgcolor="#FEF2F2" style="background-color:#FEF2F2;padding:16px 18px;">
-      <div style="font-size:15px;font-weight:bold;color:#991B1B;">${titulo} (${atencao.length})</div>
-      <div style="font-size:12px;color:#7F1D1D;margin:4px 0 12px 0;">${sub}</div>
-      ${atencao.map(c => `
-      <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #FECACA;border-radius:6px;margin:0 0 10px 0;"><tr><td style="padding:12px 14px;font-size:13px;color:#111;line-height:1.6;">
-        <div style="font-size:15px;font-weight:bold;">${esc_(c.nome)}${c.saiu ? ' <span style="background-color:#6B7280;color:#FFFFFF;font-size:10px;padding:2px 6px;border-radius:4px;">SAIU DA ETAPA</span>' : ''}</div>
-        ${c.tel ? `<b>Telefone:</b> ${esc_(c.tel)}<br>` : ''}${c.email ? `<b>E-mail:</b> ${esc_(c.email)}<br>` : ''}${c.cidade ? `<b>Cidade:</b> ${esc_(c.cidade)}<br>` : ''}
-        ${c.recebido ? `<b>Lead recebido em:</b> ${fmtDH(c.recebido)}<br>` : ''}
-        <b>Responsável:</b> ${esc_(c.responsavel || '—')}${c.desde ? ` · <b>em Ponto de atenção desde:</b> ${fmtDH(c.desde)}` : ''}${c.veioDe ? ` (veio de ${esc_(c.veioDe)})` : ''}<br>
-        <div style="margin-top:6px;padding:8px 10px;background-color:#FFF7ED;border-left:3px solid #F59E0B;"><b>O que aconteceu:</b> ${c.obs ? esc_(c.obs) : (c.obsPlanilha ? esc_(c.obsPlanilha) : '<i style="color:#DC2626;">sem observação registrada — peça para a vendedora registrar no PipeRun</i>')}</div>
-      </td></tr></table>`).join('')}
-    </td></tr></table>`;
-}
 
 /** Troca "Etapa 123" pelo nome real e remove movimentos repetidos (mesma oportunidade, mesmo de→para, até 10 min). */
 function arrumarMovimentos_(movAba, etapas) {
@@ -6102,19 +5712,6 @@ function horasUteis_(ini, fim) {
   }
   return ms / 3600000;
 }
-function duracaoUtil_(h) { const d = Math.floor(h / 24), r = Math.floor(h % 24); return (d ? d + 'd ' : '') + r + 'h úteis'; }
-/** Oportunidades paradas na 1ª etapa (Novo lead) há mais de 24h úteis. */
-function paradosNovoLead_(foto, quando) {
-  const props = PropertiesService.getScriptProperties();
-  let etapas = {}; try { etapas = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-  const ids = Object.keys(etapas);
-  const ordemMin = Math.min.apply(null, ids.map(k => etapas[k].ordem).concat([Infinity]));
-  const primeira = ids.find(k => etapas[k].ordem === ordemMin) || props.getProperty('PIPERUN_STAGE');
-  return foto.filter(r => String(r[2]) === String(primeira) && String(r[6]) === 'Aberta' && r[8])
-    .map(r => ({ r, h: horasUteis_(new Date(r[8]), quando) }))
-    .filter(x => x.h > 24)
-    .sort((a, b) => b.h - a.h);
-}
 function funilResumo_() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('FUNIL_ULTIMA_FOTO')) return p.getProperty('PIPERUN_TOKEN') ? 'aguardando a primeira foto' : 'PipeRun não configurado';
@@ -6125,35 +5722,6 @@ function funilResumo_() {
     (p.getProperty('FUNIL_ERRO') ? ' · erro: ' + p.getProperty('FUNIL_ERRO').slice(0, 80) : '');
 }
 
-/** 7h: relatório do funil do dia anterior (e fechamento do mês no dia 1). Kalyl, Jhon e Ettore. */
-function verificarRelatorioFunil_() {
-  const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('FUNIL_INICIO')) return;
-  if (Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') < CFG.HORA_RELATORIO) return;
-  const dOntem = addDias_(hojeStr_(), -1), ontem = diaStr_(dOntem);
-  if (Number(props.getProperty('FUNIL_INICIO')) > new Date(ontem + 'T23:59:59-03:00').getTime()) return;
-  if (props.getProperty('RELATORIO_FUNIL_ULTIMO_DIA') !== ontem) {
-    if (enviarRelatorioFunil_(dOntem, false)) props.setProperty('RELATORIO_FUNIL_ULTIMO_DIA', ontem);
-  }
-  if (props.getProperty('RELATORIO_COBRANCA_ULTIMO_DIA') !== ontem) {
-    if (enviarRelatorioFunil_(dOntem, false, 'cobranca')) props.setProperty('RELATORIO_COBRANCA_ULTIMO_DIA', ontem);
-  }
-  if (props.getProperty('RELATORIO_EQUIPES_ULTIMO_DIA') !== ontem && props.getProperty('FUNIL_ULTIMA_FOTO')) {
-    try { if (enviarPainelEquipes_(dOntem, false)) props.setProperty('RELATORIO_EQUIPES_ULTIMO_DIA', ontem); } catch (e) { Logger.log('Desempenho por equipe (e-mail): ' + e); }
-  }
-
-  const hojeD = diaStr_(hojeStr_());
-  if (props.getProperty('AGDOC5_ULTIMO_DIA') !== hojeD && retrabDiaUtil_(new Date())) {
-    try { avisoAgDoc5_(false); props.setProperty('AGDOC5_ULTIMO_DIA', hojeD); } catch (e) { Logger.log('Aviso Ag. doc +5 dias: ' + e); }
-  }
-  if (props.getProperty('RELATORIO_INTERNO_ULTIMO_DIA') !== ontem) {
-    try { if (enviarRelatorioInterno_(dOntem, false)) props.setProperty('RELATORIO_INTERNO_ULTIMO_DIA', ontem); } catch (e) { Logger.log('Relatório interno: ' + e); }
-  }
-  const mesOntem = ontem.slice(0, 7);
-  if (diaStr_(hojeStr_()).slice(0, 7) !== mesOntem && props.getProperty('RELATORIO_FUNIL_ULTIMO_MES') !== mesOntem) {
-    if (enviarFechamentoFunil_(dOntem, false)) props.setProperty('RELATORIO_FUNIL_ULTIMO_MES', mesOntem);
-  }
-}
 function modoExclusivoMenu() {
   const ui = SpreadsheetApp.getUi(); const p = PropertiesService.getScriptProperties();
   const atual = vendedoraExclusiva_();
@@ -6304,505 +5872,16 @@ function donoDoPipeRunMenu() {
     (r.incompleto ? '\n\n⏳ Acabou o tempo: rode de novo para terminar.' : '') + '\n\nNada foi mudado no PipeRun.');
 }
 
-function testarRelatorioFunilMenu() {
-  const ui = SpreadsheetApp.getUi();
-  try {
-    const lock = LockService.getScriptLock();
-    if (lock.tryLock(60000)) { try { monitorarFunil_(); } finally { lock.releaseLock(); } }
-    enviarRelatorioFunil_(hojeStr_(), true);
-    enviarRelatorioFunil_(hojeStr_(), true, 'cobranca');
-    ui.alert('📧 Testes enviados para ' + destinatarios_('EMAIL_ERRO') + ':\n• relatório do funil (dia de hoje, até agora)\n• pendências da equipe (o e-mail do Valdecir — só chega se houver pendência)');
-  } catch (e) { ui.alert('❌ ' + e.message); }
-}
-function testarRelatorioFunil() { enviarRelatorioFunil_(addDias_(hojeStr_(), -1), true); }
 
-/** Entradas nas etapas-chave dentro do período: {etapa: {qtd, valor}} + total de movimentações. */
-function contarEntradas_(movs, a, b) {
-  const out = { total: 0, oport: {} };
-  ETAPAS_CHAVE.forEach(e => { out[e.nome] = { qtd: 0, valor: 0, vidas: 0 }; });
-  const vd = vidasMapa_();
-  movs.forEach(r => {
-    const d = diaStr_(new Date(r[0]));
-    if (d < a || d > b) return;
-    const ev = eventosHapvida_(r); if (!ev.length) return;
-    out.total += ev.length; out.oport[String(r[1])] = 1;
-    ev.forEach(k => { if (out[k]) { out[k].qtd++; out[k].valor += Number(r[6]) || 0; out[k].vidas += vd(r[1]); } });
-  });
-  out.oportunidades = Object.keys(out.oport).length;
-  return out;
-}
-function tabelaEtapas_(k, rotQtd) {
-  if (!ETAPAS_CHAVE.some(e => k[e.nome].qtd > 0)) return `<div style="font-size:13px;color:#6B7280;padding:6px 0;">Nenhuma entrada nas etapas acompanhadas neste período.</div>`;
-  const th = t => `<td align="center" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-    <tr>${th('ETAPA')}${th(rotQtd)}${th('VALOR MENSAL')}${th('VIDAS')}</tr>
-    ${ETAPAS_CHAVE.filter(e => k[e.nome].qtd > 0).map(e => `<tr>
-      <td style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b>${e.nome}</b></td>
-      <td align="center" style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:${CFG.AZUL};">${k[e.nome].qtd}</td>
-      <td align="center" style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:14px;font-weight:bold;color:#059669;">${brl_(k[e.nome].valor)}</td>
-      <td align="center" style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:14px;font-weight:bold;color:#7C3AED;">${k[e.nome].vidas || 0}</td></tr>`).join('')}
-    <tr><td bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:13px;color:#111;"><b>TOTAL</b></td>
-      <td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:15px;font-weight:bold;color:${CFG.AZUL};">${ETAPAS_CHAVE.reduce((t, e) => t + k[e.nome].qtd, 0)}</td>
-      <td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:14px;font-weight:bold;color:#059669;">${brl_(ETAPAS_CHAVE.reduce((t, e) => t + k[e.nome].valor, 0))}</td>
-      <td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:15px;font-weight:bold;color:#7C3AED;">${ETAPAS_CHAVE.reduce((t, e) => t + (k[e.nome].vidas || 0), 0)}</td></tr>
-  </table>`;
-}
-/** Posição atual de todas as etapas do funil (etapas acompanhadas em destaque). */
-function tabelaPosicao_(linhas) {
-  if (!linhas.some(l => l.qtd > 0)) return destaque_('Nenhuma oportunidade aberta no funil neste momento.');
-  const th = t => `<td align="center" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const tot = linhas.reduce((t, l) => ({ qtd: t.qtd + l.qtd, valor: t.valor + l.valor, vidas: t.vidas + (l.vidas || 0) }), { qtd: 0, valor: 0, vidas: 0 });
-  const comV = linhas.some(l => l.vidas != null);
-  const tdV = (v, bg, tam) => comV ? `<td align="center" bgcolor="${bg}" style="background-color:${bg};padding:8px;border-bottom:1px solid #EEF2FF;font-size:${tam || 14}px;font-weight:bold;color:#7C3AED;">${v || 0}</td>` : '';
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-    <tr>${th('ETAPA')}${th('QTD.')}${th('VALOR MENSAL')}${comV ? th('VIDAS') : ''}</tr>
-    ${linhas.filter(l => l.qtd > 0).map(l => { const chave = !!etapaChave_(l.nome); const bg = chave ? '#F8FAFF' : '#FFFFFF';
-      return `<tr><td bgcolor="${bg}" style="background-color:${bg};padding:8px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;">${chave ? '<b>' + esc_(l.nome) + '</b>' : esc_(l.nome)}</td>
-      <td align="center" bgcolor="${bg}" style="background-color:${bg};padding:8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:${l.qtd ? CFG.AZUL : '#9CA3AF'};">${l.qtd}</td>
-      <td align="center" bgcolor="${bg}" style="background-color:${bg};padding:8px;border-bottom:1px solid #EEF2FF;font-size:14px;font-weight:bold;color:${l.valor ? '#059669' : '#9CA3AF'};">${brl_(l.valor)}</td>${tdV(l.vidas, bg)}</tr>`; }).join('')}
-    <tr><td bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:13px;"><b>TOTAL NO FUNIL</b></td>
-      <td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px;font-size:15px;font-weight:bold;color:${CFG.AZUL};">${tot.qtd}</td>
-      <td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px;font-size:14px;font-weight:bold;color:#059669;">${brl_(tot.valor)}</td>${tdV(tot.vidas, '#F1F5FF', 15)}</tr>
-  </table>`;
-}
-/** Resumo lado a lado: quanto entrou em cada etapa no dia × total acumulado desde o início do monitoramento. */
-function tabelaHojeTotal_(D, T) {
-  if (!ETAPAS_CHAVE.some(e => D[e.nome].qtd > 0 || T[e.nome].qtd > 0)) return destaque_('Nenhuma oportunidade entrou nas etapas acompanhadas até agora.');
-  const th = t => `<td align="center" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const cel = (k, cor) => `<td align="center" style="padding:9px 6px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b style="font-size:15px;color:${cor};">${k.qtd}</b><br><span style="color:#059669;font-weight:bold;">${brl_(k.valor)}</span>${k.vidas != null ? `<br><span style="color:#7C3AED;font-size:11px;font-weight:bold;">${k.vidas} vida(s)</span>` : ''}</td>`;
-  const soma = K => ETAPAS_CHAVE.reduce((t, e) => ({ qtd: t.qtd + K[e.nome].qtd, valor: t.valor + K[e.nome].valor }), { qtd: 0, valor: 0 });
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-    <tr>${th('ETAPA')}${th('MOVIDOS NO DIA')}${th('TOTAL ACUMULADO')}</tr>
-    ${ETAPAS_CHAVE.filter(e => D[e.nome].qtd > 0 || T[e.nome].qtd > 0).map(e => `<tr><td style="padding:9px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b>${e.nome}</b></td>${cel(D[e.nome], CFG.AZUL)}${cel(T[e.nome], '#111')}</tr>`).join('')}
-    <tr><td bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 8px;font-size:13px;"><b>TOTAL</b></td>${(() => { const a = soma(D), b = soma(T);
-      return `<td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 6px;font-size:13px;"><b style="font-size:15px;color:${CFG.AZUL};">${a.qtd}</b><br><b style="color:#059669;">${brl_(a.valor)}</b></td><td align="center" bgcolor="#F1F5FF" style="background-color:#F1F5FF;padding:9px 6px;font-size:13px;"><b style="font-size:15px;">${b.qtd}</b><br><b style="color:#059669;">${brl_(b.valor)}</b></td>`; })()}</tr>
-  </table>`;
-}
 
-function enviarRelatorioFunil_(dRef, teste, modo, unidade) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  if (modo === 'cobranca' && !unidade && (CFG.UNIDADES || []).length) {
 
-    let ok = true;
-    const props0 = PropertiesService.getScriptProperties();
-    CFG.UNIDADES.forEach(u => {
-      if (!teste && !emailGestor_(u)) return;
-      const k = 'COBR_OK_' + diaStr_(dRef) + '_' + semAcento_(u.nome).replace(/[^a-z]/g, '');
-      if (!teste && props0.getProperty(k) === '1') return;
-      try { if (enviarRelatorioFunil_(dRef, teste, 'cobranca', u)) { if (!teste) props0.setProperty(k, '1'); } else ok = false; }
-      catch (e) { ok = false; Logger.log('Pendências ' + u.nome + ': ' + e); }
-    });
-    return ok;
-  }
-  const para = destinatarios_('EMAIL_FUNIL') || destinatarios_('EMAIL_ERRO');
-  if (!para) return true;
-  const props = PropertiesService.getScriptProperties();
-  const dia = diaStr_(dRef), fmt = d => Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy');
-  const dow = diaSemana_(dRef);
-  const semIni = addDias_(dRef, -dow), semFim = addDias_(semIni, 6);
-  const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
-  const mesFim = addDias_(meioDia_(Utilities.formatDate(addDias_(mesIni, 32), CFG.TZ, 'yyyy-MM-01')), -1);
-  const movs = lerMovimentos_();
-  const ate = x => (diaStr_(x) < dia ? diaStr_(x) : dia);
-  const D = contarEntradas_(movs, dia, dia), S = contarEntradas_(movs, diaStr_(semIni), ate(semFim)), M = contarEntradas_(movs, diaStr_(mesIni), ate(mesFim));
-  const T = contarEntradas_(movs, '0000-00-00', dia);
-  const doDia = movs.filter(r => diaStr_(new Date(r[0])) === dia).sort((x, y) => new Date(x[0]) - new Date(y[0]));
-
-  const foto = lerFotoFunil_();
-  const pos = {}; ETAPAS_CHAVE.forEach(e => { pos[e.nome] = { qtd: 0, valor: 0, vidas: 0 }; });
-  const zerados = [];
-
-  let etZ = {}; try { etZ = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-
-  const idNeg = Object.keys(etZ).find(id => /follow|f\. ?up/.test(semAcento_(etZ[id].nome))) || Object.keys(etZ).find(id => /negociacao/.test(semAcento_(etZ[id].nome)) && !/estudo/.test(semAcento_(etZ[id].nome)));
-  const ordemNeg = idNeg ? etZ[idNeg].ordem : null;
-  const cobraValor = r => {
-    if (ehPontoAtencao_(r[3]) || String(r[6]) === 'Perdida') return false;
-    const et = etZ[String(r[2])];
-    if (ordemNeg != null && et) return et.ordem >= ordemNeg;
-    return ['Follow up', 'Aguardando documentação', 'Em contrato', 'Standby', 'Implantado'].indexOf(etapaChave_(r[3])) >= 0;
-  };
-  foto.forEach(r => {
-    if (cobraValor(r) && !(Number(r[5]) > 0)) zerados.push(r);
-    const e = etapaChave_(r[3]);
-    if (!e || String(r[6]) === 'Perdida') return;
-    pos[e].qtd++; pos[e].valor += Number(r[5]) || 0; pos[e].vidas += vidasMapa_()(r[0]);
-  });
-  let parados = paradosNovoLead_(foto, new Date());
-  let avancados = []; try { avancados = orcamentosAvancados_(foto, etZ); } catch (e) { Logger.log('Orçamentos avançados: ' + e); }
-  if (unidade) {
-    const doTime = nome => unidadeDe_(nome) === unidade;
-    for (let k = zerados.length - 1; k >= 0; k--) if (!doTime(zerados[k][4])) zerados.splice(k, 1);
-    parados = parados.filter(x => doTime(x.r[4]));
-    avancados = avancados.filter(a => doTime(a.resp));
-  }
-
-  if (props.getProperty('PA_V1') !== '1' && !teste) {
-    try { marcarPAReportados_(casosPontoAtencao_(foto, movs, diaStr_(addDias_(dRef, -1)))); } catch (e) {}
-    props.setProperty('PA_V1', '1');
-  }
-  let atencao = []; try { atencao = casosPontoAtencao_(foto, movs, dia); } catch (e) { Logger.log('Ponto de atenção: ' + e); }
-  const fmtDH = d => { const t = d instanceof Date ? d : new Date(d); return isNaN(t) ? '' : Utilities.formatDate(t, CFG.TZ, "dd/MM/yyyy 'às' HH:mm"); };
-  const blocoAtencao = blocoAtencao_(atencao, '🚩 Ponto de atenção — novos para reportar à Hapvida',
-    'Casos que a equipe moveu para PONTO DE ATENÇÃO e ainda não foram enviados (ex.: cliente diz que já contratou e não deveria ter virado lead). Os já enviados não se repetem; o fechamento do mês traz todos.');
-
-  let etapasF = {}; try { etapasF = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-  const ordemEt = Object.keys(etapasF).sort((a, b) => etapasF[a].ordem - etapasF[b].ordem);
-  const posTodas = {}; ordemEt.forEach(id => { posTodas[id] = { nome: etapasF[id].nome, qtd: 0, valor: 0 }; });
-  foto.forEach(r => {
-    if (String(r[6]) === 'Perdida') return;
-    const id = String(r[2]);
-    if (!posTodas[id]) { posTodas[id] = { nome: String(r[3]), qtd: 0, valor: 0 }; ordemEt.push(id); }
-    posTodas[id].qtd++; posTodas[id].valor += Number(r[5]) || 0;
-  });
-  const fotoEm = props.getProperty('FUNIL_ULTIMA_FOTO') ? Utilities.formatDate(new Date(Number(props.getProperty('FUNIL_ULTIMA_FOTO'))), CFG.TZ, "dd/MM 'às' HH:mm") : '';
-
-  const MAX = 120;
-  const td = (t, extra) => `<td style="padding:8px 6px;border-bottom:1px solid #EEF2FF;font-size:12px;color:#111;vertical-align:top;${extra || ''}">${t}</td>`;
-  const th = t => `<td bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-
-  const movAbaRef = SpreadsheetApp.getActive().getSheetByName(ABA_MOV);
-  let linkMov = SpreadsheetApp.getActive().getUrl();
-  if (movAbaRef) {
-    let primeira = 2;
-    try { const datas = movAbaRef.getRange(2, 1, Math.max(movAbaRef.getLastRow() - 1, 1), 1).getValues();
-      const k = datas.findIndex(x => x[0] && diaStr_(new Date(x[0])) === dia); if (k >= 0) primeira = k + 2; } catch (e) {}
-    linkMov += `#gid=${movAbaRef.getSheetId()}&range=A${primeira}`;
-  }
-
-  const porDestino = {}; let nEventos = 0;
-  doDia.forEach(r => eventosHapvida_(r).forEach(g => { porDestino[g] = (porDestino[g] || 0) + 1; nEventos++; }));
-  const resumoMov = nEventos ? `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-      <tr>${th('FORAM PARA')}${th('QTD.')}</tr>
-      ${ETAPAS_CHAVE.map(e => e.nome).filter(g => porDestino[g]).map(dst => `<tr>${td('<b>' + esc_(dst) + '</b>')}${td(`<b style="color:${CFG.AZUL};font-size:14px;">${porDestino[dst]}</b>`, 'text-align:center;width:80px;')}</tr>`).join('')}
-    </table>`
-    : destaque_('Nenhuma oportunidade avançou nas etapas acompanhadas neste dia.');
-  const tabelaMov = doDia.length ? `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-      <tr>${th('HORA')}${th('LEAD')}${th('MOVIMENTO')}${th('RESPONSÁVEL')}${th('VALOR')}</tr>
-      ${doDia.slice(0, MAX).map(r => `<tr>${td(Utilities.formatDate(new Date(r[0]), CFG.TZ, 'HH:mm'))}${td(esc_(r[2]))}
-        ${td(`${esc_(r[3])} <b style="color:${CFG.AZUL};">→</b> <b>${esc_(r[4])}</b>`)}${td(esc_(r[5] || '—'))}
-        ${td(Number(r[6]) > 0 ? brl_(r[6]) : '<span style="color:#DC2626;">R$ 0,00</span>', 'white-space:nowrap;')}</tr>`).join('')}
-    </table>${doDia.length > MAX ? destaque_(`➕ E mais <b>${doDia.length - MAX}</b> movimentações neste dia.`) : ''}`
-    : destaque_('Nenhuma oportunidade mudou de etapa neste dia.');
-
-  const separa = t => { const p = String(t || '').split(' | '); return { nome: p[0] || '', tel: p.slice(1).join(' | ') }; };
-  const curtoEtapa = n => etapaChave_(n) || String(n || '');
-  const cartaoAlerta = (cor, fundo, titulo, sub, cab, linhas, extra) => `
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border:1px solid ${cor};border-radius:8px;">
-      <tr><td bgcolor="${fundo}" style="background-color:${fundo};padding:14px 16px 10px 16px;border-radius:8px 8px 0 0;">
-        <div style="font-size:15px;font-weight:bold;color:#111;">${titulo}</div>
-        <div style="font-size:12px;color:#6B7280;margin-top:3px;">${sub}</div>${extra || ''}</td></tr>
-      <tr><td style="padding:0;">
-        <table width="100%" cellpadding="0" cellspacing="0">
-          <tr>${cab.map(c => `<td bgcolor="${cor}" style="background-color:${cor};padding:8px 10px;font-size:11px;color:#FFFFFF;font-weight:bold;${c[1] || ''}">${c[0]}</td>`).join('')}</tr>
-          ${linhas.map((l, k) => `<tr>${l.map((v, c) => `<td bgcolor="${k % 2 ? '#FAFAFA' : '#FFFFFF'}" style="background-color:${k % 2 ? '#FAFAFA' : '#FFFFFF'};padding:8px 10px;border-top:1px solid #F1F1F1;font-size:12px;color:#111;vertical-align:top;${(cab[c] || [])[1] || ''}">${v}</td>`).join('')}</tr>`).join('')}
-        </table></td></tr>
-    </table>`;
-  const LIM = 60;
-  const blocoZerados = zerados.length ? cartaoAlerta('#DC2626', '#FEF2F2',
-    `⚠️ ${zerados.length} oportunidade(s) com valor R$ 0,00`,
-    'Da etapa Negociação em diante, sem o valor mensal preenchido — peça para a responsável preencher no PipeRun.',
-    [['CLIENTE'], ['TELEFONE', 'white-space:nowrap;'], ['ETAPA'], ['RESPONSÁVEL']],
-    zerados.slice(0, LIM).map(r => { const x = separa(r[1]); return [`<b>${esc_(x.nome)}</b>`, esc_(x.tel), esc_(curtoEtapa(r[3])), esc_(r[4] || '—')]; })
-      .concat(zerados.length > LIM ? [[`… e mais ${zerados.length - LIM}`, '', '', '']] : [])) : '';
-  const porResp = (() => { const c = {}; parados.forEach(x => { const k = x.r[4] || 'sem responsável'; c[k] = (c[k] || 0) + 1; });
-    return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => `<span style="display:inline-block;background-color:#FFFFFF;border:1px solid #FCD34D;border-radius:12px;padding:2px 10px;margin:6px 6px 0 0;font-size:12px;color:#92400E;">${esc_(k)} <b>${c[k]}</b></span>`).join(''); })();
-  const blocoParados = parados.length ? cartaoAlerta('#D97706', '#FFFBEB',
-    `⏳ ${parados.length} lead(s) parados em Novo lead há mais de 24h úteis`,
-    'Sábado e domingo não contam. Mais antigos primeiro.',
-    [['CLIENTE'], ['TELEFONE', 'white-space:nowrap;'], ['RESPONSÁVEL'], ['DESDE', 'white-space:nowrap;'], ['PARADO HÁ', 'white-space:nowrap;text-align:right;']],
-    parados.slice(0, LIM).map(x => { const y = separa(x.r[1]); return [`<b>${esc_(y.nome)}</b>`, esc_(y.tel), esc_(x.r[4] || '—'),
-      Utilities.formatDate(new Date(x.r[8]), CFG.TZ, 'dd/MM HH:mm'), `<b style="color:#B45309;">${duracaoUtil_(x.h).replace(' úteis', '')}</b>`]; })
-      .concat(parados.length > LIM ? [[`… e mais ${parados.length - LIM}`, '', '', '', '']] : []),
-    `<div style="margin-top:2px;">${porResp}</div>`) : destaque_('✅ Nenhum lead parado em Novo lead há mais de 24h úteis.');
-  const blocoAvancados = avancados.length ? cartaoAlerta('#7C3AED', '#F5F3FF',
-    `📝 ${avancados.length} cliente(s) com orçamento já assinado/processado na Hapvida e card atrasado no PipeRun`,
-    'O orçamento já avançou no Assistente de Vendas, mas o card ainda está antes de Documentação | Contrato — peça para a responsável atualizar a etapa.',
-    [['CLIENTE'], ['TELEFONE', 'white-space:nowrap;'], ['ORÇAMENTO NA HAPVIDA'], ['ETAPA NO PIPERUN'], ['RESPONSÁVEL']],
-    avancados.map(a => [`<b>${esc_(a.nome)}</b>`, esc_(a.tel), `<b style="color:#7C3AED;">${esc_(a.status)}</b>${a.nu ? `<br><span style="color:#6B7280;">nº ${esc_(a.nu)}</span>` : ''}`, esc_(a.etapa), esc_(a.resp || '—')])) : '';
-  if (modo === 'blocos') return { blocoZerados, blocoParados, blocoAvancados, zerados: zerados.length, parados: parados.length };
-  if (modo === 'cobranca') {
-
-    if (!zerados.length && !parados.length && !avancados.length) return true;
-    const paraC = teste ? destinatarios_('EMAIL_ERRO') : unidade ? emailGestor_(unidade) : destinatarios_('EMAIL_COBRANCA');
-    if (!paraC) return true;
-    const htmlC = layout_({
-      rotulo: 'W3G CONSULTORIA · FUNIL HAPVIDA' + (unidade ? ' · ' + unidade.nome.toUpperCase() : ''),
-      titulo: 'Pendências da equipe' + (unidade ? ' — ' + unidade.nome : ''),
-      subtitulo: `Situação em ${Utilities.formatDate(new Date(), CFG.TZ, "dd/MM/yyyy 'às' HH:mm")}`,
-      stats: [[zerados.length, 'VALOR R$ 0,00'], [parados.length, 'PARADOS +24H']].concat(avancados.length ? [[avancados.length, 'ETAPA ATRASADA']] : []),
-      corpo: `<p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>Pendências das oportunidades do <b>projeto Hapvida</b> no PipeRun para cobrar da equipe hoje.</p>
-        ${blocoAvancados}${blocoZerados}${parados.length ? blocoParados : ''}`,
-      botao: ['Abrir planilha →', SpreadsheetApp.getActive().getUrl()],
-      rodape: 'Envio automático diário às 7h, só quando há pendência.',
-    });
-    return enviar_(paraC, `${teste ? '[TESTE ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') + '] ' : ''}📋 Pendências da equipe${unidade ? ' ' + unidade.nome : ''} — ${zerados.length ? zerados.length + ' sem valor' : ''}${zerados.length && parados.length ? ' · ' : ''}${parados.length ? parados.length + ' parados +24h' : ''}`, htmlC, teste ? '' : destinatarios_('EMAIL_COBRANCA_CC'));
-  }
-  const bloco = (titulo, ini, fim, k, fechado) => `
-    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border:1px solid #DBE4FF;border-radius:8px;margin:0 0 16px 0;background-color:#FFFFFF;">
-      <tr><td bgcolor="#F8FAFF" style="padding:14px 16px 10px 16px;background-color:#F8FAFF;border-radius:8px 8px 0 0;border-bottom:1px solid #E5ECFF;">
-        <div style="font-size:14px;font-weight:bold;color:#111;">${titulo} · ${k.total} movimentação(ões) em ${k.oportunidades} oportunidade(s)</div>
-        <div style="font-size:12px;color:#6B7280;margin-top:2px;">${fmt(ini)} 00h00 até ${fmt(fim)} 23h59${fechado ? '' : ' · <i>parcial até ' + fmt(dRef) + ' 23h59</i>'}</div>
-      </td></tr>
-      <tr><td style="padding:12px 16px 14px 16px;">${tabelaEtapas_(k, 'ENTRARAM')}</td></tr>
-    </table>`;
-  let secOrc = null;
-  try { secOrc = secaoOrcamentos_([['📅 Dia', dia, dia, fmt(dRef)], ['🗓️ Semana', diaStr_(semIni), ate(semFim), `${fmt(semIni)} a ${fmt(semFim)}${diaStr_(semFim) <= dia ? '' : ' (parcial)'}`],
-    ['📆 Mês', diaStr_(mesIni), ate(mesFim), `${fmt(mesIni)} a ${fmt(mesFim)}${diaStr_(mesFim) <= dia ? '' : ' (parcial)'}`]], dia); } catch (e) { Logger.log('Orçamentos no relatório: ' + e); }
-  const inicio = Number(props.getProperty('FUNIL_INICIO') || 0);
-  const avisoInicio = inicio && diaStr_(new Date(inicio)) >= diaStr_(mesIni)
-    ? destaque_(`ℹ️ Monitoramento do funil iniciado em ${Utilities.formatDate(new Date(inicio), CFG.TZ, "dd/MM/yyyy 'às' HH:mm")}: movimentos anteriores não aparecem nos totais.`) : '';
-  const corpo = `
-    <p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>
-      Movimentações das oportunidades do <b>projeto Hapvida</b> (vindas da planilha) no funil <b>${esc_(props.getProperty('PIPERUN_PIPELINE_NOME') || '')}</b> em <b>${DIAS[dow]}, ${fmt(dRef)}</b>. <b>Tratativa iniciada</b> = oportunidades que saíram de Novo lead.</p>
-    ${secOrc ? secOrc.html : ''}
-    ${blocoAtencao}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:24px 0 8px 0;">💰 Movidos no dia × total acumulado <span style="font-weight:normal;color:#6B7280;font-size:12px;">(acumulado desde ${Utilities.formatDate(new Date(Number(props.getProperty('FUNIL_INICIO') || Date.now())), CFG.TZ, 'dd/MM/yyyy')})</span></div>
-    ${tabelaHojeTotal_(D, T)}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:24px 0 8px 0;">🔄 Movimentações do dia: <span style="color:${CFG.AZUL};font-size:18px;">${nEventos}</span></div>
-    ${resumoMov}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:28px 0 8px 0;">📍 Posição atual das etapas <span style="font-weight:normal;color:#6B7280;font-size:12px;">(foto de ${fotoEm})</span></div>
-    ${tabelaPosicao_(ETAPAS_CHAVE.map(e => ({ nome: e.nome, qtd: pos[e.nome].qtd, valor: pos[e.nome].valor, vidas: pos[e.nome].vidas })))}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:28px 0 8px 0;">📊 Entradas nas etapas</div>
-    ${bloco('📅 Diário', dRef, dRef, D, true)}
-    ${bloco('🗓️ Semanal', semIni, semFim, S, diaStr_(semFim) <= dia)}
-    ${bloco('📆 Mensal', mesIni, mesFim, M, diaStr_(mesFim) <= dia)}
-    ${avisoInicio}`;
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · FUNIL HAPVIDA',
-    titulo: 'Movimentações do Funil',
-    subtitulo: `Referente a ${DIAS[dow]}, ${fmt(dRef)}`,
-    stats: [[D['Tratativa iniciada'].qtd, 'TRATATIVAS INICIADAS'], [nEventos, 'MOVIMENTAÇÕES']].concat(secOrc ? [[secOrc.res[0].o.clientes, 'ORÇAMENTOS NO DIA']] : []).concat(atencao.length ? [[atencao.length, '🚩 ATENÇÃO']] : []),
-    corpo,
-    botao: ['Abrir planilha →', SpreadsheetApp.getActive().getUrl()],
-    rodape: 'Relatório automático com dados reais do PipeRun' + (secOrc ? ' e do Assistente de Vendas.' : '.'),
-  });
-  const ok = enviar_(teste ? destinatarios_('EMAIL_ERRO') : para, `${teste ? '[TESTE ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') + '] ' : ''}🔄 Movimentações do funil — ${fmt(dRef)}`, html);
-  if (ok && !teste) try { marcarPAReportados_(atencao); } catch (e) {}
-  return ok;
-}
-
-/** Clientes com orçamento assinado/processado (status 12, 3, 8, 9) cujo card aberto está antes de Documentação | Contrato. */
-function orcamentosAvancados_(foto, etapas) {
-  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_ORC);
-  if (!aba || aba.getLastRow() < 2) return [];
-  const idDoc = Object.keys(etapas).find(id => /documentacao/.test(semAcento_(etapas[id].nome)));
-  if (!idDoc) return [];
-  const ordemDoc = etapas[idDoc].ordem, porDeal = {};
-  foto.forEach(r => { porDeal[String(r[0])] = r; });
-  const out = [];
-  aba.getRange(2, 1, aba.getLastRow() - 1, 9).getValues().forEach(o => {
-    const cod = parseInt(String(o[4]), 10), f = porDeal[String(o[7])];
-    if ([12, 3, 8, 9].indexOf(cod) < 0 || !f || String(f[6]) !== 'Aberta' || ehPontoAtencao_(f[3])) return;
-    const et = etapas[String(f[2])]; if (!et || et.ordem >= ordemDoc) return;
-    const p = String(f[1] || '').split(' | ');
-    out.push({ nome: String(o[1] || '') || p[0], tel: String(o[2] || p.slice(1).join(' | ')), status: String(o[4]), nu: String(o[3] || ''), etapa: String(f[3]), resp: String(f[4] || '') });
-  });
-  return out;
-}
 
 // ===================== DESEMPENHO DA EQUIPE (interno W3G — a Hapvida não recebe) =====================
 
-/** Minutos entre dois instantes contando só o horário comercial (8h–20h, todos os dias — o plantão cobre o fim de semana). */
-function minutosComerciais_(ini, fim) {
-  let t = ini.getTime(); const f = fim.getTime(); if (!(f > t)) return 0;
-  let tot = 0;
-  while (t < f) {
-    const dia = Utilities.formatDate(new Date(t), CFG.TZ, 'yyyy-MM-dd');
-    const a = new Date(dia + 'T08:00:00-03:00').getTime(), b = new Date(dia + 'T20:00:00-03:00').getTime();
-    tot += Math.max(0, Math.min(f, b) - Math.max(t, a));
-    t = new Date(dia + 'T00:00:00-03:00').getTime() + 86400000;
-  }
-  return Math.round(tot / 60000);
-}
-function fmtMin_(m) { if (m == null || isNaN(m)) return '—'; if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h < 24 ? `${h}h${r ? String(r).padStart(2, '0') : ''}` : `${Math.floor(h / 24)}d ${h % 24}h`; }
-function mediana_(xs) { if (!xs.length) return null; const v = xs.slice().sort((a, b) => a - b), k = Math.floor(v.length / 2); return v.length % 2 ? v[k] : Math.round((v[k - 1] + v[k]) / 2); }
 
-/** Base comum: por lead verdadeiro da planilha → vendedora, chegada, oportunidade, 1º contato, orçamento, assinado. */
-function baseDesempenho_() {
-  const props = PropertiesService.getScriptProperties();
-  const pl = leadsDaPlanilha_();
-  const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
-  const dealDe = {}; if (reg) lerRegistros_(reg).forEach(r => { if (r[3] === 'Verdadeiro' && r[7]) dealDe[String(r[0])] = String(r[7]); });
-  const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-  let etapas = {}; try { etapas = (JSON.parse(props.getProperty('FUNIL_ETAPAS') || '{}').etapas) || {}; } catch (e) {}
-  const ids = Object.keys(etapas), ordemMin = Math.min.apply(null, ids.map(k => etapas[k].ordem).concat([Infinity]));
-  const primeiraId = String(ids.find(k => etapas[k].ordem === ordemMin) || props.getProperty('PIPERUN_STAGE') || '');
-  const primeiraNome = semAcento_((etapas[primeiraId] || {}).nome || props.getProperty('PIPERUN_STAGE_NOME') || 'novo lead');
-  const saida = {};
-  lerMovimentos_().forEach(m => { const id = String(m[1]); if (semAcento_(m[3]) === primeiraNome && !saida[id]) saida[id] = new Date(m[0]); });
 
-  const orcDeal = {};
-  try {
-    const hist = linhasOrcHist_() || [], mt = mapaTelDeal_();
-    hist.forEach(h => { const k = String(h[2] || ''), alvo = mt[k]; if (!alvo) return;
-      const o = orcDeal[alvo.deal] = orcDeal[alvo.deal] || { orc: true, assinado: false };
-      if ([12, 3, 8, 9].indexOf(Number(h[4])) >= 0) o.assinado = true; });
-  } catch (e) {}
-  return Object.keys(pl).filter(id => dealDe[id]).map(id => {
-    const L = pl[id], deal = dealDe[id], f = foto[deal];
-    const chegou = L.recebido instanceof Date ? L.recebido : new Date(L.recebido);
-    const sai = saida[deal] || null;
-    const emNovo = f && String(f[2]) === primeiraId;
-    const contato = !!sai || (!!f && !emNovo);
-    return { id, deal, vend: L.vendedora || '—', nome: L.nome, tel: L.telFmt, chegou, dia: isNaN(chegou) ? '' : Utilities.formatDate(chegou, CFG.TZ, 'yyyy-MM-dd'),
-      contato, aguardando: !!f && emNovo && String(f[6]) === 'Aberta', minutos: sai && !isNaN(chegou) ? minutosComerciais_(chegou, sai) : null,
-      orc: !!orcDeal[deal], assinado: !!(orcDeal[deal] && orcDeal[deal].assinado), pj: !!L.pj };
-  });
-}
 
-/** Tabela por vendedora para os leads que chegaram entre a e b ('yyyy-MM-dd'). */
-function tabelaDesempenho_(base, a, b) {
-  const vends = CFG.VENDEDORAS.slice(); const por = {};
-  const linhas = base.filter(x => x.dia >= a && x.dia <= b);
-  linhas.forEach(x => { if (vends.indexOf(x.vend) < 0) vends.push(x.vend); });
-  vends.forEach(v => { por[v] = { leads: 0, contato: 0, orc: 0, ass: 0, aguard: 0, tempos: [] }; });
-  linhas.forEach(x => { const p = por[x.vend]; p.leads++; if (x.contato) p.contato++; if (x.orc) p.orc++; if (x.assinado) p.ass++; if (x.aguardando) p.aguard++; if (x.minutos != null) p.tempos.push(x.minutos); });
-  const tot = { leads: 0, contato: 0, orc: 0, ass: 0, aguard: 0, tempos: [] };
-  vends.forEach(v => { const p = por[v]; ['leads', 'contato', 'orc', 'ass', 'aguard'].forEach(k => { tot[k] += p[k]; }); tot.tempos = tot.tempos.concat(p.tempos); });
-  const th = t => `<td align="center" bgcolor="#0F766E" style="background-color:#0F766E;padding:7px 4px;font-size:10px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const td = (t, extra) => `<td align="center" style="padding:8px 4px;border-bottom:1px solid #EEF2FF;font-size:12px;color:#111;${extra || ''}">${t}</td>`;
-  const pc = (n, d) => d ? `<b>${n}</b> <span style="color:#6B7280;font-size:11px;">${pct_(n, d)}</span>` : '—';
-  const um = p => p.tempos.length ? `${pct_(p.tempos.filter(m => m <= 60).length, p.tempos.length)}` : '—';
-  const linha = (nome, p, fundo) => `<tr${fundo ? ` bgcolor="#F0FDFA" style="background-color:#F0FDFA;"` : ''}>${td(`<b>${esc_(nome.split(' ')[0])}</b>`, 'text-align:left;')}${td('<b>' + p.leads + '</b>')}${td(pc(p.contato, p.leads))}${td(fmtMin_(mediana_(p.tempos)), 'font-weight:bold;color:' + (mediana_(p.tempos) > 60 ? '#DC2626' : '#059669') + ';')}${td(um(p))}${td(p.aguard ? `<b style="color:#DC2626;">${p.aguard}</b>` : '0')}${td(pc(p.orc, p.leads))}${td(pc(p.ass, p.leads))}</tr>`;
-  return { tot, html: `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #CCFBF1;">
-    <tr>${th('VENDEDORA')}${th('LEADS')}${th('CONTATO')}${th('TEMPO 1º<br>CONTATO')}${th('ATÉ<br>1H')}${th('SEM<br>CONTATO')}${th('ORÇAMENTO')}${th('ASSINADO')}</tr>
-    ${vends.filter(v => por[v].leads).map(v => linha(v, por[v])).join('')}
-    ${linha('TOTAL', tot, true)}
-  </table>` };
-}
 
-/** E-mail interno (Kalyl + Jhon) às 7h: desempenho por vendedora + onde cada cliente parou. A Hapvida não recebe. */
-/** 🏆 Ganhos (card marcado como Ganha no PipeRun): ontem e no mês, por vendedora; alerta se ganhou fora das etapas finais. */
-function blocoGanhos_(dRef) {
-  const dia = diaStr_(dRef), mesIni = Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01');
-  const diaDe = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, CFG.TZ, 'yyyy-MM-dd') : (m => m ? `${m[3]}-${m[2]}-${m[1]}` : '')(String(v || '').match(/(\d{2})\/(\d{2})\/(\d{4})/));
-  const horaDe = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, CFG.TZ, 'HH:mm') : (String(v || '').match(/\d{2}:\d{2}/) || [''])[0];
-  const num = v => typeof v === 'number' ? v : Number(String(v || '0').replace(/\./g, '').replace(',', '.')) || 0;
-  const ult = {};
-  lerMovimentos_().forEach(r => { if (String(r[4]) === 'Ganha') ult[String(r[1])] = r; });
-  const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-  const ganhos = Object.keys(ult).map(k => ult[k]).filter(r => !foto[String(r[1])] || String(foto[String(r[1])][6]) === 'Ganha');
-  const doDia = ganhos.filter(r => diaDe(r[0]) === dia), doMes = ganhos.filter(r => diaDe(r[0]) >= mesIni && diaDe(r[0]) <= dia);
-  const final = e => /contrato|implant|documenta|assinatura/i.test(semAcento_(e));
-  const por = {}; doMes.forEach(r => { const v = String(r[5] || '—').split(' ')[0]; por[v] = por[v] || { n: 0, valor: 0 }; por[v].n++; por[v].valor += num(r[6]); });
-  const th = t => `<td bgcolor="#059669" style="background-color:#059669;padding:7px 6px;font-size:10px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const td = (t, e) => `<td style="padding:7px 6px;border-bottom:1px solid #F3F4F6;font-size:12px;color:#111;${e || ''}">${t}</td>`;
-  const lista = doDia.length ? `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #D1FAE5;margin-top:6px;"><tr>${th('HORA')}${th('CLIENTE')}${th('VENDEDORA')}${th('ETAPA')}${th('VALOR')}</tr>
-    ${doDia.map(r => `<tr>${td(horaDe(r[0]))}${td(esc_(String(r[2] || '')))}${td(esc_(String(r[5] || '').split(' ')[0]))}${td(esc_(String(r[3] || '')) + (final(r[3]) ? '' : ' <b style="color:#B45309;">⚠️ conferir: ganho fora das etapas finais</b>'))}${td(brl_(num(r[6])))}</tr>`).join('')}</table>` : '<div style="font-size:12px;color:#6B7280;">Nenhum card marcado como ganho ontem.</div>';
-  const resumo = Object.keys(por).length ? Object.keys(por).sort().map(v => `${esc_(v)}: <b>${por[v].n}</b> (${brl_(por[v].valor)})`).join(' · ') : 'nenhum';
-  return { n: doDia.length, mes: doMes.length, html: `<div style="font-size:14px;font-weight:bold;color:#111;margin:22px 0 4px 0;">🏆 Ganhos no PipeRun — ontem (${doDia.length})</div>${lista}
-    <div style="font-size:12px;color:#374151;margin-top:8px;"><b>No mês (${doMes.length}, ${brl_(doMes.reduce((a, r) => a + num(r[6]), 0))}):</b> ${resumo}</div>` };
-}
-function enviarRelatorioInterno_(dRef, teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_INTERNO');
-  if (!para) return true;
-  const dia = diaStr_(dRef), fmt = d => Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy');
-  const dow = diaSemana_(dRef), semIni = addDias_(dRef, -dow), semFim = addDias_(semIni, 6);
-  const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
-  const base = baseDesempenho_();
-  const D = tabelaDesempenho_(base, dia, dia), S = tabelaDesempenho_(base, diaStr_(semIni), dia), M = tabelaDesempenho_(base, diaStr_(mesIni), dia);
-  const bloco = (titulo, sub, T) => `<div style="font-size:14px;font-weight:bold;color:#111;margin:22px 0 4px 0;">${titulo}</div><div style="font-size:12px;color:#6B7280;margin-bottom:8px;">${sub}</div>${T.html}`;
-
-  const foto = {}; lerFotoFunil_().forEach(f => { foto[String(f[0])] = f; });
-  const abaO = SpreadsheetApp.getActive().getSheetByName(ABA_ORC);
-  const onde = [];
-  if (abaO && abaO.getLastRow() > 1) abaO.getRange(2, 1, abaO.getLastRow() - 1, Math.max(11, Math.min(12, abaO.getLastColumn()))).getValues().forEach(o => {
-    const f = foto[String(o[7])]; if (!f || String(f[6]) === 'Perdida' || !o[10] || /concluída/.test(String(o[10]))) return;
-    const p = String(f[1] || '').split(' | ');
-    onde.push({ resp: String(f[4] || '—'), nome: String(o[1] || '') || p[0], tel: String(o[2] || p.slice(1).join(' | ')), onde: String(o[10]), valor: Number(o[5]) || 0, etapa: String(f[3] || '') });
-  });
-  onde.sort((a, b) => a.resp.localeCompare(b.resp) || a.onde.localeCompare(b.onde));
-  const thO = t => `<td bgcolor="#7C3AED" style="background-color:#7C3AED;padding:7px 6px;font-size:10px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const tdO = (t, e) => `<td style="padding:7px 6px;border-bottom:1px solid #F3F4F6;font-size:12px;color:#111;vertical-align:top;${e || ''}">${t}</td>`;
-  const blocoOnde = onde.length ? `<div style="font-size:14px;font-weight:bold;color:#111;margin:26px 0 4px 0;">📝 Onde cada cliente parou (${onde.length})</div>
-    <div style="font-size:12px;color:#6B7280;margin-bottom:8px;">Clientes com orçamento no Assistente de Vendas e oportunidade aberta. É o que cada vendedora precisa cobrar do cliente. O mesmo texto está no campo "Onde parou" do card no PipeRun.</div>
-    <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E9D5FF;"><tr>${thO('RESPONSÁVEL')}${thO('CLIENTE')}${thO('TELEFONE')}${thO('ONDE PAROU')}${thO('VALOR')}${thO('ETAPA')}</tr>
-    ${onde.slice(0, 80).map(x => `<tr>${tdO(esc_(x.resp.split(' ')[0]))}${tdO('<b>' + esc_(x.nome) + '</b>')}${tdO(esc_(x.tel), 'white-space:nowrap;')}${tdO(esc_(x.onde))}${tdO(x.valor ? brl_(x.valor) : '—', 'white-space:nowrap;')}${tdO(esc_(x.etapa))}</tr>`).join('')}
-    <tr><td colspan="4" bgcolor="#F5F3FF" style="background-color:#F5F3FF;padding:9px 6px;font-size:13px;color:#111;"><b>TOTAL</b> <span style="color:#6B7280;font-size:12px;">(${onde.length} cliente${onde.length > 1 ? 's' : ''})</span></td><td colspan="2" bgcolor="#F5F3FF" style="background-color:#F5F3FF;padding:9px 6px;font-size:14px;font-weight:bold;color:#059669;white-space:nowrap;">${brl_(onde.reduce((t, x) => t + (x.valor || 0), 0))}<span style="font-size:11px;color:#6B7280;font-weight:normal;"> /mês</span></td></tr>
-    </table>${onde.length > 80 ? destaque_(`➕ E mais ${onde.length - 80}.`) : ''}` : '';
-  let ganhosB = { n: 0, mes: 0, html: '' }; try { ganhosB = blocoGanhos_(dRef); } catch (e) { Logger.log('Ganhos no interno: ' + e); }
-  let alertas = ''; try { const b = enviarRelatorioFunil_(dRef, true, 'blocos'); alertas = (b.blocoAvancados || '') + (b.blocoZerados || '') + (b.zerados || b.parados ? '' : '') + (b.parados ? b.blocoParados : ''); } catch (e) { Logger.log('Alertas no interno: ' + e); }
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · USO INTERNO',
-    titulo: 'Desempenho da equipe',
-    subtitulo: `Leads Hapvida · referente a ${DIAS[dow]}, ${fmt(dRef)}<br><b>Interno W3G — não encaminhar à Hapvida</b>`,
-    stats: [[D.tot.leads, 'LEADS ONTEM'], [D.tot.leads ? pct_(D.tot.contato, D.tot.leads) : '—', 'COM CONTATO'], [fmtMin_(mediana_(D.tot.tempos)), 'TEMPO 1º CONTATO'], [D.tot.orc, 'COM ORÇAMENTO'], [ganhosB.n, 'GANHOS ONTEM']],
-    corpo: `<p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>Desempenho de cada vendedora com os leads do <b>projeto Hapvida</b>. Cada linha considera os leads que <b>chegaram</b> no período e onde eles estão hoje.</p>
-      ${destaque_('⏱️ <b>Tempo 1º contato</b> = mediana do tempo entre o lead chegar e sair de Novo lead no PipeRun, contando só das 8h às 20h. <b>Até 1h</b> = % dos contatos feitos em até 1 hora. <b>Sem contato</b> = ainda em Novo lead agora. <b>Orçamento</b> e <b>Assinado</b> vêm do Assistente de Vendas.')}
-      ${alertas}
-      ${ganhosB.html}
-      ${bloco('📅 Ontem', fmt(dRef), D)}
-      ${bloco('🗓️ Semana', `${fmt(semIni)} a ${fmt(semFim)}${diaStr_(semFim) <= dia ? '' : ' (parcial)'}`, S)}
-      ${bloco('📆 Mês', `${fmt(mesIni)} até ${fmt(dRef)}`, M)}
-      ${blocoOnde}`,
-    botao: ['Abrir planilha →', SpreadsheetApp.getActive().getUrl()],
-    rodape: 'Relatório interno W3G, enviado às 7h somente para a gestão. Não é enviado à Hapvida.',
-  });
-  return enviar_(para, `${teste ? '[TESTE ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm') + '] ' : ''}📈 Desempenho da equipe — ${fmt(dRef)} (interno)`, html);
-}
-function testarRelatorioInternoMenu() {
-  const ui = SpreadsheetApp.getUi();
-  try { enviarRelatorioInterno_(addDias_(hojeStr_(), -1), true); ui.alert('✅ Enviado para ' + destinatarios_('EMAIL_ERRO') + '.'); } catch (e) { ui.alert('❌ ' + e.message); }
-}
-
-/** Fechamento do mês do funil (dia 1, 7h). */
-function enviarFechamentoFunil_(dRef, teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  const para = teste ? destinatarios_('EMAIL_ERRO') : (destinatarios_('EMAIL_FUNIL') || destinatarios_('EMAIL_ERRO'));
-  if (!para) return true;
-  const fmt = d => Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy');
-  const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
-  const mesFim = addDias_(meioDia_(Utilities.formatDate(addDias_(mesIni, 32), CFG.TZ, 'yyyy-MM-01')), -1);
-  const b = diaStr_(mesFim), nomeMes = nomeAbaMes_(mesIni);
-  const movs = lerMovimentos_();
-  const M = contarEntradas_(movs, diaStr_(mesIni), b);
-  const th = t => `<td align="center" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:8px 6px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const linhas = []; let ini = mesIni, n = 1;
-  while (diaStr_(ini) <= b) {
-    let fim = addDias_(ini, 6 - diaSemana_(ini)); if (diaStr_(fim) > b) fim = mesFim;
-    const k = contarEntradas_(movs, diaStr_(ini), diaStr_(fim));
-    linhas.push(`<tr><td style="padding:9px 6px;border-bottom:1px solid #EEF2FF;font-size:12px;color:#111;"><b>Semana ${n}</b><br><span style="color:#6B7280;">${fmt(ini)} a ${fmt(fim)}</span></td>
-      <td align="center" style="padding:9px 6px;border-bottom:1px solid #EEF2FF;font-size:14px;font-weight:bold;color:${CFG.AZUL};">${k.total}</td>
-      ${ETAPAS_CHAVE.filter(e => M[e.nome].qtd > 0).map(e => `<td align="center" style="padding:9px 6px;border-bottom:1px solid #EEF2FF;font-size:12px;color:#111;"><b>${k[e.nome].qtd}</b><br><span style="color:#059669;">${brl_(k[e.nome].valor)}</span></td>`).join('')}</tr>`);
-    ini = addDias_(fim, 1); n++;
-  }
-  let blocoPAM = '';
-  try {
-    const casosM = casosPontoAtencao_(lerFotoFunil_(), movs, b, 'mes', diaStr_(mesIni), b);
-    blocoPAM = casosM.length ? blocoAtencao_(casosM, `🚩 Ponto de atenção — todos os casos de ${nomeMes}`, 'Consolidado do mês para a Hapvida: todos os casos que entraram em PONTO DE ATENÇÃO no mês, inclusive os já enviados nos relatórios diários.')
-      : destaque_(`🚩 Nenhum caso em Ponto de atenção em ${nomeMes}.`);
-  } catch (e) { Logger.log('Ponto de atenção no fechamento: ' + e); }
-  let secOrcM = null;
-  try {
-    const per = [['📆 Mês completo', diaStr_(mesIni), b, `${fmt(mesIni)} a ${fmt(mesFim)}`]];
-    let i2 = mesIni, n2 = 1;
-    while (diaStr_(i2) <= b) { let f2 = addDias_(i2, 6 - diaSemana_(i2)); if (diaStr_(f2) > b) f2 = mesFim; per.push([`Semana ${n2}`, diaStr_(i2), diaStr_(f2), `${fmt(i2)} a ${fmt(f2)}`]); i2 = addDias_(f2, 1); n2++; }
-    secOrcM = secaoOrcamentos_(per, '');
-  } catch (e) { Logger.log('Orçamentos no fechamento: ' + e); }
-  const corpo = `
-    <p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>
-      Fechamento das oportunidades do <b>projeto Hapvida</b> no funil <b>${esc_(PropertiesService.getScriptProperties().getProperty('PIPERUN_PIPELINE_NOME') || '')}</b> em <b>${nomeMes}</b> (${fmt(mesIni)} a ${fmt(mesFim)}).</p>
-    ${destaque_(`🔄 <b>${M.total}</b> movimentações em <b>${M.oportunidades}</b> oportunidades no mês.`)}
-    ${blocoPAM}
-    ${secOrcM ? secOrcM.html : ''}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:20px 0 8px 0;">📆 Entradas nas etapas no mês</div>
-    ${tabelaEtapas_(M, 'ENTRARAM')}
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:24px 0 8px 0;">🗓️ Semana a semana</div>
-    <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-      <tr>${th('SEMANA')}${th('MOVIM.')}${ETAPAS_CHAVE.filter(e => M[e.nome].qtd > 0).map(e => th(e.nome.split(' |')[0].toUpperCase())).join('')}</tr>
-      ${linhas.join('')}
-    </table>`;
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · FUNIL HAPVIDA', titulo: `Fechamento do funil — ${nomeMes}`,
-    subtitulo: `${fmt(mesIni)} a ${fmt(mesFim)}`,
-    stats: [[M['Tratativa iniciada'].qtd, 'TRATATIVAS INICIADAS'], [M['Implantado'].qtd, 'IMPLANTADOS NO MÊS'], [brl_(M['Implantado'].valor), 'VALOR IMPLANTADO']],
-    corpo, botao: ['Abrir planilha →', SpreadsheetApp.getActive().getUrl()],
-    rodape: 'Fechamento mensal automático com dados reais do PipeRun.',
-  });
-  return enviar_(para, `${teste ? '[TESTE] ' : ''}📆 Fechamento do funil — ${nomeMes}`, html);
-}
 
 // ===================== SINCRONIZAÇÃO =====================
 
@@ -6961,7 +6040,7 @@ function sincronizar_(enviarEmail, extras) {
       });
       const chegadas = atualizada.map(d => new Date(d[1]).getTime()).filter(t => !isNaN(t));
       const desde = new Date(Math.max(Math.min.apply(null, chegadas.length ? chegadas : [agora]), agora - 24 * 3600000));
-      const ok = enviarAviso_(atualizada.map(d => ({ dados: d })), ss.getUrl(), false, desde, new Date(agora));
+      const ok = true;   // 3.1.10: aviso de lead novo por e-mail desligado (Kalyl 16/12)
       if (ok) props.setProperty('ULTIMO_AVISO_TS', String(agora));
       salvarPendentes_(ok ? [] : fila);
     } else {
@@ -7072,171 +6151,8 @@ function completarVazios_(alvo, nova) {
 
 // ===================== RELATÓRIO =====================
 
-function verificarRelatorio_() {
-  const props = PropertiesService.getScriptProperties();
-  const hhmm = Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
-  if (hhmm < CFG.HORA_RELATORIO) return;
-  const dOntem = addDias_(hojeStr_(), -1);
-  const ontem = diaStr_(dOntem);
-  if (props.getProperty('RELATORIO_ULTIMO_DIA') !== ontem) {
-    if (enviarRelatorio_(dOntem, false)) props.setProperty('RELATORIO_ULTIMO_DIA', ontem);
-  }
 
-  const mesOntem = ontem.slice(0, 7);
-  if (diaStr_(hojeStr_()).slice(0, 7) !== mesOntem && props.getProperty('RELATORIO_ULTIMO_MES') !== mesOntem) {
-    if (enviarRelatorioMensal_(dOntem, false)) props.setProperty('RELATORIO_ULTIMO_MES', mesOntem);
-  }
-}
 
-/** Relatório de fechamento do mês completo. @param dRef qualquer dia do mês */
-function enviarRelatorioMensal_(dRef, teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_RELATORIO');
-  if (!para) return true;
-  const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
-  const mesFim = addDias_(meioDia_(Utilities.formatDate(addDias_(mesIni, 32), CFG.TZ, 'yyyy-MM-01')), -1);
-  const a = diaStr_(mesIni), b = diaStr_(mesFim);
-  const fmt = d => Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy');
-  const nomeMes = nomeAbaMes_(mesIni);
-
-  const porDia = {};
-  let plPJ = {}; try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { if (pl[k].pj) plPJ[k] = 1; }); } catch (e) {}
-  lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG)).forEach(r => {
-    const d = Utilities.formatDate(new Date(r[1]), CFG.TZ, 'yyyy-MM-dd');
-    if (d < a || d > b) return;
-    porDia[d] = porDia[d] || { total: 0, ver: 0, pj: 0 };
-    porDia[d].total++; if (r[3] === 'Verdadeiro') { porDia[d].ver++; if (plPJ[String(r[0])]) porDia[d].pj++; }
-  });
-  const soma = (ini, fim) => {
-    let total = 0, ver = 0, pj = 0;
-    Object.keys(porDia).forEach(d => { if (d >= ini && d <= fim) { total += porDia[d].total; ver += porDia[d].ver; pj += porDia[d].pj; } });
-    return { total, ver, rep: total - ver, pj, pf: ver - pj };
-  };
-  const M = soma(a, b);
-  let hist = null; try { hist = linhasOrcHist_(); } catch (e) {}
-  M.orc = hist ? contarOrcamentos_(a, b, hist) : null;
-  const nDias = Number(Utilities.formatDate(mesFim, CFG.TZ, 'dd'));
-  const media = Math.round((M.ver / nDias) * 10) / 10;
-  let pico = null;
-  Object.keys(porDia).forEach(d => { if (!pico || porDia[d].ver > porDia[pico].ver) pico = d; });
-
-  const linhas = [];
-  let ini = mesIni, n = 1;
-  while (diaStr_(ini) <= b) {
-    const dow = diaSemana_(ini);
-    let fim = addDias_(ini, 6 - dow);
-    if (diaStr_(fim) > b) fim = mesFim;
-    const k = soma(diaStr_(ini), diaStr_(fim));
-    const ko = hist ? contarOrcamentos_(diaStr_(ini), diaStr_(fim), hist) : null;
-    const tdO = ko ? `
-      <td align="center" style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:#7C3AED;">${ko.clientes}${ko.temCot ? ` <span style="color:#B45309;">+${ko.estudos}</span>` : ''}<br><span style="font-size:11px;color:#6B7280;font-weight:normal;">${k.ver ? pct_(ko.temCot ? ko.cotados : ko.clientes, k.ver) : '—'}</span></td>` : '';
-    linhas.push(`<tr>
-      <td style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b>Semana ${n}</b><br><span style="color:#6B7280;font-size:12px;">${fmt(ini)} a ${fmt(fim)}</span></td>
-      <td align="center" style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:${CFG.AZUL};">${k.total}</td>
-      <td align="center" style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:#059669;">${k.ver}</td>
-      <td align="center" style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:15px;font-weight:bold;color:#DC2626;">${k.rep}</td>
-      <td align="center" style="padding:10px 8px;border-bottom:1px solid #EEF2FF;font-size:13px;color:#111;"><b style="color:#2563EB;">${k.pf}</b> / <b style="color:#7C3AED;">${k.pj}</b></td>${tdO}</tr>`);
-    ini = addDias_(fim, 1); n++;
-  }
-  const th = t => `<td align="center" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};padding:9px 8px;font-size:11px;color:#FFFFFF;font-weight:bold;">${t}</td>`;
-  const corpo = `
-    <p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>
-      Fechamento de <b>${nomeMes}</b> no portal <b>Hapvida</b>: período de <b>${fmt(mesIni)} 00h00</b> a <b>${fmt(mesFim)} 23h59</b>.</p>
-    ${hist ? destaque_(NOTA_ORC) : ''}
-    ${destaque_(`📈 Média de <b>${media}</b> leads verdadeiros por dia${pico ? ` · Dia com mais leads: <b>${fmt(meioDia_(pico))}</b> (${porDia[pico].ver} verdadeiros)` : ''}.`)}
-    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border:1px solid #DBE4FF;border-radius:8px;background-color:#FFFFFF;">
-      <tr><td bgcolor="#F8FAFF" style="padding:14px 16px 10px 16px;background-color:#F8FAFF;border-bottom:1px solid #E5ECFF;">
-        <div style="font-size:14px;font-weight:bold;color:#111;">📆 Mês completo</div>
-        <div style="font-size:12px;color:#6B7280;margin-top:2px;">${fmt(mesIni)} 00h00 até ${fmt(mesFim)} 23h59</div></td></tr>
-      <tr><td style="padding:12px 16px 14px 16px;"><table width="100%" cellpadding="0" cellspacing="0"><tr>
-        ${celula_(M.total, 'TOTAL')}${celula_(M.ver, 'VERDADEIROS', '#059669')}${celula_(M.rep, 'REPETIDOS', '#DC2626')}${celula_(pct_(M.rep, M.total), '% REPETIDOS', '#6B7280')}
-      </tr></table>
-      ${linhaPFPJ_(M)}
-      ${M.orc ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;border-top:1px dashed #E5E7EB;padding-top:10px;"><tr>${celulasOrc_(M.orc, M.ver)}</tr></table>` : ''}</td></tr>
-    </table>
-    <div style="font-size:14px;font-weight:bold;color:#111;margin:24px 0 8px 0;">🗓️ Semana a semana</div>
-    <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DBE4FF;">
-      <tr>${th('SEMANA')}${th('TOTAL')}${th('VERDADEIROS')}${th('REPETIDOS')}${th('PF / PJ')}${hist ? th('ORÇAMENTOS + ESTUDOS<br>(% dos leads)') : ''}</tr>
-      ${linhas.join('')}
-    </table>`;
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · LEADS HAPVIDA',
-    titulo: `Fechamento de ${nomeMes}`,
-    subtitulo: `Relatório completo do mês<br>${fmt(mesIni)} a ${fmt(mesFim)}`,
-    stats: [[M.total, 'LEADS NO MÊS'], [M.ver, 'VERDADEIROS'], [M.rep, 'REPETIDOS']],
-    corpo,
-    botao: ['Abrir planilha de leads →', SpreadsheetApp.getActive().getUrl()],
-    rodape: 'Fechamento mensal automático gerado com dados reais do portal.',
-  });
-  return enviar_(para, `${teste ? '[TESTE] ' : ''}📆 Fechamento mensal de leads — ${nomeMes}`, html);
-}
-
-/** @param dRef Date (meio-dia do dia de referência, fuso SP) */
-function enviarRelatorio_(dRef, teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  if (!teste && CFG.RELATORIO_DIARIO_LIGADO === false) return true;
-  const para = teste ? destinatarios_('EMAIL_ERRO') : destinatarios_('EMAIL_RELATORIO');
-  if (!para) { Logger.log('EMAIL_RELATORIO não configurado.'); return true; }
-
-  const dia = diaStr_(dRef);
-  const dow = diaSemana_(dRef);
-  const semIni = addDias_(dRef, -dow), semFim = addDias_(semIni, 6);
-  const mesIni = meioDia_(Utilities.formatDate(dRef, CFG.TZ, 'yyyy-MM-01'));
-  const mesFim = addDias_(meioDia_(Utilities.formatDate(addDias_(mesIni, 32), CFG.TZ, 'yyyy-MM-01')), -1);
-
-  const regs = lerRegistros_(SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG));
-  let plPJ = {}; try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { if (pl[k].pj) plPJ[k] = 1; }); } catch (e) {}
-  const contar = (ini, fim) => {
-    const a = diaStr_(ini), b = diaStr_(fim) < dia ? diaStr_(fim) : dia;
-    let total = 0, ver = 0, pj = 0;
-    regs.forEach(r => {
-      const d = Utilities.formatDate(new Date(r[1]), CFG.TZ, 'yyyy-MM-dd');
-      if (d >= a && d <= b) { total++; if (r[3] === 'Verdadeiro') { ver++; if (plPJ[String(r[0])]) pj++; } }
-    });
-    return { total, ver, rep: total - ver, pj, pf: ver - pj };
-  };
-  const D = contar(dRef, dRef), S = contar(semIni, semFim), M = contar(mesIni, mesFim);
-  const fmt = d => Utilities.formatDate(d, CFG.TZ, 'dd/MM/yyyy');
-  const semFechada = diaStr_(semFim) <= dia, mesFechado = diaStr_(mesFim) <= dia;
-  let hist = null; try { hist = linhasOrcHist_(); } catch (e) {}
-  const orc = (ini, fim) => hist ? contarOrcamentos_(diaStr_(ini), diaStr_(fim) < dia ? diaStr_(fim) : dia, hist) : null;
-  D.orc = orc(dRef, dRef); S.orc = orc(semIni, semFim); M.orc = orc(mesIni, mesFim);
-
-  const bloco = (titulo, ini, fim, k, fechado) => `
-    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border:1px solid #DBE4FF;border-radius:8px;margin:0 0 16px 0;background-color:#FFFFFF;">
-      <tr><td bgcolor="#F8FAFF" style="padding:14px 16px 10px 16px;background-color:#F8FAFF;border-radius:8px 8px 0 0;border-bottom:1px solid #E5ECFF;">
-        <div style="font-size:14px;font-weight:bold;color:#111;">${titulo}</div>
-        <div style="font-size:12px;color:#6B7280;margin-top:2px;">${fmt(ini)} 00h00 até ${fmt(fim)} 23h59${fechado ? '' : ' · <i>parcial até ' + fmt(dRef) + ' 23h59</i>'}</div>
-      </td></tr>
-      <tr><td style="padding:12px 16px 14px 16px;">
-        <table width="100%" cellpadding="0" cellspacing="0"><tr>
-          ${celula_(k.total, 'TOTAL')}${celula_(k.ver, 'VERDADEIROS', '#059669')}${celula_(k.rep, 'REPETIDOS', '#DC2626')}${celula_(pct_(k.rep, k.total), '% REPETIDOS', '#6B7280')}
-        </tr></table>
-        ${linhaPFPJ_(k)}
-        ${k.orc ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;border-top:1px dashed #E5E7EB;padding-top:10px;"><tr>${celulasOrc_(k.orc, k.ver)}</tr></table>` : ''}
-      </td></tr>
-    </table>`;
-
-  const corpo = `
-    <p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋<br><br>
-      Segue o resumo dos leads recebidos no portal <b>Hapvida</b> até <b>${fmt(dRef)} às 23h59</b>.</p>
-    ${destaque_('📊 <b>Verdadeiros</b> = primeira vez que aquele telefone chegou. <b>Repetidos</b> = mesmo telefone enviado de novo pelo portal. <b>PF</b> e <b>PJ</b> = os verdadeiros separados por tipo de contratação.')}
-    ${hist ? destaque_(NOTA_ORC) : ''}
-    ${bloco('📅 Diário', dRef, dRef, D, true)}
-    ${bloco('🗓️ Semanal', semIni, semFim, S, semFechada)}
-    ${bloco('📆 Mensal', mesIni, mesFim, M, mesFechado)}`;
-
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · LEADS HAPVIDA',
-    titulo: 'Relatório de Leads',
-    subtitulo: `Referente a ${DIAS[diaSemana_(dRef)]}, ${fmt(dRef)}`,
-    stats: D.orc ? [[D.total, 'LEADS NO DIA'], [D.ver, 'VERDADEIROS'], [D.orc.clientes, 'ORÇAMENTOS']] : [[D.total, 'LEADS NO DIA'], [D.ver, 'VERDADEIROS'], [D.rep, 'REPETIDOS']],
-    corpo,
-    botao: ['Abrir planilha de leads →', SpreadsheetApp.getActive().getUrl()],
-    rodape: 'Relatório automático gerado com dados reais do portal e do Assistente de Vendas.',
-  });
-  return enviar_(para, `${teste ? '[TESTE] ' : ''}📊 Relatório de leads — ${fmt(dRef)}`, html);
-}
 
 // ===================== AVISO DE LEAD NOVO =====================
 
@@ -7244,88 +6160,6 @@ function enviarRelatorio_(dRef, teste) {
  * Aviso de lead novo. Quem está em EMAIL_AVISO e não é gestor(a) de unidade (Kalyl) recebe TODOS;
  * cada gestor(a) recebe só os leads do próprio time (Valdecir → Mogi, Joana → Consolação).
  */
-function enviarAviso_(itens, url, teste, desde, ate) {
-  if (teste) return enviarAvisoPara_(destinatarios_('EMAIL_ERRO'), itens, url, true, desde, ate);
-  if (CFG.AVISO_LEAD_NOVO === false) return true;
-  const todos = destinatarios_('EMAIL_AVISO');
-  const us = CFG.UNIDADES || [];
-  const gest = us.map(u => ({ u, para: emailGestor_(u) }));
-  const ehGestor = {}; gest.forEach(g => g.para.split(',').filter(Boolean).forEach(e => { ehGestor[e.toLowerCase()] = 1; }));
-  const geral = todos.split(',').filter(e => e && !ehGestor[e.toLowerCase()]).join(',');
-
-  const naLista = {}; todos.split(',').filter(Boolean).forEach(e => { naLista[e.toLowerCase()] = 1; });
-  let vendPorId = {}; try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { vendPorId[k] = pl[k].vendedora; }); } catch (e) {}
-
-  const separados = [], junto = geral ? geral.split(',') : [];
-  gest.forEach((g, k) => {
-    const para = g.para.split(',').filter(e => e && (k > 0 || naLista[e.toLowerCase()]));
-    if (!para.length) return;
-    const meus = itens.filter(i => unidadeDe_(vendPorId[String(i.dados[0])] || '') === g.u);
-    if (!meus.length) return;
-    if (meus.length === itens.length) junto.push.apply(junto, para); else separados.push({ g, para: para.join(','), meus });
-  });
-  if (!junto.length && !separados.length) { Logger.log('EMAIL_AVISO não configurado.'); return true; }
-  const ok = junto.length ? enviarAvisoPara_(junto.join(','), itens, url, false, desde, ate) : true;
-  if (!ok) return false;
-  separados.forEach(x => { try { enviarAvisoPara_(x.para, x.meus, url, false, desde, ate, true); } catch (e) { Logger.log('Aviso ' + x.g.u.nome + ': ' + e); } });
-  return true;
-}
-function enviarAvisoPara_(para, itens, url, teste, desde, ate, doTime) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  if (!para) { Logger.log('EMAIL_AVISO não configurado.'); return true; }
-  const extra = teste || doTime ? 0 : Number(PropertiesService.getScriptProperties().getProperty('AVISOS_EXTRA') || 0);
-  const qtd = itens.length + extra;
-  const hm = d => Utilities.formatDate(d, CFG.TZ, 'HH:mm');
-  ate = ate || new Date(); desde = desde || new Date(ate.getTime() - janelaAviso_() * 60000);
-  const janela = `${hm(desde)} às ${hm(ate)}`;
-  const assunto = (teste ? '[TESTE] ' : '') +
-    `🔔 ${qtd} ${qtd === 1 ? 'lead novo disponível' : 'leads novos disponíveis'} (${janela})`;
-  const MAX_CARTOES = 40;
-  const extraCartoes = Math.max(0, itens.length - MAX_CARTOES);
-  let vendPorId = {};
-  try { const pl = leadsDaPlanilha_(); Object.keys(pl).forEach(k => { vendPorId[k] = pl[k].vendedora; }); } catch (e) {}
-  const cards = itens.slice(-MAX_CARTOES).map(({ dados: d }) => {
-    const quando = d[1] ? Utilities.formatDate(new Date(d[1]), CFG.TZ, "dd/MM/yyyy 'às' HH:mm") : '';
-    const linha = (rot, val) => val === '' || val == null ? '' :
-      `<tr><td style="padding:3px 0;font-size:13px;color:#6B7280;width:120px;vertical-align:top;">${rot}</td><td style="padding:3px 0;font-size:13px;color:#111;">${esc_(val)}</td></tr>`;
-    const tel = soNumeros_(d[3]);
-    const waNum = /^55\d{10,11}$/.test(tel) ? tel : '55' + tel;
-    const wa = tel ? `<a href="https://wa.me/${waNum}" style="color:${CFG.AZUL};font-weight:bold;text-decoration:none;">${esc_(d[3])}</a>` : '';
-    const plano = [d[13], d[14], d[16] ? 'Coparticipação: ' + d[16] : ''].filter(Boolean).join(' · ');
-    return `
-      <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#F8FAFF" style="border:1px solid #DBE4FF;border-radius:8px;margin:0 0 14px 0;background-color:#F8FAFF;">
-        <tr><td width="4" bgcolor="${CFG.AZUL}" style="background-color:${CFG.AZUL};width:4px;border-radius:8px 0 0 8px;">&nbsp;</td>
-        <td style="padding:14px 16px;">
-          <div style="font-size:16px;font-weight:bold;color:#111;margin-bottom:6px;">${esc_(d[2] || 'Sem nome')}${ehPJ_(d[11]) ? ' <span style="background-color:#7C3AED;color:#FFFFFF;font-size:11px;padding:2px 7px;border-radius:4px;vertical-align:middle;">🏢 PJ</span>' : ''}</div>
-          <table cellpadding="0" cellspacing="0">
-            ${wa ? `<tr><td style="padding:3px 0;font-size:13px;color:#6B7280;width:120px;">Telefone</td><td style="padding:3px 0;font-size:13px;">${wa}</td></tr>` : ''}
-            ${linha('E-mail', d[4])}
-            ${linha('Cidade', d[5] ? d[5] + (d[6] ? '/' + d[6] : '') : '')}
-            ${linha('Vidas', d[9])}
-            ${linha('Plano', plano)}
-            ${linha('Recebido', quando)}
-            ${linha('Vendedora', vendPorId[String(d[0])] || '')}
-          </table>
-        </td></tr>
-      </table>`;
-  }).join('');
-
-  const vidas = itens.reduce((s, i) => s + (Number(i.dados[9]) || 0), 0);
-  const nPJ = itens.filter(i => ehPJ_(i.dados[11])).length;
-  const html = layout_({
-    rotulo: 'W3G CONSULTORIA · LEADS HAPVIDA',
-    titulo: qtd === 1 ? '1 lead novo disponível!' : `${qtd} leads novos disponíveis!`,
-    subtitulo: `Caíram no portal Hapvida entre ${janela.replace(' às ', ' e ')}.<br>Quanto antes o contato, maior a conversão.`,
-    stats: [[qtd, qtd === 1 ? 'LEAD NOVO' : 'LEADS NOVOS'], [vidas, 'VIDAS'], [janela.replace(' às ', '–'), 'JANELA']],
-    corpo: `<p style="font-size:15px;color:#444;line-height:1.6;margin-top:0;">Olá 👋</p>
-      ${nPJ ? destaque_(`🏢 <b>${nPJ} ${nPJ === 1 ? 'lead é' : 'leads são'} pessoa jurídica (PJ)</b> neste aviso${nPJ < itens.length ? ` — os outros ${itens.length - nPJ} são pessoa física` : ''}. No PipeRun o título começa com "${CFG.PIPERUN_PROJETO} PJ".`) : ''}
-      ${destaque_('⚡ Lead quente: o ideal é o primeiro contato em até 5 minutos.')}${cards}
-      ${extra + extraCartoes ? destaque_(`➕ E mais <b>${extra + extraCartoes}</b> lead${extra + extraCartoes > 1 ? 's' : ''} neste período — veja todos na planilha.`) : ''}`,
-    botao: ['Abrir planilha de leads →', url],
-    rodape: `Aviso automático a cada ${janelaAviso_()} minutos, enviado somente quando caem leads novos. Entre ${CFG.SILENCIO_INICIO}h e ${CFG.SILENCIO_FIM}h os avisos se acumulam e saem juntos às ${CFG.SILENCIO_FIM}h.`,
-  });
-  return enviar_(para, assunto, html);
-}
 
 // ===================== LAYOUT (padrão W3G) =====================
 
@@ -7359,16 +6193,6 @@ function layout_({ rotulo, titulo, subtitulo, stats = [], corpo, botao, rodape }
   </td></tr>
 </table></td></tr></table></body></html>`;
 }
-function destaque_(txt) {
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;"><tr>
-    <td width="4" bgcolor="#3B82F6" style="background-color:#3B82F6;width:4px;">&nbsp;</td>
-    <td bgcolor="#EFF6FF" style="background-color:#EFF6FF;padding:16px;font-size:14px;color:${CFG.AZUL_ESCURO};">${txt}</td>
-  </tr></table>`;
-}
-function celula_(v, rot, cor) {
-  return `<td align="center" width="25%"><div style="font-size:22px;font-weight:bold;color:${cor || CFG.AZUL};">${v}</div><div style="font-size:10px;color:#6B7280;">${rot}</div></td>`;
-}
-function pct_(a, b) { return b ? Math.round((a / b) * 1000) / 10 + '%' : '0%'; }
 
 // ===================== ENVIO =====================
 
@@ -7977,7 +6801,7 @@ const RETRAB_COLS = ['ID', 'Entrou na fila em', 'Livre a partir de', 'Situação
   'Última atividade', 'Data da perda', 'Motivo da perda', 'Status original', 'Já atendido por', 'Último envio', 'Enviado para', 'Card PipeRun',
   'Histórico', 'Link original', 'Valor (R$)', 'ID cliente único'];
 const RC = {}; RETRAB_COLS.forEach((c, i) => { RC[c] = i; });
-const ABA_RETRAB_CTRL = 'Retrabalho', ABA_BLACKLIST = 'Blacklist', ABA_RETRAB_ENVIOS = '_retrab_envios', ABA_RETRAB_VISTOS = '_retrab_perdidos';
+const ABA_RETRAB_CTRL = 'Retrabalho', ABA_BLACKLIST = 'Blacklist', ABA_RETRAB_VISTOS = '_retrab_perdidos';
 const RETRAB_SITUACOES = { fila: 'Na fila', enviado: 'Enviado', esgotado: 'Esgotado', black: 'Blacklist', convertido: 'Convertido', semTel: 'Sem telefone' };
 
 /** v132: as torneiras são ligadas/desligadas pelo menu (Propriedades do script); sem escolha no menu vale o CFG. */
@@ -8630,25 +7454,6 @@ function trocaGileadeCfg_() {
   const V = retrabVend_(); if (V) { G.vendedores = (CFG.VENDEDORAS_GILEADE || []).filter(v => V[v] && V[v].hap > 0); G.qtd = {}; G.vendedores.forEach(v => { G.qtd[v] = V[v].hap; }); G.ligado = G.vendedores.length > 0; G.porDia = G.vendedores.reduce((s, v) => s + G.qtd[v], 0); }
   return G;
 }
-function abrirFilaGileadeMenu() {
-  const props = PropertiesService.getScriptProperties(), ui = SpreadsheetApp.getUi(), G = trocaGileadeCfg_(), quem = (G.vendedores || []).join(', ');
-  const r = ui.prompt('Abrir retrabalho Hapvida do Guilherme', `Quantos leads POR DIA para ${quem}?\n(perdidos do Projeto Hapvida das outras vendedoras, do mais recente para o mais antigo, sem esperar 40 dias)\nAgora: ${G.ligado ? G.porDia + ' por dia (aberta)' : 'fechada'}`, ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK) return;
-  const q = Math.floor(Number(String(r.getResponseText() || '').replace(/\D/g, '')) || 0);
-  if (q <= 0) return ui.alert('Coloque um número maior que zero. A fila continua como estava.');
-  props.setProperty('FILA_GIL_QTD', String(q)); props.setProperty('FILA_GIL_LIGADA', '1'); props.deleteProperty('TROCA_DIA_GIL');
-  ui.alert('✅ RETRABALHO HAPVIDA DO GUILHERME ABERTO', `${q} lead(s) por dia útil para ${quem}, a partir das ${retrabCfg_().horaEnvio}h (se já passou, começa em até 5 min).\nSe ele perder de novo, o lead vai para a fila de retrabalho (abordagem ativa).\nPara mandar na hora: "📤 … enviar agora".`, ui.ButtonSet.OK);
-}
-function fecharFilaGileadeMenu() {
-  PropertiesService.getScriptProperties().setProperty('FILA_GIL_LIGADA', '0');
-  SpreadsheetApp.getUi().alert('⛔ RETRABALHO HAPVIDA DO GUILHERME FECHADO', 'Nenhum lead novo dessa fila vai para ele até você abrir de novo. O que já foi enviado continua com ele.', SpreadsheetApp.getUi().ButtonSet.OK);
-}
-function filaGileadeAgoraMenu() {
-  const ui = SpreadsheetApp.getUi(); if (trocaGileadeCfg_().ligado !== true) return ui.alert('O retrabalho Hapvida do Guilherme está FECHADO. Abra primeiro pelo menu.');
-  const props = PropertiesService.getScriptProperties(); props.deleteProperty('TROCA_DIA_GIL');
-  const hj = trocaDistribuir_(props, 250, true, true);
-  ui.alert(hj ? `✅ Retrabalho Hapvida do Guilherme hoje: ${Object.keys(hj.por).map(v => v.split(' ')[0] + ' ' + hj.por[v]).join(', ') || 'nenhum'} de ${trocaGileadeCfg_().porDia}` + (hj.pulados ? ` · ${hj.pulados} pulado(s) (cliente com card aberto/blacklist)` : '') + (hj.erros ? ` · ${hj.erros} erro(s)` : '') : 'Nada enviado agora (fila fechada, fila do Guilherme travada ou sem leads).');
-}
 function trocaDistribuir_(props, segMax, forcar, gil, extra) {
   const agora = new Date(), hoje = Utilities.formatDate(agora, CFG.TZ, 'yyyy-MM-dd'), G = trocaGileadeCfg_(), SUF = gil ? '_GIL' : '';
   if (!extra && (gil ? G.ligado !== true : retrabCfg_().trocaLigada !== true)) return null;
@@ -8893,45 +7698,6 @@ function hapStatusPorDeal_() {
   return m;
 }
 
-// ===================== v135: AVISO AOS GESTORES — +5 DIAS EM AGUARDANDO DOCUMENTAÇÃO =====================
-/** Um e-mail por equipe (só Mogi → Valdecir e Consolação → Joana), com os cards abertos há mais de 5 dias em Aguardando documentação. */
-function avisoAgDoc5_(teste) {
-  if (!teste) return true;   // 3.1.9: relatórios por e-mail desligados (Kalyl 16/12) — nem monta, para poupar a cota
-  const agora = new Date(), foto = lerFotoFunil_(), pl = leadsDaPlanilha_();
-  const reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG), leadDoDeal = {};
-  if (reg) lerRegistros_(reg).forEach(r => { if (r[7]) leadDoDeal[String(r[7])] = String(r[0]); });
-  let mapaV = {}; try { mapaV = JSON.parse(PropertiesService.getScriptProperties().getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
-  const vendDoPR = {}; Object.keys(mapaV).forEach(v => { vendDoPR[semAcento_(mapaV[v].nome)] = v; });
-  const nomeV = n => vendDoPR[semAcento_(n)] || nomeVendedora_(n) || String(n || '');
-  const brl = v => 'R$ ' + (Math.round((Number(v) || 0) * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const por = {};
-  foto.forEach(f => {
-    if (String(f[6]) !== 'Aberta' || painelEtapa_(f[3]) !== 'Aguardando documentação') return;
-    const ds = f[8] instanceof Date ? f[8] : retrabData_(f[8]); if (!ds) return;
-    const dias = Math.floor((agora.getTime() - ds.getTime()) / 86400000); if (dias <= 5) return;
-    const v = nomeV(f[4]), u = unidadeDe_(v); if (!u || (u.nome !== 'Mogi' && u.nome !== 'Consolação')) return;
-    const L = pl[leadDoDeal[String(f[0])]] || {};
-    (por[u.nome] = por[u.nome] || { u, itens: [] }).itens.push({ id: String(f[0]), cli: L.nome || String(f[1] || '').split('|')[0].trim(), tel: L.telFmt || '', vend: v, dias, desde: ds, valor: Number(f[5]) || 0 });
-  });
-  let enviados = 0;
-  Object.keys(por).forEach(k => {
-    const { u, itens } = por[k]; if (!itens.length) return;
-    itens.sort((a, b) => b.dias - a.dias);
-    const para = teste ? destinatarios_('EMAIL_ERRO') : emailGestor_(u); if (!para) return;
-    const tot = itens.reduce((s, x) => s + x.valor, 0), td = 'padding:7px 9px;border-bottom:1px solid #E5E7EB;font-size:13px;';
-    const html = `<div style="font-family:Arial,sans-serif;max-width:820px;">
-      <div style="background:#7F1D1D;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85">Equipe ${esc_(u.nome)} · ${Utilities.formatDate(agora, CFG.TZ, 'dd/MM/yyyy')}</div>
-      <div style="font-size:20px;font-weight:bold;margin-top:4px;">${itens.length} cliente(s) há mais de 5 dias em Aguardando documentação</div><div style="font-size:13px;margin-top:2px;">${brl(tot)}/mês parados esperando documento</div></div>
-      <div style="border:1px solid #E5E7EB;border-top:0;padding:14px 18px;border-radius:0 0 10px 10px;">
-      <p style="font-size:13px;color:#374151;margin:0 0 10px;">${esc_(u.gestor || 'Gestor(a)')}, esses clientes já estão há mais de 5 dias esperando documentação. Vale cobrar o(a) vendedor(a) hoje para não perder a venda.</p>
-      <table style="border-collapse:collapse;width:100%;"><tr style="background:#F3F4F6;"><th style="${td}text-align:left">Cliente</th><th style="${td}text-align:left">Telefone</th><th style="${td}text-align:left">Vendedor(a)</th><th style="${td}text-align:right">Dias parado</th><th style="${td}text-align:right">Valor</th><th style="${td}">Card</th></tr>
-      ${itens.map(x => `<tr><td style="${td}"><b>${esc_(x.cli)}</b></td><td style="${td}">${esc_(x.tel)}</td><td style="${td}">${esc_(x.vend)}</td><td style="${td}text-align:right;color:#B91C1C;font-weight:bold">${x.dias} dias</td><td style="${td}text-align:right">${brl(x.valor)}</td><td style="${td}text-align:center"><a href="https://app.pipe.run/v2/pipeline/deal/${x.id}">abrir</a></td></tr>`).join('')}
-      </table><p style="font-size:11px;color:#9CA3AF;margin-top:12px;">Envio automático em dia útil, às ${CFG.HORA_RELATORIO}. Contagem em dias corridos desde que o card entrou em Aguardando documentação. Uso interno — não encaminhe.</p></div></div>`;
-    if (enviar_(para, `${teste ? '[TESTE] ' : ''}⏳ ${itens.length} em Aguardando documentação há +5 dias — Equipe ${u.nome}`, html)) enviados++;
-  });
-  return enviados;
-}
-function avisoAgDoc5Menu() { const n = avisoAgDoc5_(true); SpreadsheetApp.getUi().alert(n ? `✅ Teste enviado para você (${n} e-mail(s), um por equipe que tem caso).` : 'Nenhum card há mais de 5 dias em Aguardando documentação em Mogi ou Consolação agora.'); }
 
 // ===================== v136: AUTOCORREÇÕES (rodam sozinhas a cada 30 min, sem ação humana) =====================
 
@@ -10194,16 +8960,10 @@ function wppRapido_() {
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
-function instalarGatilhoRapido() {
-  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'wppRapido_') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('wppRapido_').timeBased().everyMinutes(1).create();
-  try { SpreadsheetApp.getUi().alert('Gatilho rapido do WhatsApp (1 min) instalado.'); } catch (e) {}
-  return 'ok';
-}
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 471;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 472;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -10682,13 +9442,6 @@ function mmUrgenteEnviar_(props) {
 var __MMNUS = null;
 function mmBaseNus_() { if (__MMNUS) return __MMNUS; __MMNUS = {}; try { const a = SpreadsheetApp.getActive().getSheetByName(ABA_MM_BASE); if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(r => { const n = String(r[0]).replace(/\.0+$/, '').trim(); if (n) __MMNUS[n] = 1; }); } catch (e) {} return __MMNUS; }
 function MM_API_ST_INI_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('MM_API_ST') || '{}'); } catch (e) { return {}; } }
-function mmPodeSemPasta_(props, nu, o) {
-  return '';   // 1.1.11: nunca sobe sem pasta
-  if (MM_URGENTE.indexOf(nu) >= 0) return 'urgente (Kalyl)';
-  if (/processad|autoriz|implantad/.test(semAcento_(String(o['Situação na Hapvida'] || '')).toLowerCase())) return 'a Hapvida já processou';
-  let tent = {}; try { tent = JSON.parse(props.getProperty('IMPL_AUTO_TENT') || '{}'); } catch (e) {}
-  return tent[nu] && tent[nu].n >= 4 ? 'pasta não saiu em ~2h de tentativas' : '';
-}
 function movimentaTeste_(props) {
   const teste = props.getProperty('MM_TESTE');
   if (!teste) return;
@@ -11304,7 +10057,6 @@ const ORDEM_KALYL = { id: '2026-12-14-guilherme-wanderleia-novo-lead-consolacao'
 /* 1.2.14 (Kalyl 07/12: "iguala os cards entre as três"): os cards do Vitor Henrique passados às 09:40 ficaram Samia 40 · Karoline 11 · Gabrielly 4.
    Acha esses cards (abertos em Novo lead, com a nota "fila do Vitor fechada") e iguala entre as três (diferença máxima de 1). Só troca o dono
    entre elas — mesmo funil, mesma etapa; nota no card; Vendedora atualizada só na aba do mês (_registros não muda). */
-const IGUALAR_REDIST_OFF = { id: '2026-12-07-vitor-igualar', marca: /fila do Vitor fechada/i, entre: ['Samia Pereira Mesquita', 'Karoline Souza da Silva', 'Gabrielly de Jesus Santos'] };
 const IGUALAR_REDIST = null;   // 1.2.15: substituída pela ordem abaixo (Kalyl: "se tiver com ela permanece com ela") — não rodou
 function igualarRedist_(props, t0) {
   const O = IGUALAR_REDIST; if (!O || props.getProperty('IGUALAR_FEITO') === O.id || !props.getProperty('PIPERUN_TOKEN') || cotaEsgotada_(props)) return;
