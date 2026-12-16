@@ -1232,3 +1232,5 @@ Correção v273 (commit neste branch):
 - 3.1.14 (16/12): IMPORT_GOTAS.porHora = 5 (Kalyl: ~5 leads/h para cada um) — alvo = max(reta até o prazo, minutos úteis × 5 × pessoas na fila / 60).
 
 - 3.1.15 (16/12): vez da tarefa parada — crítica = prazo+20 min (máx 60) para tarefas curtas; extras até 170 s de rodada (era 120; começo já gasta ~120 s). Motivo: aba MoviMenta 50 min parada.
+
+- 3.1.16 (16/12): DESFEITO 3.1.12 — gravarStatus_ inteiro no começo levou 352 s e matou a rodada; volta só gravarStatusLeve_ no começo.
