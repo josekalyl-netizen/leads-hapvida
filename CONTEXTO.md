@@ -1226,3 +1226,5 @@ Correção v273 (commit neste branch):
 - 3.1.11 (16/12): segunda limpeza — removidas migrações de 1x já concluídas (DESFAZ_DONO_0611, JORNADA_EST_V1/V2, JORNADA_VEND_V1, IMPL_UNIDADE_V1, IMPL_V2, IMPL_V3_COMPROV, IMPL_SEMEADO_V1/implSemear_, VALOR_AUTO_V1, FICHA_V1 (bloco), VALOR_MIN_RESET_V98, TV_FORCAR_V2422, FUNIL_DESDE_V2, MM_RECAD_V1..V5); IMPL_URGENTE/MM_URGENTE vazias; ORDEM_KALYL e FILA_ABRIR_UMA = null (cumpridas).
 
 - 3.1.12 (16/12): _status completo parado (fim da rodada sem tempo; só o topo atualizava) → se STATUS_GRAVADO_TS > 20 min, gravarStatus_ inteiro no começo da rodada.
+
+- 3.1.13 (16/12): IMPORT_GOTAS — importação manual (_import_manual) em gotas: só seg–sex 8h–18h, até 18/12 17h; ritmo linear por minutos úteis (minUteis_); leva de 1–3 (sorteio) para uma pessoa (quem tem menos; empate = fila do dia; nunca a mesma 2x seguidas; ninguém passa 2 à frente; reta final 1 a 1). Estado em IMPORT_GOTAS_EST, resumo em IMPORT_GOTAS_RES. IMPORT_PREP refeito para a lista nova (validade 48 h).
