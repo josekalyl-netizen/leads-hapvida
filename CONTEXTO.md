@@ -1228,3 +1228,5 @@ Correção v273 (commit neste branch):
 - 3.1.12 (16/12): _status completo parado (fim da rodada sem tempo; só o topo atualizava) → se STATUS_GRAVADO_TS > 20 min, gravarStatus_ inteiro no começo da rodada.
 
 - 3.1.13 (16/12): IMPORT_GOTAS — importação manual (_import_manual) em gotas: só seg–sex 8h–18h, até 18/12 17h; ritmo linear por minutos úteis (minUteis_); leva de 1–3 (sorteio) para uma pessoa (quem tem menos; empate = fila do dia; nunca a mesma 2x seguidas; ninguém passa 2 à frente; reta final 1 a 1). Estado em IMPORT_GOTAS_EST, resumo em IMPORT_GOTAS_RES. IMPORT_PREP refeito para a lista nova (validade 48 h).
+
+- 3.1.14 (16/12): IMPORT_GOTAS.porHora = 5 (Kalyl: ~5 leads/h para cada um) — alvo = max(reta até o prazo, minutos úteis × 5 × pessoas na fila / 60).
