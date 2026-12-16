@@ -1,6 +1,6 @@
 /**
  * Leads GNDI — W3G Consultoria · Google Apps Script (roda sozinho a cada 5 minutos).
- * VERSÃO 3.1.10 (16/12/2026) — Limpeza: saíram ~1.250 linhas sem uso (relatórios por e-mail, aviso de lead novo, relatório semanal Hapvida, menus de teste, fila Gileade antiga). · 3.1.9: Relatórios por e-mail desligados: só sai aviso de problema e só para o Kalyl (EMAIL_ERRO, sem cópia). · 3.1.8: _status: grava as 3 linhas do topo antes do resto e só carimba depois de gravar (estava parado desde 11:40 com as rodadas rodando). · 3.1.7: Valor nos cards entra na vaga das paradas com 30 min (antes 45 = prazo do supervisor, ficava sempre "parada"). · 3.1.6: 4817998 marcada como outra promotoria (Kalyl); outra promotoria sai do aviso de equipe a definir. · 3.1.5: Propostas 4858964 e 4858909 urgentes (pasta + MoviMenta já); pastas com urgente pendente entram na vez da tarefa parada em 20 min. · 3.1.4: 1093123 conta com data de hoje (15/12) na TV e no desafio da semana. · 3.1.3: Propostas sem card com dona informada: 4777837 Wanderleia, 4814574 Samia. · 3.1.2: TV: cards fora da carteira do PipeRun somam por cima da base do MoviMenta · 3.1.1: vez_ desligada (volta como antes da 2.4.17) · 2.4.20: controle das etapas da rodada vai para o cache (status parado desde 13:51) · 2.4.19: desafio da semana: conta venda fora do projeto + tela cheia · 2.4.18: etapa forçada só com a rodada até 2 min · 2.4.17: supervisor vigia TODAS as etapas da rodada e força a que ficar sem tempo · 2.4.16: vendas fora do projeto voltam a rodar (vez da tarefa parada + supervisor) · 2.4.15: _cards_fora com telefone e e-mail · 2.4.14: card de venda fora da carteira (aba _cards_fora) · 2.4.13: 1264886: o ✔ de "movi para Implantada" passa a valer · 2.4.12: aba MoviMenta: coluna Feito em formato normal (o texto "false" travava a caixa) · 2.4.11: aba MoviMenta: se a caixa do Feito falhar, põe a caixa bloco a bloco · 2.4.10: fila do Guilherme aberta de novo · 2.4.9: Novo lead da Wanderleia também vai para a Consolação · 2.4.8: fila do Guilherme fechada (só volta com ordem do Kalyl) · 2.4.7: Novo lead do Guilherme (Gileade) dividido igual entre a Consolação · 2.4.6: aba MoviMenta: coluna Motivo preenchida também em excluir (outra promotoria) e mover sem "MOTIVO:" no texto · 2.4.5: aba MoviMenta: sem assinatura há 7 dias vira CANCELAR e o motivo ganha coluna própria (Motivo) · 2.4.4: Importação manual não duplica telefone que já recebeu card pela própria lista · 2.4.3: Conferência TV × MoviMenta vira tarefa própria (a cada 2 h) · 2.4.2: Conferência TV × MoviMenta volta a rodar (vez da aba MoviMenta, a cada 2 h) · 2.4.1: Canceladas de 11–13/12 ficam fixas · 2.3.20: Cancelamento da Hapvida fica fixo (tarefa CANCELAR não some sozinha) · 2.3.19: Aba MoviMenta: 1264886 aparece como cadastrada (Em Análise) → mover; não sobrescreve status confirmado · 2.3.18: Aba MoviMenta: "já existe" só quando o MoviMenta disser; envio sem confirmação aparece como tal · 2.3.17: MoviMenta: plano com vários nomes colados vira 1 só (1264886 dava erro 500) · 2.3.16: 1264886 vira urgente (tenta já na próxima rodada e mostra a resposta exata no _status) · 2.3.15: 1264886: nova tentativa no MoviMenta (Kalyl conferiu: não está) + guarda a resposta exata · 2.3.14: Aba MoviMenta: 1264886 já existe no MoviMenta → tarefa de mover, não "automação cadastra" · 2.3.13: TV: desafio da semana 14–20/12 (R$ 10 mil por equipe, prêmio R$ 500) · 2.3.12: Férias: fila da Elaine fecha 11/12 18h e da Wanderleia 17/12 18h (voltam só com ordem do Kalyl) · 2.3.11: Busca de leads só lê aba de mês antigo quando precisa (Novembro levava 84 s por rodada) · 2.3.10: Vez da tarefa parada faz várias atrasadas por rodada (enquanto houver tempo) · 2.3.9: Começo da rodada grava só o status leve (o completo levou 24 min e travou tudo) · 2.3.8: Auditoria interna entra na vez da tarefa parada (o gatilho próprio não pegava a trava) · 2.3.7: PME sem plano: a aba diz o motivo (sem PDF / lido sem plano) · 2.3.6: 1264886 liberada para cadastro (Kalyl conferiu que não está no MoviMenta) · 2.3.5: Plano da PME volta a ser lido do contrato antes de cadastrar (rodada lenta pulava a leitura) · 2.3.4: Auditoria interna não perde a vez quando a rodada ocupa a trava · 2.3.3: 1264886: some a marca antiga de "já enviada" e a automação cadastra · 2.3.2: Tarefa parada há 1 h+ passa na frente na vez da tarefa parada · 2.3.1: Plano da PME lido direto do Planium (1049910) · 2.2.20: 1264886: a automação cadastra sozinha (API, já Implantada) · 2.2.19: Tarefa da 1264886 em dois passos (cadastrar, depois mover para Implantada) · 2.2.18: Toda tarefa parada roda também na principal em economia (menos a jornada), a cada 5 min · 2.2.17: Valor nos cards: leads importados primeiro e a cada 15 min com fila grande · 2.2.16: Valor nos cards e Planium também na conta principal em economia · 2.2.15: Supervisor volta a mandar e-mail; regra: parada há +1 h avisa em horário comercial · 2.2.14: Valor nos cards na vez da tarefa parada + cards da importação recebem valor sem esperar a foto · 2.2.13: Importação manual com 180 s por rodada (Kalyl: entrar rápido) · 2.2.12: Importação manual lê o funil uma vez só · 2.2.11: Importação manual: tempo de criar cards conta depois da leitura · 2.2.10: Importação manual grava a aba uma vez só (Propriedades no meio) · 2.2.9: Importação manual: empate vai para quem tem menos na fila · 2.2.8: Leads da Hapvida por WhatsApp (aba _import_manual) divididos igual na fila · 2.2.7: Marcas de tempo por aba na leitura das abas do mês · 2.2.6: Vez da tarefa parada vai para a mais atrasada em proporção ao prazo · 2.2.5: Tudo rodando: tarefa atrasada ganha a vez a cada 10 min por conta e a aba MoviMenta entra com 25 min · 2.2.4: Regra: proposta de mês anterior que não subiu e implantou entra no mês atual já IMPLANTADA (MoviMenta e TV) · 2.2.3: 1264886: cadastrar à mão como Implantada e contar em dezembro (TV também); "Já estava no MoviMenta" sem confirmação ganha aviso · 2.2.2: TVs passam para a versão nova (Kalyl liberou espaço no histórico de versões) · 2.2.1: Aba MoviMenta usa o nome do cliente como está no MoviMenta · 2.1.20: Anderson: tarefa mover para Implantada (único registro no MoviMenta) · 2.1.19: Teste do CRM do MoviMenta: lead novo vai para PipeRun e MoviMenta (desligado até configurar) · 2.1.18: Par repetido só vira CANCELAR se as duas estão no MoviMenta · 2.1.17: Proposta de mês anterior já excluída pelo Kalyl não vira "mover para Implantada" (4831066). · 2.1.16: Contas Gmail esperam até 45 s pela vez. · 2.1.15: TVs e aba MoviMenta também na vez da principal em economia (2 h paradas). · 2.1.14: Painéis do início com passo separado para as TVs (diagnóstico). · 2.1.13: Ordem da Kevelin de novo, usando também a foto do funil (a API achou 0). · 2.1.12: Conta do e-mail também cede a vez para quem rodou menos (josekalyl e kalyl0709 voltam a rodar). · 2.1.11: Ordens do Kalyl logo no início da rodada (até ~60 s). · 2.1.10: Busca de leads sem flush antes de ler o _registros (270 s parados) e tempo separado por parte. · 2.1.9: Minutos de cada conta somados a cada passo (rodada morta não zera mais). · 2.1.8: Ordens do Kalyl rodam antes do revezamento (não esperam a vez da conta). · 2.1.7: Fila do Vitor Henrique aberta de novo (ele voltou). · 2.1.6: Novo lead da Kevelin (todos) dividido igual entre Wanderleia, Elaine e Isabela (pedido do Kalyl). · 2.1.5: Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
+ * VERSÃO 3.1.11 (16/12/2026) — Segunda limpeza: tiradas 16 migrações de 1x já feitas (fichas, jornada, valor, MoviMenta 1264886, dono 06/11) e as urgências/ordens já cumpridas · 3.1.10 (16/12/2026) — Limpeza: saíram ~1.250 linhas sem uso (relatórios por e-mail, aviso de lead novo, relatório semanal Hapvida, menus de teste, fila Gileade antiga). · 3.1.9: Relatórios por e-mail desligados: só sai aviso de problema e só para o Kalyl (EMAIL_ERRO, sem cópia). · 3.1.8: _status: grava as 3 linhas do topo antes do resto e só carimba depois de gravar (estava parado desde 11:40 com as rodadas rodando). · 3.1.7: Valor nos cards entra na vaga das paradas com 30 min (antes 45 = prazo do supervisor, ficava sempre "parada"). · 3.1.6: 4817998 marcada como outra promotoria (Kalyl); outra promotoria sai do aviso de equipe a definir. · 3.1.5: Propostas 4858964 e 4858909 urgentes (pasta + MoviMenta já); pastas com urgente pendente entram na vez da tarefa parada em 20 min. · 3.1.4: 1093123 conta com data de hoje (15/12) na TV e no desafio da semana. · 3.1.3: Propostas sem card com dona informada: 4777837 Wanderleia, 4814574 Samia. · 3.1.2: TV: cards fora da carteira do PipeRun somam por cima da base do MoviMenta · 3.1.1: vez_ desligada (volta como antes da 2.4.17) · 2.4.20: controle das etapas da rodada vai para o cache (status parado desde 13:51) · 2.4.19: desafio da semana: conta venda fora do projeto + tela cheia · 2.4.18: etapa forçada só com a rodada até 2 min · 2.4.17: supervisor vigia TODAS as etapas da rodada e força a que ficar sem tempo · 2.4.16: vendas fora do projeto voltam a rodar (vez da tarefa parada + supervisor) · 2.4.15: _cards_fora com telefone e e-mail · 2.4.14: card de venda fora da carteira (aba _cards_fora) · 2.4.13: 1264886: o ✔ de "movi para Implantada" passa a valer · 2.4.12: aba MoviMenta: coluna Feito em formato normal (o texto "false" travava a caixa) · 2.4.11: aba MoviMenta: se a caixa do Feito falhar, põe a caixa bloco a bloco · 2.4.10: fila do Guilherme aberta de novo · 2.4.9: Novo lead da Wanderleia também vai para a Consolação · 2.4.8: fila do Guilherme fechada (só volta com ordem do Kalyl) · 2.4.7: Novo lead do Guilherme (Gileade) dividido igual entre a Consolação · 2.4.6: aba MoviMenta: coluna Motivo preenchida também em excluir (outra promotoria) e mover sem "MOTIVO:" no texto · 2.4.5: aba MoviMenta: sem assinatura há 7 dias vira CANCELAR e o motivo ganha coluna própria (Motivo) · 2.4.4: Importação manual não duplica telefone que já recebeu card pela própria lista · 2.4.3: Conferência TV × MoviMenta vira tarefa própria (a cada 2 h) · 2.4.2: Conferência TV × MoviMenta volta a rodar (vez da aba MoviMenta, a cada 2 h) · 2.4.1: Canceladas de 11–13/12 ficam fixas · 2.3.20: Cancelamento da Hapvida fica fixo (tarefa CANCELAR não some sozinha) · 2.3.19: Aba MoviMenta: 1264886 aparece como cadastrada (Em Análise) → mover; não sobrescreve status confirmado · 2.3.18: Aba MoviMenta: "já existe" só quando o MoviMenta disser; envio sem confirmação aparece como tal · 2.3.17: MoviMenta: plano com vários nomes colados vira 1 só (1264886 dava erro 500) · 2.3.16: 1264886 vira urgente (tenta já na próxima rodada e mostra a resposta exata no _status) · 2.3.15: 1264886: nova tentativa no MoviMenta (Kalyl conferiu: não está) + guarda a resposta exata · 2.3.14: Aba MoviMenta: 1264886 já existe no MoviMenta → tarefa de mover, não "automação cadastra" · 2.3.13: TV: desafio da semana 14–20/12 (R$ 10 mil por equipe, prêmio R$ 500) · 2.3.12: Férias: fila da Elaine fecha 11/12 18h e da Wanderleia 17/12 18h (voltam só com ordem do Kalyl) · 2.3.11: Busca de leads só lê aba de mês antigo quando precisa (Novembro levava 84 s por rodada) · 2.3.10: Vez da tarefa parada faz várias atrasadas por rodada (enquanto houver tempo) · 2.3.9: Começo da rodada grava só o status leve (o completo levou 24 min e travou tudo) · 2.3.8: Auditoria interna entra na vez da tarefa parada (o gatilho próprio não pegava a trava) · 2.3.7: PME sem plano: a aba diz o motivo (sem PDF / lido sem plano) · 2.3.6: 1264886 liberada para cadastro (Kalyl conferiu que não está no MoviMenta) · 2.3.5: Plano da PME volta a ser lido do contrato antes de cadastrar (rodada lenta pulava a leitura) · 2.3.4: Auditoria interna não perde a vez quando a rodada ocupa a trava · 2.3.3: 1264886: some a marca antiga de "já enviada" e a automação cadastra · 2.3.2: Tarefa parada há 1 h+ passa na frente na vez da tarefa parada · 2.3.1: Plano da PME lido direto do Planium (1049910) · 2.2.20: 1264886: a automação cadastra sozinha (API, já Implantada) · 2.2.19: Tarefa da 1264886 em dois passos (cadastrar, depois mover para Implantada) · 2.2.18: Toda tarefa parada roda também na principal em economia (menos a jornada), a cada 5 min · 2.2.17: Valor nos cards: leads importados primeiro e a cada 15 min com fila grande · 2.2.16: Valor nos cards e Planium também na conta principal em economia · 2.2.15: Supervisor volta a mandar e-mail; regra: parada há +1 h avisa em horário comercial · 2.2.14: Valor nos cards na vez da tarefa parada + cards da importação recebem valor sem esperar a foto · 2.2.13: Importação manual com 180 s por rodada (Kalyl: entrar rápido) · 2.2.12: Importação manual lê o funil uma vez só · 2.2.11: Importação manual: tempo de criar cards conta depois da leitura · 2.2.10: Importação manual grava a aba uma vez só (Propriedades no meio) · 2.2.9: Importação manual: empate vai para quem tem menos na fila · 2.2.8: Leads da Hapvida por WhatsApp (aba _import_manual) divididos igual na fila · 2.2.7: Marcas de tempo por aba na leitura das abas do mês · 2.2.6: Vez da tarefa parada vai para a mais atrasada em proporção ao prazo · 2.2.5: Tudo rodando: tarefa atrasada ganha a vez a cada 10 min por conta e a aba MoviMenta entra com 25 min · 2.2.4: Regra: proposta de mês anterior que não subiu e implantou entra no mês atual já IMPLANTADA (MoviMenta e TV) · 2.2.3: 1264886: cadastrar à mão como Implantada e contar em dezembro (TV também); "Já estava no MoviMenta" sem confirmação ganha aviso · 2.2.2: TVs passam para a versão nova (Kalyl liberou espaço no histórico de versões) · 2.2.1: Aba MoviMenta usa o nome do cliente como está no MoviMenta · 2.1.20: Anderson: tarefa mover para Implantada (único registro no MoviMenta) · 2.1.19: Teste do CRM do MoviMenta: lead novo vai para PipeRun e MoviMenta (desligado até configurar) · 2.1.18: Par repetido só vira CANCELAR se as duas estão no MoviMenta · 2.1.17: Proposta de mês anterior já excluída pelo Kalyl não vira "mover para Implantada" (4831066). · 2.1.16: Contas Gmail esperam até 45 s pela vez. · 2.1.15: TVs e aba MoviMenta também na vez da principal em economia (2 h paradas). · 2.1.14: Painéis do início com passo separado para as TVs (diagnóstico). · 2.1.13: Ordem da Kevelin de novo, usando também a foto do funil (a API achou 0). · 2.1.12: Conta do e-mail também cede a vez para quem rodou menos (josekalyl e kalyl0709 voltam a rodar). · 2.1.11: Ordens do Kalyl logo no início da rodada (até ~60 s). · 2.1.10: Busca de leads sem flush antes de ler o _registros (270 s parados) e tempo separado por parte. · 2.1.9: Minutos de cada conta somados a cada passo (rodada morta não zera mais). · 2.1.8: Ordens do Kalyl rodam antes do revezamento (não esperam a vez da conta). · 2.1.7: Fila do Vitor Henrique aberta de novo (ele voltou). · 2.1.6: Novo lead da Kevelin (todos) dividido igual entre Wanderleia, Elaine e Isabela (pedido do Kalyl). · 2.1.5: Principal guarda a cota para o Drive (fichas) quando as Gmail estão rodando. · 2.1.4: Busca de leads: lê só as 3 abas de mês mais recentes (levava 175 s). · 2.1.3: Base do MoviMenta: arquivo igual refaz 1x/hora (levava 282 s a cada 10 min). · 2.1.2: Busca de leads medida por partes (levava 216–279 s). · 2.1.1: REGRA: tudo sempre rodando (toda tarefa atrasada ganha vez; principal alterna fichas e o resto). · 1.4.20: Contas Gmail voltam a rodar. · 1.4.19: Fichas: ficha antiga de outra conta não trava mais. · 1.4.18: Duplicados do Victor: conferência corrigida. · 1.4.17: Autocorreção "→ Implantado" volta a rodar (nome repetido). · 1.4.16: Começo da rodada medido por partes. · 1.4.15: Duplicados do Victor: limpeza no começo da rodada. · 1.4.14: Aba MoviMenta: repetidas já resolvidas saem da aba. · 1.4.13: lead novo vira card no PipeRun já no começo da rodada. · 1.4.12: leads novos buscados no começo de toda rodada. · 1.4.11: duplicados do Victor: card antigo HISTÓRICO aberto vira perdido; 3 cards novos de clientes já em contrato também. · 1.4.10: fichas pendentes até 12 também na rodada normal. · 1.4.9: aba MoviMenta: "Falta cadastrar" e "Falta mover" com nº e MOTIVO. · 1.4.8: fichas pendentes até 15 por vez, a cada 20 min. · 1.4.7: as contas Gmail cedem a vez quando a principal não consegue rodar. · 1.4.6: na principal, pastas/fichas têm preferência na vez da tarefa parada. · 1.4.5: diagnóstico da vez das tarefas paradas. · 1.4.4: vez das tarefas paradas por conta; leitura do ASI nas Gmail não mexe no Drive. · 1.4.3: proposta emitida/pastas (nome) ganham rodada própria quando param. · 1.4.2: fichas (PF e PME) com seção COMPROVAÇÃO (dados lidos direto do ASI/Planium, datas da Hapvida, MoviMenta, pasta). · 1.4.1: conta principal não para as pastas por 1 erro de Drive. · 1.3.20: aba MoviMenta: 4 cores pelo tipo de ação; anexar diz se é "sem anexos" confirmado ou não conferido. · 1.3.19: caixa "Feito? (✔)" volta em todas as tarefas (aparecia FALSE). · 1.3.18: proposta sem data real usa a data do nº do ASI (mês anterior não vira "Falta cadastrar"). · 1.3.17: tarefa "Pendente anexar documentação" (sem anexo no MoviMenta) e "00 - Proposta emitida" em toda pasta do Drive. · 1.3.16: aba MoviMenta parada ganha rodada. · 1.3.15: pastas de implantação (Drive) só na conta principal (as Gmail não têm acesso). · 1.3.14: 4846513 ligada ao card. · 1.3.13: tarefas paradas (Jornada, outra promotoria, pastas) ganham vez no começo da rodada; conta sem Drive pula as pastas; PME em digitação vazia não é erro.
  * O histórico de cada mudança está no CONTEXTO.md e no git. Leia o LEIA-ME.md para instalar e configurar.
  */
 
@@ -438,7 +438,6 @@ function rodar() {
       passo('cedeu a vez'); return;
     }
     passo('início: pedidos do menu'); try { forcarTudo_(props0); } catch (e) { Logger.log('Forçar tudo: ' + e); }
-    try { if (props0.getProperty('TV_FORCAR_V2422') !== '1') { props0.setProperty('TV_FORCAR_V2422', '1'); ['PAINEL_EQ_TS', 'TV_CACHE_TS'].forEach(k => props0.deleteProperty(k)); } } catch (e) {}   // 2.4.22: TVs refeitas já com os cards fora da carteira
     try { const ck = cicloImpl_(new Date()).chave; if (props0.getProperty('TV_CICLO') !== ck) { props0.setProperty('TV_CICLO', ck); ['PAINEL_EQ_TS', 'TV_CACHE_TS', 'FORA_MAN_TS', 'PAINEL_NAOHAP_TS'].forEach(k => props0.deleteProperty(k)); props0.setProperty('FORA_FORCAR', '1'); } } catch (e) {}
     try { dadosLinksBate_(); } catch (e) { Logger.log('Links dos dados (bate): ' + e); }
     passo('início: supervisor'); try { supervisor_(props0); } catch (e) { Logger.log('Supervisor: ' + e); }   // 1.2.16
@@ -694,18 +693,6 @@ function repararDuplicados_(props) {
     log.push({ ts: Date.now(), id, cardOriginal: String(o[7] || ''), cardsRepetidos: resto.map(i => String(regs[i][7] || '')).filter(c => c && c !== String(o[7])), filaEscolheu: String(o[9] || '') });
   });
   if (ids.length) props.setProperty('DUPLICADOS_LOG', JSON.stringify(log.slice(-50)));
-
-  if (props.getProperty('DESFAZ_DONO_0611') !== '1') {
-    let mapaV = {}; try { mapaV = JSON.parse(props.getProperty('PIPERUN_VENDEDORAS') || '{}'); } catch (e) {}
-    const volta = [['65570814', 'Victor Brito Marino'], ['65570815', 'Isabela Alves']];
-    if (volta.every(([, v]) => mapaV[v])) {
-      volta.forEach(([deal, v]) => {
-        pr_('put', '/deals/' + deal, { owner_id: Number(mapaV[v].id) });
-        regs.forEach((r, i) => { if (String(r[7]) === deal) reg.getRange(i + 2, 9).setValue(v); });
-      });
-      props.setProperty('DESFAZ_DONO_0611', '1');
-    }
-  }
   return ids.length;
 }
 
@@ -2218,19 +2205,6 @@ function jornadaClientes_(lote, segMax) {
   const n = aba.getLastRow(), est = {};
   const ordem = [];
   (n > 1 ? aba.getRange(2, 1, n - 1, JORNADA_CAB.length).getValues() : []).forEach(r => { if (r[0]) { est[String(r[0])] = r.map(String); ordem.push(String(r[0])); } });
-  if (props.getProperty('JORNADA_EST_V1') !== '1') {
-    Object.keys(est).forEach(k => { if (/Só falta escolher o plano|Cotação incompleta/.test(est[k][2]) && / # \d/.test(est[k][6])) est[k][7] = ''; });
-    props.setProperty('JORNADA_EST_V1', '1');
-  }
-  if (props.getProperty('JORNADA_VEND_V1') !== '1') {
-    let mv = null; try { mv = JSON.parse(props.getProperty('MOVER_2810_GUILHERME_ESTADO') || 'null'); } catch (e) {}
-    ((mv && mv.feitos) || []).forEach(id => { if (est[id]) { est[id][10] = 'nome antigo'; est[id][7] = ''; } });
-    props.setProperty('JORNADA_VEND_V1', '1');
-  }
-  if (CFG.VALOR_TABELA_CIDADE && props.getProperty('JORNADA_EST_V2') !== '1') {
-    Object.keys(est).forEach(k => { if (/Só falta escolher o plano|Cotação incompleta|Sem cotação/.test(est[k][2]) && !/ # \d/.test(est[k][6])) est[k][7] = ''; });
-    props.setProperty('JORNADA_EST_V2', '1');
-  }
   const vistos = {}, cand = [];
   regs.forEach(r => {
     const deal = String(r[7] || ''); if (!deal || r[3] !== 'Verdadeiro' || vistos[deal]) return; vistos[deal] = 1;
@@ -2626,21 +2600,6 @@ function implantacoesAsi_(props, contratos, dealDoTel) {
   const n = aba.getLastRow(), est = {};
   (n > 1 ? aba.getRange(2, 1, n - 1, IMPL_CAB.length).getValues() : []).forEach((r, i) => { if (r[0]) est[String(r[0])] = { linha: i + 2, r: r.map(String) }; });
 
-  if (props.getProperty('IMPL_UNIDADE_V1') !== '1') {
-    Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
-      aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
-    props.setProperty('IMPL_UNIDADE_V1', '1');
-  }
-  if (props.getProperty('IMPL_V2') !== '1') {
-    Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
-      aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
-    props.setProperty('IMPL_V2', '1');
-  }
-  if (props.getProperty('IMPL_V3_COMPROV') !== '1') {   // 1.4.2: refaz TODAS as fichas PF uma vez (seção COMPROVAÇÃO), aos poucos (porRodada)
-    Object.keys(est).forEach(k => { const e = est[k]; e.r[5] = ''; e.r[6] = '2000-01-01 00:00'; e.r[8] = e.r[8] || 'refazer';
-      aba.getRange(e.linha, 6, 1, 4).setNumberFormat('@').setValues([[e.r[5], e.r[6], e.r[7], e.r[8]]]); });
-    props.setProperty('IMPL_V3_COMPROV', '1');
-  }
   const urgL = implUrg_(), noMM0 = mmFaltando_().noMM, prio = nu => (noMM0.indexOf(nu) >= 0 ? 4 : 0) + (urgL.indexOf(nu) >= 0 ? 2 : 0) + (HAP_CONFIRMADO.indexOf(alvo[nu].st.codigo) >= 0 && !est[nu] ? 1 : 0);
   const fila = nus.sort((x, y) => prio(y) - prio(x)).filter(nu => {
     if (urgL.indexOf(nu) >= 0 && est[nu] && !est[nu].r[2]) return true; const e = est[nu]; if (!e) return true; if (e.r[3] !== alvo[nu].st.nome) return true;
@@ -2775,21 +2734,9 @@ function implGuardar_(props, lista) {
   });
   if (mudou) props.setProperty('IMPL_ITENS', JSON.stringify(m));
 }
-/** 1x: semeia a fila com os orçamentos já conhecidos (aba _orcamentos) em Aguardando pagamento / Processado. */
-function implSemear_(props) {
-  if (props.getProperty('IMPL_SEMEADO_V1') === '1') return;
-  const aba = SpreadsheetApp.getActive().getSheetByName(ABA_ORC); const C = CFG.IMPLANTACAO;
-  let m = {}; try { m = JSON.parse(props.getProperty('IMPL_ITENS') || '{}'); } catch (e) {}
-  if (aba && aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, 5).getValues().forEach(r => {
-    const cod = parseInt(String(r[4]), 10), nu = String(r[3] || '').trim();
-    if (!nu || C.statusAsi.indexOf(cod) < 0 || m[nu]) return;
-    m[nu] = { hapvida_nu_orcamento: nu, phone: String(r[2] || ''), budget_id: '', holder_name: String(r[1] || ''), hapvida_budget_status: JSON.stringify({ 'codigo-status-orcamento': cod, 'descricao-status-orcamento': String(r[4]).replace(/^\d+\s*[–-]\s*/, '') }) };
-  });
-  props.setProperty('IMPL_ITENS', JSON.stringify(m)); props.setProperty('IMPL_SEMEADO_V1', '1');
-}
 /** Pastas de implantação a partir da fila da jornada (a cada 30 min). */
 
-const IMPL_URGENTE = ['4840424', '4838057', '4836446', '4840415', '4858964', '4858909'];   // 3.1.5 (Kalyl 15/12): Jessica e Carlos — entrar já
+const IMPL_URGENTE = [];   // 3.1.5 (Kalyl 15/12): Jessica e Carlos — entrar já
 /** v266: urgentes = lista fixa + TODA linha "Falta cadastrar" da aba MoviMenta sem status e sem pasta no Drive (a automação acha sozinha). */
 function mmFaltando_() {
   const r = { semPasta: [], comPasta: [], noMM: [] };
@@ -2889,7 +2836,6 @@ function implUrgentePendente_() {
   } catch (e) { return false; }
 }
 function implantacoesDaJornada_(props) {
-  implSemear_(props);
   let m = {}; try { m = JSON.parse(props.getProperty('IMPL_ITENS') || '{}'); } catch (e) {}
   try {
     const ao = SpreadsheetApp.getActive().getSheetByName(ABA_ORC), falta = implUrg_().filter(nu => !m[nu]);
@@ -4330,7 +4276,6 @@ function valoresMinimos_(props, segMax) {
   const autoVal = valoresAutomaticos_(asiJson_(props.getProperty('ASI_PREENCHIDOS') || '{}') || {});
   const pl = leadsDaPlanilha_(), reg = SpreadsheetApp.getActive().getSheetByName(CFG.ABA_REG);
   const leadDoDeal = {}, telDoDeal = {}; lerRegistros_(reg).forEach(r => { if (r[7] && (r[3] === 'Verdadeiro' || !leadDoDeal[String(r[7])])) { leadDoDeal[String(r[7])] = String(r[0]); telDoDeal[String(r[7])] = soNumeros_(r[2]); } });
-  if (props.getProperty('VALOR_MIN_RESET_V98') !== '1') { props.deleteProperty('VALOR_MIN_TENTOU'); props.setProperty('VALOR_MIN_RESET_V98', '1'); }
   let tentou = {}; try { tentou = JSON.parse(props.getProperty('VALOR_MIN_TENTOU') || '{}'); } catch (e) {}
 
   const ehPJdeal = id => { const L = pl[leadDoDeal[id]]; return !!(L && L.pj); };
@@ -4486,13 +4431,6 @@ function valoresAutomaticos_(feitos) {
   if (reg.getMaxColumns() < 14) reg.insertColumnsAfter(reg.getMaxColumns(), 14 - reg.getMaxColumns());
   const n = reg.getLastRow() - 1, H = reg.getRange(2, 8, n, 1).getValues(), N = reg.getRange(2, 14, n, 1).getValues();
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('VALOR_AUTO_V1') !== '1') {
-    reg.getRange(1, 14).setValue('Valor automático (1x)');
-    let mudou = false;
-    H.forEach((h, i) => { const f = feitos && feitos[String(h[0])]; if (h[0] && f && !N[i][0]) { N[i][0] = `${f[0]}|${f[1]}`; mudou = true; } });
-    if (mudou) reg.getRange(2, 14, n, 1).setValues(N);
-    props.setProperty('VALOR_AUTO_V1', '1');
-  }
   H.forEach((h, i) => { const x = String(N[i][0] || ''); if (h[0] && x) { const p = x.split('|'); out[String(h[0])] = { v: Number(p[0]) || 0, quando: p[1] || '', est: p[2] === 'est', pme: p[3] === 'pme', pmeIdades: p[2] === 'pmeidades' }; } });
   return out;
 }
@@ -4950,11 +4888,6 @@ function sincronizarPipeRun_() {
 
   if (reg.getMaxColumns() < 12) reg.insertColumnsAfter(reg.getMaxColumns(), 12 - reg.getMaxColumns());
   const colL = regs.length ? reg.getRange(2, 12, regs.length, 1).getValues().map(x => String(x[0] || '')) : [];
-  if (props.getProperty('FICHA_V1') !== '1') {
-    reg.getRange(1, 12).setValue('PipeRun ficha');
-    if (regs.length) { regs.forEach((r, i) => { if (r[7] && !colL[i]) colL[i] = 'antigo'; }); reg.getRange(2, 12, regs.length, 1).setValues(colL.map(v => [v])); }
-    props.setProperty('FICHA_V1', '1');
-  }
   const fichas = {}; colL.forEach((v, i) => { fichas[i + 2] = v; });
   const pipeline = Number(props.getProperty('PIPERUN_PIPELINE')), stage = Number(props.getProperty('PIPERUN_STAGE'));
   const origem = garantirOrigemHapvida_(props);
@@ -5410,7 +5343,7 @@ function monitorarFunil_() {
 
   const criadoEm = d => { if (chegouEm[String(d.id)]) return chegouEm[String(d.id)]; const t = d.created_at ? new Date(String(d.created_at).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(d.created_at)) ? '' : '-03:00')) : null; return t && !isNaN(t) ? t : agora; };
 
-  const corrigirDesde = props.getProperty('FUNIL_DESDE_V2') !== '1';
+  const corrigirDesde = false;   // 3.1.11: correção de 1x já feita
   const vicA = victorAntigos_();
   const linhaDe = d => {
     const p = antes[String(d.id)];
@@ -5464,7 +5397,6 @@ function monitorarFunil_() {
   }
   try { arrumarMovimentos_(movAba, etapas); } catch (e) { Logger.log('Arrumar movimentos: ' + e); }
   if (primeiraFoto) props.setProperty('FUNIL_INICIO', String(Date.now()));
-  props.setProperty('FUNIL_DESDE_V2', '1');
   props.setProperty('FUNIL_ULTIMA_FOTO', String(Date.now()));
   props.deleteProperty('FUNIL_ERRO');
   return movs.length;
@@ -8963,7 +8895,7 @@ function wppRapido_() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 472;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 473;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
@@ -9508,9 +9440,6 @@ function movimentaFila_(props, forcar) {
   const ateOutra = CFG.MM_OUTRA_CONTA_ATE || '2026-12-04', diaTxt = d => d && !isNaN(d) ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : '';
   /* 2.2.20 (Kalyl 10/12: "você tem que cadastrar, não eu — se não tiver informação me pede"): MM_CADASTRO_MAO passa a ser cadastrada PELA AUTOMAÇÃO (API).
      Uma vez só: apaga a memória antiga ("já enviada em 04/12" / "Implantada" do ✔ marcado sem cadastro) para a API poder cadastrar. */
-  try { if (props.getProperty('MM_RECAD_V1') !== '1') { const sR = mmJson_(props, 'MM_API_ST'), eR = mmJson_(props, 'MM_API_ERR'); let pR = {}; try { pR = JSON.parse(props.getProperty('MM_POSTADOS') || '{}'); } catch (e) {}
-    Object.keys(MM_CADASTRO_MAO).forEach(nu => { delete sR[nu]; delete eR[nu]; delete pR[nu]; });
-    props.setProperty('MM_API_ST', JSON.stringify(sR)); props.setProperty('MM_API_ERR', JSON.stringify(eR)); props.setProperty('MM_POSTADOS', JSON.stringify(pR)); props.setProperty('MM_RECAD_V1', '1'); } } catch (e) {}
   let MM_API_ST = {}; try { MM_API_ST = JSON.parse(props.getProperty('MM_API_ST') || '{}'); } catch (e) {}
   const MM_API_ERR = mmJson_(props, 'MM_API_ERR');
 
@@ -9842,7 +9771,7 @@ const MM_SEGURAR = {};
 const MM_CANCELADA_INFORMADA = { '4842954': { vend: 'Vitor Henrique Souza dos Santos', motivo: 'cliente desistiu (Kalyl 04/12)' }, '4840281': { vend: 'Karoline Souza da Silva', motivo: 'substituída pela 4841252 de R$ 2.917,38 — só ela continua (Kalyl 04/12)' }, '4823542': { vend: 'Gabrielly de Jesus Santos', motivo: 'repetida da 4799471 (Luciano, mesmo valor) — no MoviMenta fica só a 4799471 (Kalyl 04/12)', fica: '4799471' }, '4785672': { vend: 'Wanderleia Gugel Soares', motivo: 'repetida da 4800250 (Anderson Souza Franco, mesmo valor, já Implantada) — no MoviMenta fica só a 4800250 (Kalyl 04/12)', fica: '4800250' }, '4812985': { vend: 'Kevelin Diniz', motivo: 'repetida da 4831036 (Joana Stefany, mesmo valor, já Implantada) — no MoviMenta fica só a 4831036 (Kalyl 04/12)', fica: '4831036' } };
 const MM_EQUIPE_INFORMADA = { '4777837': { equipe: 'Mogi', vend: 'Wanderleia' } };
 const MM_PLANO_INFORMADO = { '1148284': 'Nosso Médico', '1160511': 'Nosso Médico' };
-const MM_URGENTE = ['1264886', '4777837', '1252724', '4838057', '4836446', '1148284', '1160511', '1151583', '1199712', '451247655', '4840415', '4840424'];
+const MM_URGENTE = [];   // 3.1.11: urgências antigas já cumpridas
 /** v273: nome de plano de verdade (não código "Plano 36197", não "Reg. ANS", não número). */
 function mmPlanoValido_(p) { const t = String(p == null ? '' : p).trim(); return t.length >= 5 && /[a-z]{3,}/i.test(t) && !/^\(|ver contrato|conferir|preencher|n[aã]o (informad|achad)/i.test(t) && !/^plano\s*\d+$/i.test(t) && !/^reg\.?\s*ans/i.test(t) && !/^(c[oó]d(igo)?\b|n[º°]|\d)/i.test(t); }
 function mmCorpo_(props, o, dadosPF, pme) {
@@ -9930,14 +9859,6 @@ function movimentaEnviar_(props, so) {
      estivesse nos primeiros 60/190 s — com a planilha lenta (início de 230 s) nunca rodava. Agora roda aqui, antes de cadastrar, para as PMEs sem plano. */
   try { const mpC = mmContratoMapa_(); if (linhas.some(o => String(o['Tipo']) === 'PME' && String(o['SITUAÇÃO'] || '') === MM_SIT.falta && !mmPlanoValido_(o['Plano']) && !(mpC[String(o['Nº proposta']).trim()] && mmPlanoValido_(mpC[String(o['Nº proposta']).trim()].plano)))) { mmContratoPME_(props, Date.now()); __MM_CT = null; } } catch (e) { Logger.log('Contrato PME (envio): ' + e); }
   let feitos = 0, sitH = '', stMM = '', postados = {}; try { postados = JSON.parse(props.getProperty('MM_POSTADOS') || '{}'); } catch (e) {}
-  try { if (props.getProperty('MM_RECAD_V2') !== '1') { Object.keys(MM_CADASTRO_MAO).forEach(nu => { if (!mmBaseNus_()[nu] && /j[aá] estava/i.test(String(st[nu] || ''))) { delete st[nu]; delete err[nu]; if (!(Number(postados[nu]) > 1796932800000)) delete postados[nu]; } });
-    props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_POSTADOS', JSON.stringify(postados)); props.setProperty('MM_RECAD_V2', '1'); } } catch (e) {}   // 2.3.3: 1264886 seguia marcada como "já enviada" (envio sem confirmação de 04/12)
-  try { if (props.getProperty('MM_RECAD_V3') !== '1') { ['1264886'].forEach(nu => { delete st[nu]; delete err[nu]; delete postados[nu]; });   // 2.3.5: Kalyl 11/12 conferiu no MoviMenta: a 1264886 NÃO está lá → libera o cadastro
-    props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_POSTADOS', JSON.stringify(postados)); props.setProperty('MM_RECAD_V3', '1'); } } catch (e) {}
-  try { if (props.getProperty('MM_RECAD_V5') !== '1') { ['1264886'].forEach(nu => { delete st[nu]; delete err[nu]; delete postados[nu]; });   // 2.3.17: 19:00 o MoviMenta deu erro 500 (plano com 3 nomes colados) → nova tentativa com o plano limpo
-    props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_POSTADOS', JSON.stringify(postados)); props.setProperty('MM_RECAD_V5', '1'); props.setProperty('MM_RECAD_V4', '1'); } } catch (e) {}
-  try { if (props.getProperty('MM_RECAD_V4') !== '1') { ['1264886'].forEach(nu => { delete st[nu]; delete err[nu]; delete postados[nu]; });   // 2.3.15: Kalyl 11/12 17h procurou de novo (Em andamento e Implantadas): NÃO está → nova tentativa, agora guardando a resposta exata
-    props.setProperty('MM_API_ST', JSON.stringify(st)); props.setProperty('MM_API_ERR', JSON.stringify(err)); props.setProperty('MM_POSTADOS', JSON.stringify(postados)); props.setProperty('MM_RECAD_V4', '1'); } } catch (e) {}
   try { Object.keys(MM_API_ST_INI_()).forEach(nu => { if (!postados[nu] && !(MM_CADASTRO_MAO[nu] && !/implantad|analise/i.test(semAcento_(String(st[nu] || ''))))) postados[nu] = 1; }); } catch (e) {}   // 2.2.20
   for (let i = 0; i < linhas.length && feitos < (so ? 1 : MM_API.porRodada); i++) {
     const o = linhas[i], nu = txt(o['Nº proposta']), sit = txt(o['SITUAÇÃO']), id = ((txt(o['ID MoviMenta']).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []).pop() || txt(o['ID MoviMenta']).replace(/^.*\/propostas?\//, '').replace(/[^\w-].*$/, ''));
@@ -10051,9 +9972,7 @@ function movimentaFilaMenu() { const r = movimentaFila_(PropertiesService.getScr
 /* 2.1.6 (Kalyl 09/12: "muito lead da kevelin parada em mogi em novo lead, coloca para as outras 3 de mogi esses leads dela"):
    TODOS os cards abertos da Kevelin em Novo lead → Wanderleia, Elaine e Isabela em partes iguais (rodízio, diferença máxima de 1).
    A fila da Kevelin continua aberta (não foi pedido para fechar). */
-const ORDEM_KALYL = { id: '2026-12-14-guilherme-wanderleia-novo-lead-consolacao', abrir: [], fechar: ['Guilherme Kaique'], igualarTodos: true, so: ['Guilherme Kaique', 'Wanderleia Gugel Soares'], paraEquipe: 'Consolação', tudo: true,
-  motivo: 'Novo lead do Guilherme (Gileade) e da Wanderleia (Mogi) dividido em partes iguais entre a Consolação — pedido do Kalyl 14/12',
-  titulo: '🔁 Novo lead do Guilherme e da Wanderleia dividido entre a Consolação (Samia, Gabrielly, Karoline, Vitor)' };
+const ORDEM_KALYL = null;   // 3.1.11: última ordem (14/12 Guilherme/Wanderleia → Consolação) concluída
 /* 1.2.14 (Kalyl 07/12: "iguala os cards entre as três"): os cards do Vitor Henrique passados às 09:40 ficaram Samia 40 · Karoline 11 · Gabrielly 4.
    Acha esses cards (abertos em Novo lead, com a nota "fila do Vitor fechada") e iguala entre as três (diferença máxima de 1). Só troca o dono
    entre elas — mesmo funil, mesma etapa; nota no card; Vendedora atualizada só na aba do mês (_registros não muda). */
@@ -10140,7 +10059,7 @@ function consolIgualar_(props, t0) {
   if (fim) props.setProperty('CONSOL_IG_FEITO', O.id);
 }
 /* 2.1.7 (Kalyl 09/12: "libera a fila do vitor henrique ele voltou"): abre a fila uma vez só (não mexe em card nenhum). */
-const FILA_ABRIR_UMA = { id: '2026-12-15-guilherme-volta', nomes: ['Guilherme Kaique'] };   // 2.4.10: Kalyl 15/12 "Abre a fila do Guilherme"
+const FILA_ABRIR_UMA = null;   // 3.1.11: abertura do Guilherme (15/12) já feita   // 2.4.10: Kalyl 15/12 "Abre a fila do Guilherme"
 /* 2.3.12 (Kalyl 11/12): férias — fila FECHA no horário marcado e só volta quando o Kalyl mandar (sem data de volta).
    Elaine: hoje 11/12 às 18h · Wanderleia: 17/12 às 18h (horário de Brasília = 21:00 UTC). */
 const FILA_AGENDADA = { id: '2026-12-11-ferias', itens: [{ nome: 'Elaine Aparecida Martinez', desde: '2026-12-11T21:00:00Z' }, { nome: 'Wanderleia Gugel Soares', desde: '2026-12-17T21:00:00Z' }] };

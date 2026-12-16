@@ -1222,3 +1222,5 @@ Correção v273 (commit neste branch):
 - 3.1.9 (16/12): Kalyl: nenhum relatório por e-mail. enviar_ só deixa passar assunto de problema (⚠️/🛡️/parou/erro/falha/esgot/instável/não aplicada/Teste de entrega) e só para EMAIL_ERRO, sem cc; relatórios (diário, funil, interno, equipes, fechamentos, aviso de leads, Ag. doc +5d, semanal Hapvida) retornam antes de montar.
 
 - 3.1.10 (16/12): limpeza (Kalyl: "tire tudo que não usamos"): removidas 70 declarações inalcançáveis (análise por AST a partir de onOpen/doGet/doPost + gatilhos + menus): relatórios diário/mensal/funil/cobrança/interno/equipes/fechamento, aviso de lead novo por e-mail, Ag. doc +5d, relatório semanal Hapvida, menus de teste, fila Gileade antiga. Auditoria e supervisor continuam (só para o Kalyl).
+
+- 3.1.11 (16/12): segunda limpeza — removidas migrações de 1x já concluídas (DESFAZ_DONO_0611, JORNADA_EST_V1/V2, JORNADA_VEND_V1, IMPL_UNIDADE_V1, IMPL_V2, IMPL_V3_COMPROV, IMPL_SEMEADO_V1/implSemear_, VALOR_AUTO_V1, FICHA_V1 (bloco), VALOR_MIN_RESET_V98, TV_FORCAR_V2422, FUNIL_DESDE_V2, MM_RECAD_V1..V5); IMPL_URGENTE/MM_URGENTE vazias; ORDEM_KALYL e FILA_ABRIR_UMA = null (cumpridas).
