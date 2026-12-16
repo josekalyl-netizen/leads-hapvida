@@ -1218,3 +1218,5 @@ Correção v273 (commit neste branch):
 - 3.1.7 (16/12): valormin entra na vaga das paradas com 30 min (antes 45, igual ao prazo do supervisor).
 
 - 3.1.8 (16/12): gravarStatus_ grava topo antes de montar o resto; STATUS_GRAVADO_TS só depois do setValues (o carimbo antecipado travava o _status).
+
+- 3.1.9 (16/12): Kalyl: nenhum relatório por e-mail. enviar_ só deixa passar assunto de problema (⚠️/🛡️/parou/erro/falha/esgot/instável/não aplicada/Teste de entrega) e só para EMAIL_ERRO, sem cc; relatórios (diário, funil, interno, equipes, fechamentos, aviso de leads, Ag. doc +5d, semanal Hapvida) retornam antes de montar.
