@@ -1240,3 +1240,5 @@ Correção v273 (commit neste branch):
 - 3.1.18 (17/12): vez da tarefa parada — entre as críticas, ordena pela folga até o alarme (curtas: 50 min; longas: o próprio prazo). Antes, "parada há mais tempo" fazia o ASI (prazo 3 h, 1 min atrasado) ganhar da aba MoviMenta (49 min) e do valor nos cards (57 min).
 
 - 3.1.19 (17/12): foto do funil parada 4 h (cada tentativa morria no limite de 6 min). listarDealsFunil_ busca 6 páginas por vez (fetchAll); cards dos funis das equipes (extras) vêm pela lista de cada funil, 1 a 1 só os que faltarem (máx. 200, lotes de 25; o resto fica como estava). FUNIL_PASSO marca o sub-passo e aparece na linha "Funil (movimentações)" do _status.
+
+- 3.1.20 (17/12): foto do funil seguia parada (5 h) com a 3.1.19 — a principal em economia (10,7 mil chamadas) nunca tentava, e as Gmail quase não rodam. Agora a principal também tira a foto quando ela tem 2 h+. Linha "Funil" do _status mostra a última tentativa e FUNIL_ERRO.
