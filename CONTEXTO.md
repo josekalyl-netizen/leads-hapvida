@@ -1236,3 +1236,5 @@ Correção v273 (commit neste branch):
 - 3.1.16 (16/12): DESFEITO 3.1.12 — gravarStatus_ inteiro no começo levou 352 s e matou a rodada; volta só gravarStatusLeve_ no começo.
 
 - 3.1.17 (17/12): vez da tarefa parada — entre críticas, ordena por tempo total parada (Planium 80 min perdia para valormin com atraso relativo maior).
+
+- 3.1.18 (17/12): vez da tarefa parada — entre as críticas, ordena pela folga até o alarme (curtas: 50 min; longas: o próprio prazo). Antes, "parada há mais tempo" fazia o ASI (prazo 3 h, 1 min atrasado) ganhar da aba MoviMenta (49 min) e do valor nos cards (57 min).
