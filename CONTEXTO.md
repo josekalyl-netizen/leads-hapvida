@@ -1250,3 +1250,5 @@ Correção v273 (commit neste branch):
 - 3.2.3 (18/12): "prioridade total" — enquanto houver número em MM_URGENTE sem status da API (MM_API_ST), movimentaFila_(forçado) roda no começo de toda rodada (máx. 1 a cada 4 min).
 
 - 3.2.4 (18/12): bloco "MoviMenta urgente" do início da rodada chama mmUrgenteEnviar_ direto (antes movimentaFila_ forçado, que refazia a aba e não enviava a 4863216).
+
+- 3.2.5 (18/12): ORDEM_KALYL — todos os cards da Wanderleia em Novo lead → partes iguais entre a fila aberta (7); rodízio soma ORDEM_ACUM entre rodadas.
