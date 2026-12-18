@@ -1248,3 +1248,5 @@ Correção v273 (commit neste branch):
 - 3.2.2 (18/12): Kalyl "precisa subir" — 4862890 em IMPL_URGENTE (pasta) e MM_URGENTE; 4863216 em MM_URGENTE. 4863177 já tinha sido cadastrada 11:27 (200).
 
 - 3.2.3 (18/12): "prioridade total" — enquanto houver número em MM_URGENTE sem status da API (MM_API_ST), movimentaFila_(forçado) roda no começo de toda rodada (máx. 1 a cada 4 min).
+
+- 3.2.4 (18/12): bloco "MoviMenta urgente" do início da rodada chama mmUrgenteEnviar_ direto (antes movimentaFila_ forçado, que refazia a aba e não enviava a 4863216).
