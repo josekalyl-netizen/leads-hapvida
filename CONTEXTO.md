@@ -1244,3 +1244,5 @@ Correção v273 (commit neste branch):
 - 3.1.20 (17/12): foto do funil seguia parada (5 h) com a 3.1.19 — a principal em economia (10,7 mil chamadas) nunca tentava, e as Gmail quase não rodam. Agora a principal também tira a foto quando ela tem 2 h+. Linha "Funil" do _status mostra a última tentativa e FUNIL_ERRO.
 
 - 3.1.21 (18/12): tarefa "Falta cadastrar" da aba MoviMenta mandava a equipe cadastrar (4862838). Regra do Kalyl 10/12: quem cadastra é a automação (API). Texto e "Quem faz" = Automação.
+
+- 3.1.22 (18/12): Kalyl "precisa subir" — 4862890 em IMPL_URGENTE (pasta) e MM_URGENTE; 4863216 em MM_URGENTE. 4863177 já tinha sido cadastrada 11:27 (200).
