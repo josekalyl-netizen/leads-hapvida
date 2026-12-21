@@ -1270,3 +1270,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.11 (21/12/2026)
 - Leads novos: índice ID/Telefone da aba do mês no cache do script (6 h, em pedaços de 90 KB); cada rodada só lê as linhas novas (antes relia a aba inteira, 80–310 s). Cache sumiu, aba encolheu ou linha inserida no meio → relê tudo.
+
+## 3.2.12 (21/12/2026)
+- TVs (time e gerencial): a projeção agora é sempre o vendido real (o mesmo número da barra/KPI) + o que está em Ag. documentação + Standby. Antes a projeção era somada só pelos vendedores da lista e por números do PipeRun, enquanto o vendido vinha da base do MoviMenta — por isso aparecia menor que o vendido.
