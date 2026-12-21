@@ -1264,3 +1264,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.9 (21/12/2026)
 - 2ª passada da divisão do Novo lead da Gabrielly: a 1ª (11:18) achou 33 cards pela API (28 movidos, 5 pulados), mas a foto do funil das 10:49 mostrava 79. Cada card da foto é conferido no PipeRun antes de mover.
+
+## 3.2.10 (21/12/2026)
+- Leads novos: a aba do mês era lida em 2 chamadas (Telefone e ID), 82 s por rodada; agora numa leitura só.
