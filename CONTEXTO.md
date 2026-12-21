@@ -1273,3 +1273,9 @@ Correção v273 (commit neste branch):
 
 ## 3.2.12 (21/12/2026)
 - TVs (time e gerencial): a projeção agora é sempre o vendido real (o mesmo número da barra/KPI) + o que está em Ag. documentação + Standby. Antes a projeção era somada só pelos vendedores da lista e por números do PipeRun, enquanto o vendido vinha da base do MoviMenta — por isso aparecia menor que o vendido.
+
+## 3.2.13 (21/12/2026)
+- CRM MoviMenta (movimentaHUB, POST /leads): preparado conforme o guia do Kalyl, mas DESLIGADO (só liga com HUB_MODO=ligado pelo menu, e só depois do teste dar ✅).
+- Menu: salvar endereço e token (lê a validade do JWT), testar conexão (GET /actuator/health + GET /kanban/contexto → grava HUB_EQUIPES por nome Mogi/Consolação/Gileade, ou "*" se só houver 1 equipe), ligar/desligar.
+- Envio: LockService entre as 4 contas; não manda 2x o mesmo telefone (guarda só um hash do telefone na _hub_espelho); 403 para e avisa; 409/5xx tenta de novo; timeout não reenvia.
+- Bloqueio conhecido: o endereço do guia (192.168.37.3) é de rede interna — os servidores do Google não alcançam. Precisa de endereço público https.
