@@ -1255,3 +1255,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.6 (21/12/2026)
 - Fila da Gabrielly fechada (ORDEM_KALYL fechar, sem mexer em cards). Só reabre quando o Kalyl mandar.
+
+## 3.2.7 (21/12/2026)
+- Novo lead da Gabrielly dividido em partes iguais entre todos com a fila aberta (pedido do Kalyl). Fila dela continua fechada.
