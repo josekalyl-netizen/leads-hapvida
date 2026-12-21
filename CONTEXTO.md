@@ -1252,3 +1252,6 @@ Correção v273 (commit neste branch):
 - 3.2.4 (18/12): bloco "MoviMenta urgente" do início da rodada chama mmUrgenteEnviar_ direto (antes movimentaFila_ forçado, que refazia a aba e não enviava a 4863216).
 
 - 3.2.5 (18/12): ORDEM_KALYL — todos os cards da Wanderleia em Novo lead → partes iguais entre a fila aberta (7); rodízio soma ORDEM_ACUM entre rodadas.
+
+## 3.2.6 (21/12/2026)
+- Fila da Gabrielly fechada (ORDEM_KALYL fechar, sem mexer em cards). Só reabre quando o Kalyl mandar.
