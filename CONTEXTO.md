@@ -1279,3 +1279,6 @@ Correção v273 (commit neste branch):
 - Menu: salvar endereço e token (lê a validade do JWT), testar conexão (GET /actuator/health + GET /kanban/contexto → grava HUB_EQUIPES por nome Mogi/Consolação/Gileade, ou "*" se só houver 1 equipe), ligar/desligar.
 - Envio: LockService entre as 4 contas; não manda 2x o mesmo telefone (guarda só um hash do telefone na _hub_espelho); 403 para e avisa; 409/5xx tenta de novo; timeout não reenvia.
 - Bloqueio conhecido: o endereço do guia (192.168.37.3) é de rede interna — os servidores do Google não alcançam. Precisa de endereço público https.
+
+## 3.2.14 (21/12/2026)
+- Leitura da aba do mês: marcas de tempo separadas (última linha / colunas / linhas novas) para achar por que ainda leva ~60 s mesmo lendo só as linhas novas.
