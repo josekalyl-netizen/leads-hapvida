@@ -1267,3 +1267,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.10 (21/12/2026)
 - Leads novos: a aba do mês era lida em 2 chamadas (Telefone e ID), 82 s por rodada; agora numa leitura só.
+
+## 3.2.11 (21/12/2026)
+- Leads novos: índice ID/Telefone da aba do mês no cache do script (6 h, em pedaços de 90 KB); cada rodada só lê as linhas novas (antes relia a aba inteira, 80–310 s). Cache sumiu, aba encolheu ou linha inserida no meio → relê tudo.
