@@ -1286,3 +1286,6 @@ Correção v273 (commit neste branch):
 ## 3.2.15 (21/12/2026)
 - 14:03: "ler aba Dezembro 2026" 275 s e Aba MoviMenta parada 36 min. A aba do mês só é lida quando há lead novo ou atualizado criado naquele mês (sem nada novo, não há o que gravar; repetido continua garantido pelo _registros).
 - Supervisor mostra se o índice veio do cache e quantas linhas foram lidas.
+
+## 3.2.16 (21/12/2026)
+- Aba MoviMenta parada 31–41 min várias vezes hoje (prazo 30) com limite de 25 min na vez da tarefa parada: agora entra com 15 min.
