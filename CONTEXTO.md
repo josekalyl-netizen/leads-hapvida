@@ -1258,3 +1258,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.7 (21/12/2026)
 - Novo lead da Gabrielly dividido em partes iguais entre todos com a fila aberta (pedido do Kalyl). Fila dela continua fechada.
+
+## 3.2.8 (21/12/2026)
+- Leads novos: a aba do mês só é lida quando a busca traz lead novo ou atualizado daquele mês (antes a aba mais recente era lida sempre; 21/12 levou 310 s e Pastas/Planium/MoviMenta ficaram paradas).
