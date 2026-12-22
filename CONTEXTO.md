@@ -1292,3 +1292,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.17 (22/12/2026)
 - 22/12 07:39: "ler aba Dezembro (cache ok, 0 linhas lidas)" ainda 47 s — regravava o cache (~100 KB) toda rodada. Agora só regrava quando leu linha nova ou refez o índice.
+
+## 3.2.18 (22/12/2026)
+- 22/12 09:11: "ler aba Dezembro (cache ok, 1 linha lida)" ainda 85 s. Marcas separadas para ler o cache e ler as linhas novas (descobrir se é o cache ou a planilha respondendo devagar).
