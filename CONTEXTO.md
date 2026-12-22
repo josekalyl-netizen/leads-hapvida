@@ -1289,3 +1289,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.16 (21/12/2026)
 - Aba MoviMenta parada 31–41 min várias vezes hoje (prazo 30) com limite de 25 min na vez da tarefa parada: agora entra com 15 min.
+
+## 3.2.17 (22/12/2026)
+- 22/12 07:39: "ler aba Dezembro (cache ok, 0 linhas lidas)" ainda 47 s — regravava o cache (~100 KB) toda rodada. Agora só regrava quando leu linha nova ou refez o índice.
