@@ -1298,3 +1298,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.19 (22/12/2026)
 - 22/12 14:01: "ler aba Dezembro (cache ok, 3 linhas lidas)" 144 s — regravar o índice inteiro (~150 KB) a cada linha nova. Agora as linhas novas vão num complemento pequeno (_d) e o índice inteiro só é regravado quando o complemento passa de 300 linhas (ou quando o cache some / a aba muda).
+
+## 3.2.20 (22/12/2026)
+- 22/12 16:06: Gmail esgotadas; a principal fez o Planium (66 min) e deixou Pastas (109 min, alarme 90) e Aba MoviMenta (37 min, alarme 30) passarem do alarme. A vez da tarefa parada agora ordena pelo alarme do supervisor de cada tarefa (crítica 5 min antes; ganha a mais além do alarme). Na principal as tarefas paradas extras cabem até 230 s da rodada (era 170 s).
