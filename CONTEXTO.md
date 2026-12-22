@@ -1295,3 +1295,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.18 (22/12/2026)
 - 22/12 09:11: "ler aba Dezembro (cache ok, 1 linha lida)" ainda 85 s. Marcas separadas para ler o cache e ler as linhas novas (descobrir se é o cache ou a planilha respondendo devagar).
+
+## 3.2.19 (22/12/2026)
+- 22/12 14:01: "ler aba Dezembro (cache ok, 3 linhas lidas)" 144 s — regravar o índice inteiro (~150 KB) a cada linha nova. Agora as linhas novas vão num complemento pequeno (_d) e o índice inteiro só é regravado quando o complemento passa de 300 linhas (ou quando o cache some / a aba muda).
