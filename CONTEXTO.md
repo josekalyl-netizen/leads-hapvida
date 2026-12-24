@@ -1304,3 +1304,6 @@ Correção v273 (commit neste branch):
 
 ## 3.2.21 (23/12/2026)
 - 23/12 12:01: Jornada no ASI parada 4 h (última leva 08:12). O prazo dela na vez das tarefas paradas era 4 h, igual ao alarme do supervisor, então só ganhava a vez depois de já ter estourado. Agora o prazo é 3 h (alarme continua 4 h).
+
+## 3.3.2 (24/12/2026)
+- 24/12 12:04: Pastas de implantação paradas 102 min (última 09:47). O prazo delas na vez das tarefas paradas era 90 min, igual ao alarme, então só ganhavam a vez depois de estourar. Agora 60 min (alarme continua 90). (Obs.: a 3.2.21 aparece como 3.3.1 pela fórmula da versão.)
