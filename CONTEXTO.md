@@ -1307,3 +1307,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.2 (24/12/2026)
 - 24/12 12:04: Pastas de implantação paradas 102 min (última 09:47). O prazo delas na vez das tarefas paradas era 90 min, igual ao alarme, então só ganhavam a vez depois de estourar. Agora 60 min (alarme continua 90). (Obs.: a 3.2.21 aparece como 3.3.1 pela fórmula da versão.)
+
+## 3.3.3 (24/12/2026)
+- 24/12 17:04: Auditoria interna parada 4 h. O prazo dela na vez das tarefas paradas era 240 min, igual ao alarme. Agora 180 min (alarme continua 240).
