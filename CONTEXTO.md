@@ -1310,3 +1310,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.3 (24/12/2026)
 - 24/12 17:04: Auditoria interna parada 4 h. O prazo dela na vez das tarefas paradas era 240 min, igual ao alarme. Agora 180 min (alarme continua 240).
+
+## 3.3.4 (24/12/2026)
+- Mesma falha da 3.3.2/3.3.3 em outras 5 tarefas (prazo da vez = alarme): planium 60→45, fora 60→45, mmbase 120→90, asi 180→135, outra 360→270. Agora todas entram na vez antes do alarme do supervisor.
