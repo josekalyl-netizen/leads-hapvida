@@ -1313,3 +1313,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.4 (24/12/2026)
 - Mesma falha da 3.3.2/3.3.3 em outras 5 tarefas (prazo da vez = alarme): planium 60→45, fora 60→45, mmbase 120→90, asi 180→135, outra 360→270. Agora todas entram na vez antes do alarme do supervisor.
+
+## 3.3.5 (25/12/2026)
+- Base do MoviMenta (TV = MoviMenta) sem leitura completa de 14:33 a 17:13. A vez das tarefas paradas olhava MM_BASE_TS, que é gravado no COMEÇO de cada tentativa (rodada que morre no meio zera o relógio). Agora olha MM_BASE_FULL_TS (leitura completa) e o supervisor passa a vigiar essa tarefa (alarme 2 h).
