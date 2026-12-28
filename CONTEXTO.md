@@ -1355,3 +1355,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.14 (28/12/2026)
 - Kalyl 28/12: "gileade com muito lead, nao fecha ele, mas zera ele e distribui para os demais". ORDEM_KALYL: so=[Guilherme Kaique], tudo=true, sem fechar fila: todos os cards dele em Novo lead vão em partes iguais para Karoline, Kevelin, Gabrielly, Isabela e Samia. Nota no card.
+
+## 3.3.15 (28/12/2026)
+- Kalyl 28/12: "coloca uma regra pra ele, se ele ficar com 20 leads, a partir do 21 vai para outro vendedor" + "se todos tiverem mais de 20, ai segue a sequencia". LIMITE_NOVO_LEAD = { Guilherme Kaique: 20 }. distribuirFila_ conta os cards abertos em Novo lead pela foto do funil (_funil) e soma os que recebe na própria rodada; com 20+ ele sai do sorteio da fila única e do rodízio PJ (fila dele continua aberta). Se todos do grupo estiverem com 20+, segue a sequência normal.
