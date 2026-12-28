@@ -1328,3 +1328,7 @@ Correção v273 (commit neste branch):
 - Kalyl 28/12: "todos os contratos PF com CPF só são implantados ou cancelados, quando não, ficam em análise e sempre como já verificado".
 - API: PF nunca vai para Pendência; se estiver em Pendência, volta para Em Análise. Pendência pela API só para PME.
 - Aba Acompanhamento: PF não tem tarefa de pendência, boleto, cancelada nem "marcar verificada"; PF implantada tem só "preencher a vigência". PME continua com tudo.
+
+## 3.3.8 (28/12/2026) — acompanhamento: só verificar
+- Kalyl 28/12: "se um contrato PME está em análise hoje e amanhã, não é tarefa; só vira tarefa quando mudar de status. E se mudar, você muda o status e coloca lá como para eu verificar apenas".
+- Aba Acompanhamento MoviMenta: as tarefas dizem "VERIFICAR a proposta X: mudou para …" (a automação já mudou pela API). Só vira tarefa de execução quando a proposta não tem o ID MoviMenta. Status parado não gera tarefa (já era assim: a chave é proposta+evento).
