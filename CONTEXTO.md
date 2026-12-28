@@ -1323,3 +1323,8 @@ Correção v273 (commit neste branch):
 - Aba nova "Acompanhamento MoviMenta" (mmAcompanhar_, roda logo depois do envio): 1 tarefa por mudança na Hapvida (pendência, boleto, implantada, cancelada) de proposta que está no MoviMenta, com o que a API ainda não faz: preencher vigência, anexar boleto, registrar pendência, marcar verificada. Caixa ✔ → feita (fica verde no dia e some no dia seguinte).
 - Base: na 1ª rodada as situações atuais entram como base, sem tarefa (nada retroativo); tarefas só para mudanças de 28/12 em diante. Estado em MM_ACOMP; resumo em MM_ACOMP_RES (linha Aba MoviMenta do _status).
 - Pendente: Kalyl pedir na API campo de vigência, envio de anexo, campo de verificação e busca por nº da proposta — aí as tarefas viram automáticas.
+
+## 3.3.7 (28/12/2026) — PF só Implantada ou Cancelada
+- Kalyl 28/12: "todos os contratos PF com CPF só são implantados ou cancelados, quando não, ficam em análise e sempre como já verificado".
+- API: PF nunca vai para Pendência; se estiver em Pendência, volta para Em Análise. Pendência pela API só para PME.
+- Aba Acompanhamento: PF não tem tarefa de pendência, boleto, cancelada nem "marcar verificada"; PF implantada tem só "preencher a vigência". PME continua com tudo.
