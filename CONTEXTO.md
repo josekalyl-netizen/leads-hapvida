@@ -1349,3 +1349,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.12 (28/12/2026)
 - Kalyl 28/12: "tira o Vitor Henrique da fila" → ORDEM_KALYL fecha a fila de Vitor Henrique Souza dos Santos (igualarTodos: false — os cards dele não são mexidos). Só volta quando o Kalyl mandar. Fora da fila agora: Victor Brito Marino, Elaine, Wanderleia, Gabrielly, Vitor Henrique. Ficam: Karoline, Kevelin, Isabela, Samia, Guilherme.
+
+## 3.3.13 (28/12/2026)
+- Kalyl 28/12: "sim [dividir o Novo lead do Vitor Henrique entre os 5], abre a fila da Gabrielly e distribui pra ela também". ORDEM_KALYL: abre Gabrielly, mantém fechada a do Vitor Henrique, e divide em partes iguais os cards dele em Novo lead entre a fila aberta (Karoline, Kevelin, Isabela, Samia, Guilherme, Gabrielly). Nota no card com o motivo.
