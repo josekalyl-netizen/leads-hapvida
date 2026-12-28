@@ -1352,3 +1352,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.13 (28/12/2026)
 - Kalyl 28/12: "sim [dividir o Novo lead do Vitor Henrique entre os 5], abre a fila da Gabrielly e distribui pra ela também". ORDEM_KALYL: abre Gabrielly, mantém fechada a do Vitor Henrique, e divide em partes iguais os cards dele em Novo lead entre a fila aberta (Karoline, Kevelin, Isabela, Samia, Guilherme, Gabrielly). Nota no card com o motivo.
+
+## 3.3.14 (28/12/2026)
+- Kalyl 28/12: "gileade com muito lead, nao fecha ele, mas zera ele e distribui para os demais". ORDEM_KALYL: so=[Guilherme Kaique], tudo=true, sem fechar fila: todos os cards dele em Novo lead vão em partes iguais para Karoline, Kevelin, Gabrielly, Isabela e Samia. Nota no card.
