@@ -1343,3 +1343,6 @@ Correção v273 (commit neste branch):
 ## 3.3.11 (28/12/2026) — troca manual não verifica
 - Dev do MoviMenta (via Kalyl 28/12): troca de status AUTOMÁTICA (API) deixa a proposta verificada; troca MANUAL no painel não verifica. Dev vai tentar liberar o envio de arquivo.
 - Tarefas manuais (aba MoviMenta: mover para Implantada / marcar Cancelada; aba Acompanhamento: proposta sem ID) agora dizem "e marcar como VERIFICADA (troca manual não verifica)" e lembram que colando o link na coluna ID MoviMenta a automação troca e já verifica.
+
+## Ordem do Kalyl 28/12 (para quando a API liberar envio de arquivo)
+- "quando ele liberar isso você pode anexar todos os docs nos contratos". Quando o MoviMenta liberar o upload: anexar pela API, em cada proposta, todos os documentos da pasta do Drive (documentos do cliente, "00 - Proposta emitida", boleto). Isso substitui as tarefas "📎 Pendente anexar documentação" e a de anexar boleto da aba Acompanhamento. Nunca duplicar anexo; logs sem dados pessoais.
