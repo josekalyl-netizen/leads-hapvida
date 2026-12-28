@@ -1336,3 +1336,6 @@ Correção v273 (commit neste branch):
 ## 3.3.9 (28/12/2026) — mover pela API já verifica
 - Kalyl 28/12: "nessa API, quando você move o status ele já dá como verificado".
 - Aba Acompanhamento: pendência e cancelada de proposta COM ID MoviMenta não viram tarefa (a API muda e já fica verificada). Implantada com ID: só "preencher a vigência" (a API não tem o campo). Boleto continua (a API não anexa). Sem ID: tarefa de mudar o status à mão.
+
+## 3.3.10 (28/12/2026)
+- Cabeçalho da aba Acompanhamento MoviMenta atualizado com a regra da 3.3.9 (status pela API já verificado; só vigência, boleto e proposta sem ID; o que não está lá não mudou). Aba conferida funcionando às 11:20 (base de 28/12 gravada, 0 tarefas).
