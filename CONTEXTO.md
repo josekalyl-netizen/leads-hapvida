@@ -1332,3 +1332,7 @@ Correção v273 (commit neste branch):
 ## 3.3.8 (28/12/2026) — acompanhamento: só verificar
 - Kalyl 28/12: "se um contrato PME está em análise hoje e amanhã, não é tarefa; só vira tarefa quando mudar de status. E se mudar, você muda o status e coloca lá como para eu verificar apenas".
 - Aba Acompanhamento MoviMenta: as tarefas dizem "VERIFICAR a proposta X: mudou para …" (a automação já mudou pela API). Só vira tarefa de execução quando a proposta não tem o ID MoviMenta. Status parado não gera tarefa (já era assim: a chave é proposta+evento).
+
+## 3.3.9 (28/12/2026) — mover pela API já verifica
+- Kalyl 28/12: "nessa API, quando você move o status ele já dá como verificado".
+- Aba Acompanhamento: pendência e cancelada de proposta COM ID MoviMenta não viram tarefa (a API muda e já fica verificada). Implantada com ID: só "preencher a vigência" (a API não tem o campo). Boleto continua (a API não anexa). Sem ID: tarefa de mudar o status à mão.
