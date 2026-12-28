@@ -1339,3 +1339,7 @@ Correção v273 (commit neste branch):
 
 ## 3.3.10 (28/12/2026)
 - Cabeçalho da aba Acompanhamento MoviMenta atualizado com a regra da 3.3.9 (status pela API já verificado; só vigência, boleto e proposta sem ID; o que não está lá não mudou). Aba conferida funcionando às 11:20 (base de 28/12 gravada, 0 tarefas).
+
+## 3.3.11 (28/12/2026) — troca manual não verifica
+- Dev do MoviMenta (via Kalyl 28/12): troca de status AUTOMÁTICA (API) deixa a proposta verificada; troca MANUAL no painel não verifica. Dev vai tentar liberar o envio de arquivo.
+- Tarefas manuais (aba MoviMenta: mover para Implantada / marcar Cancelada; aba Acompanhamento: proposta sem ID) agora dizem "e marcar como VERIFICADA (troca manual não verifica)" e lembram que colando o link na coluna ID MoviMenta a automação troca e já verifica.
