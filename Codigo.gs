@@ -1528,7 +1528,7 @@ const LIMITE_NOVO_LEAD = { 'Guilherme Kaique': 20 };
 function novoLeadAbertos_() {
   const n = {}; try { const fa = SpreadsheetApp.getActive().getSheetByName(ABA_FUNIL), fn = fa ? fa.getLastRow() : 0;
     if (fn > 1) fa.getRange(2, 1, fn - 1, 7).getValues().forEach(r => { const v = String(r[4] || '');
-      if (v && LIMITE_NOVO_LEAD[v] && /novo\s*lead/i.test(String(r[3] || '')) && /aberta/i.test(String(r[6] || ''))) n[v] = (n[v] || 0) + 1; });
+      if (v && /novo\s*lead/i.test(String(r[3] || '')) && /aberta/i.test(String(r[6] || ''))) n[v] = (n[v] || 0) + 1; });
   } catch (e) { Logger.log('Limite Novo lead: ' + e); }
   return n;
 }
@@ -1598,7 +1598,7 @@ function distribuirFila_() {
         const c = contEscala[chave] = contEscala[chave] || {};
         const g2 = per ? grupo : grupoComLimite_(grupo, __nl);
         const v = g2.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0) || g2.indexOf(a) - g2.indexOf(b))[0];
-        c[v] = (c[v] || 0) + 1; if (LIMITE_NOVO_LEAD[v]) __nl[v] = (__nl[v] || 0) + 1;
+        c[v] = (c[v] || 0) + 1; __nl[v] = (__nl[v] || 0) + 1;
         aba.getRange(i + 2, mapa['Vendedora']).setValue(v);
         reg.getRange(info.linha, 10, 1, 2).setValues([[v, chave]]);
         info.naFila = true; feitos++; return;
@@ -1620,7 +1620,7 @@ function distribuirFila_() {
       if (unica) {
         if (!fAtiva.grupo.length) { filaVaziaEspera_(); return; }
         const c = contEscala[fAtiva.chave] = contEscala[fAtiva.chave] || {};
-        const v = menorContagem(grupoComLimite_(fAtiva.grupo, __nl), c); c[v] = (c[v] || 0) + 1; if (LIMITE_NOVO_LEAD[v]) __nl[v] = (__nl[v] || 0) + 1;
+        const v = menorContagem(grupoComLimite_(fAtiva.grupo, __nl), c); c[v] = (c[v] || 0) + 1; __nl[v] = (__nl[v] || 0) + 1;
         aba.getRange(i + 2, mapa['Vendedora']).setValue(v);
         reg.getRange(info.linha, 10, 1, 2).setValues([[v, fAtiva.chave]]);
         info.naFila = true; feitos++; return;
@@ -9041,7 +9041,7 @@ function wppRapido_() {
 
 // ===================== v212: ATUALIZAÇÃO AUTOMÁTICA (GitHub → Apps Script → implantação das TVs) =====================
 
-const VERSAO_CODIGO = 517;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
+const VERSAO_CODIGO = 518;   // nº interno da atualização automática (só cresce). Quem vê usa versaoTxt_: 312 = 1.1.10
 /** Versão para mostrar (Kalyl 04/12): A.B.C — C vai de 1 a 20; depois de x.y.20 vem x.(y+1).1; quando B chegaria a 5 vira (A+1).1.1. */
 function versaoTxt_(n) { const p = Number(n || VERSAO_CODIGO) - 303; if (p < 0) return 'v' + n; return `${Math.floor(p / 80) + 1}.${Math.floor(p / 20) % 4 + 1}.${p % 20 + 1}`; }
 CFG.AUTO_ATUALIZA = { repo: 'josekalyl-netizen/leads-hapvida', branch: 'claude/relaxed-cori-57cnjz', arquivo: 'Codigo.gs', intervaloMin: 5 };
