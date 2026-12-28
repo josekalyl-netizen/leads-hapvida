@@ -1358,3 +1358,4 @@ Correção v273 (commit neste branch):
 
 ## 3.3.15 (28/12/2026)
 - Kalyl 28/12: "coloca uma regra pra ele, se ele ficar com 20 leads, a partir do 21 vai para outro vendedor" + "se todos tiverem mais de 20, ai segue a sequencia". LIMITE_NOVO_LEAD = { Guilherme Kaique: 20 }. distribuirFila_ conta os cards abertos em Novo lead pela foto do funil (_funil) e soma os que recebe na própria rodada; com 20+ ele sai do sorteio da fila única e do rodízio PJ (fila dele continua aberta). Se todos do grupo estiverem com 20+, segue a sequência normal.
+- 3.3.16: a contagem de Novo lead passa a ser de todos os vendedores (antes só do Guilherme), senão a exceção "todos com 20+" nunca valia.
