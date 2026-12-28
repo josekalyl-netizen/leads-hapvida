@@ -1346,3 +1346,6 @@ Correção v273 (commit neste branch):
 
 ## Ordem do Kalyl 28/12 (para quando a API liberar envio de arquivo)
 - "quando ele liberar isso você pode anexar todos os docs nos contratos". Quando o MoviMenta liberar o upload: anexar pela API, em cada proposta, todos os documentos da pasta do Drive (documentos do cliente, "00 - Proposta emitida", boleto). Isso substitui as tarefas "📎 Pendente anexar documentação" e a de anexar boleto da aba Acompanhamento. Nunca duplicar anexo; logs sem dados pessoais.
+
+## 3.3.12 (28/12/2026)
+- Kalyl 28/12: "tira o Vitor Henrique da fila" → ORDEM_KALYL fecha a fila de Vitor Henrique Souza dos Santos (igualarTodos: false — os cards dele não são mexidos). Só volta quando o Kalyl mandar. Fora da fila agora: Victor Brito Marino, Elaine, Wanderleia, Gabrielly, Vitor Henrique. Ficam: Karoline, Kevelin, Isabela, Samia, Guilherme.
