@@ -1362,3 +1362,4 @@ Correção v273 (commit neste branch):
 
 ## 3.3.17 (29/12/2026)
 - Kalyl 29/12: "redistribui o novo lead da kevelin". ORDEM_KALYL so=[Kevelin Diniz], tudo=true, sem fechar a fila: todos os cards dela em Novo lead (36 na foto das 13:17) vão em partes iguais para Karoline, Gabrielly, Isabela, Samia e Guilherme. Nota no card.
+- 3.3.18: Kalyl corrigiu: "Deixa uma quantidade igual pra todos". Troca a ordem: em vez de zerar a Kevelin, iguala o Novo lead entre todos da fila aberta (Karoline, Kevelin, Gabrielly, Isabela, Samia, Guilherme): quem tem mais passa para quem tem menos.
