@@ -1363,3 +1363,6 @@ Correção v273 (commit neste branch):
 ## 3.3.17 (29/12/2026)
 - Kalyl 29/12: "redistribui o novo lead da kevelin". ORDEM_KALYL so=[Kevelin Diniz], tudo=true, sem fechar a fila: todos os cards dela em Novo lead (36 na foto das 13:17) vão em partes iguais para Karoline, Gabrielly, Isabela, Samia e Guilherme. Nota no card.
 - 3.3.18: Kalyl corrigiu: "Deixa uma quantidade igual pra todos". Troca a ordem: em vez de zerar a Kevelin, iguala o Novo lead entre todos da fila aberta (Karoline, Kevelin, Gabrielly, Isabela, Samia, Guilherme): quem tem mais passa para quem tem menos.
+
+## 3.3.19 (29/12/2026)
+- Kalyl 29/12: 4842954 (Consolação, Vitor Henrique, R$ 453,60) está Processado na Hapvida; o financeiro viu sem cadastro no MoviMenta e a pasta em "corretor não identificado". Kalyl: "Cadastrar e contar dez". Tirada de MM_CANCELADA_INFORMADA (desistência de 04/12), vendedor informado em MM_VEND_INFORMADA, urgente no MM_URGENTE. Por ser de novembro e implantada, a regra tardia (09/12) cadastra como Implantada com data do dia e conta em dezembro.
