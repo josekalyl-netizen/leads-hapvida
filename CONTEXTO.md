@@ -1367,3 +1367,6 @@ Correção v273 (commit neste branch):
 ## 3.3.19 (29/12/2026)
 - Kalyl 29/12: 4842954 (Consolação, Vitor Henrique, R$ 453,60) está Processado na Hapvida; o financeiro viu sem cadastro no MoviMenta e a pasta em "corretor não identificado". Kalyl: "Cadastrar e contar dez". Tirada de MM_CANCELADA_INFORMADA (desistência de 04/12), vendedor informado em MM_VEND_INFORMADA, urgente no MM_URGENTE. Por ser de novembro e implantada, a regra tardia (09/12) cadastra como Implantada com data do dia e conta em dezembro.
 - 3.3.20: a aba guardava "Cancelada (não foi ao MoviMenta)" na coluna Status no MoviMenta da 4842954 e a linha seguia OK. Agora esse texto só vale se a proposta continuar em MM_CANCELADA_INFORMADA; senão é limpo e a proposta volta a ser cadastrada.
+
+## 3.3.21 (30/12/2026)
+- Kalyl 30/12 "pode redistribuir": Novo lead (31 cards: Gabrielly 18, Samia 12, Kevelin 1) igualado entre os 6 da fila aberta. ORDEM_KALYL com id novo 2026-12-30-novo-lead-igual-todos.
