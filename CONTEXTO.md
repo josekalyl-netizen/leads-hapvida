@@ -1370,3 +1370,6 @@ Correção v273 (commit neste branch):
 
 ## 3.3.21 (30/12/2026)
 - Kalyl 30/12 "pode redistribuir": Novo lead (31 cards: Gabrielly 18, Samia 12, Kevelin 1) igualado entre os 6 da fila aberta. ORDEM_KALYL com id novo 2026-12-30-novo-lead-igual-todos.
+
+## 3.4.2 (01/01/2027)
+- Virada do ano: a observação "API MoviMenta dd/mm hh:mm" não tem ano; era montada com o ano atual (2027) e as vendas cadastradas em dezembro saíam do fechamento Dezembro 2026 (Base do MoviMenta mostrou só 1 contrato). Nova função dataDdMm_: se a data cair no futuro, usa o ano anterior.
